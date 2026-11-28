@@ -65,6 +65,19 @@ public sealed class ExifDirectoryTest
         Assert.Null(geoLocation);
     }
 
+    [Theory]
+    [CombinatorialData]
+    public void ReadsSlashSeparatedDateTime(
+        [CombinatorialValues(ExifDirectoryBase.TagDateTimeOriginal, ExifDirectoryBase.TagDateTimeDigitized)] int tagType)
+    {
+        ExifSubIfdDirectory directory = Assert.Single(
+            JpegMetadataReader.ReadMetadata("Data/slashSeparatedExifDates.jpg").OfType<ExifSubIfdDirectory>());
+
+        Assert.True(directory.TryGetDateTime(tagType, out DateTime date));
+        Assert.Equal(new DateTime(2007, 6, 30, 18, 45, 17), date);
+        Assert.Equal(DateTimeKind.Unspecified, date.Kind);
+    }
+
     [Fact]
     public void GpsDate()
     {
