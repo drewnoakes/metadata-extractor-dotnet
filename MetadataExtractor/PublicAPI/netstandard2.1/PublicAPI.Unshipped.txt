@@ -521,3 +521,103 @@ const MetadataExtractor.Formats.QuickTime.QuickTimeMetadataHeaderDirectory.TagCa
 const MetadataExtractor.Formats.QuickTime.QuickTimeMetadataHeaderDirectory.TagMood = 39 -> int
 const MetadataExtractor.Formats.Mkv.MkvSegmentDirectory.TagDateUtc = 17505 -> int
 const MetadataExtractor.Formats.Mkv.MkvSegmentDirectory.TagTitle = 31657 -> int
+MetadataExtractor.Formats.Asf.AsfDirectory
+MetadataExtractor.Formats.Asf.AsfDirectory.AsfDirectory() -> void
+MetadataExtractor.Formats.Asf.AsfMetadataReader
+MetadataExtractor.Formats.Crw.CrwDirectory
+MetadataExtractor.Formats.Crw.CrwDirectory.CrwDirectory() -> void
+MetadataExtractor.Formats.Crw.CrwMetadataReader
+MetadataExtractor.Formats.Flv.FlvDirectory
+MetadataExtractor.Formats.Flv.FlvDirectory.FlvDirectory() -> void
+MetadataExtractor.Formats.Flv.FlvMetadataReader
+MetadataExtractor.Formats.Jpeg2000.Jpeg2000Directory
+MetadataExtractor.Formats.Jpeg2000.Jpeg2000Directory.Jpeg2000Directory() -> void
+MetadataExtractor.Formats.Jpeg2000.Jpeg2000MetadataReader
+MetadataExtractor.Formats.Jxl.JxlDirectory
+MetadataExtractor.Formats.Jxl.JxlDirectory.JxlDirectory() -> void
+MetadataExtractor.Formats.Jxl.JxlMetadataReader
+MetadataExtractor.Formats.Mpeg.MpegVideoDirectory
+MetadataExtractor.Formats.Mpeg.MpegVideoDirectory.MpegVideoDirectory() -> void
+MetadataExtractor.Formats.Mpeg.MpegVideoMetadataReader
+MetadataExtractor.Formats.Pdf.PdfDirectory
+MetadataExtractor.Formats.Pdf.PdfDirectory.PdfDirectory() -> void
+MetadataExtractor.Formats.Pdf.PdfMetadataReader
+MetadataExtractor.Formats.RealMedia.RealMediaDirectory
+MetadataExtractor.Formats.RealMedia.RealMediaDirectory.RealMediaDirectory() -> void
+MetadataExtractor.Formats.RealMedia.RealMediaMetadataReader
+MetadataExtractor.Formats.X3f.X3fDirectory
+MetadataExtractor.Formats.X3f.X3fDirectory.X3fDirectory() -> void
+MetadataExtractor.Formats.X3f.X3fMetadataReader
+MetadataExtractor.Util.FileType.Asf = 42 -> MetadataExtractor.Util.FileType
+MetadataExtractor.Util.FileType.Flv = 41 -> MetadataExtractor.Util.FileType
+MetadataExtractor.Util.FileType.Jp2 = 39 -> MetadataExtractor.Util.FileType
+MetadataExtractor.Util.FileType.Jxl = 40 -> MetadataExtractor.Util.FileType
+MetadataExtractor.Util.FileType.Mpeg = 44 -> MetadataExtractor.Util.FileType
+MetadataExtractor.Util.FileType.RealMedia = 43 -> MetadataExtractor.Util.FileType
+MetadataExtractor.Util.FileType.X3f = 45 -> MetadataExtractor.Util.FileType
+const MetadataExtractor.Formats.Asf.AsfDirectory.TagAuthor = 3 -> int
+const MetadataExtractor.Formats.Asf.AsfDirectory.TagCopyright = 4 -> int
+const MetadataExtractor.Formats.Asf.AsfDirectory.TagCreationDate = 1 -> int
+const MetadataExtractor.Formats.Asf.AsfDirectory.TagDescription = 5 -> int
+const MetadataExtractor.Formats.Asf.AsfDirectory.TagImageHeight = 7 -> int
+const MetadataExtractor.Formats.Asf.AsfDirectory.TagImageWidth = 6 -> int
+const MetadataExtractor.Formats.Asf.AsfDirectory.TagTitle = 2 -> int
+const MetadataExtractor.Formats.Crw.CrwDirectory.TagDateTimeOriginal = 5 -> int
+const MetadataExtractor.Formats.Crw.CrwDirectory.TagImageHeight = 7 -> int
+const MetadataExtractor.Formats.Crw.CrwDirectory.TagImageWidth = 6 -> int
+const MetadataExtractor.Formats.Crw.CrwDirectory.TagJpgFromRawLength = 11 -> int
+const MetadataExtractor.Formats.Crw.CrwDirectory.TagJpgFromRawOffset = 10 -> int
+const MetadataExtractor.Formats.Crw.CrwDirectory.TagMake = 1 -> int
+const MetadataExtractor.Formats.Crw.CrwDirectory.TagModel = 2 -> int
+const MetadataExtractor.Formats.Crw.CrwDirectory.TagSerialNumber = 3 -> int
+const MetadataExtractor.Formats.Crw.CrwDirectory.TagThumbnailLength = 9 -> int
+const MetadataExtractor.Formats.Crw.CrwDirectory.TagThumbnailOffset = 8 -> int
+const MetadataExtractor.Formats.Crw.CrwDirectory.TagUserComment = 4 -> int
+const MetadataExtractor.Formats.Flv.FlvDirectory.TagImageHeight = 2 -> int
+const MetadataExtractor.Formats.Flv.FlvDirectory.TagImageWidth = 1 -> int
+const MetadataExtractor.Formats.Jpeg2000.Jpeg2000Directory.TagComment = 3 -> int
+const MetadataExtractor.Formats.Jpeg2000.Jpeg2000Directory.TagImageHeight = 2 -> int
+const MetadataExtractor.Formats.Jpeg2000.Jpeg2000Directory.TagImageWidth = 1 -> int
+const MetadataExtractor.Formats.Jxl.JxlDirectory.TagImageHeight = 2 -> int
+const MetadataExtractor.Formats.Jxl.JxlDirectory.TagImageWidth = 1 -> int
+const MetadataExtractor.Formats.Jxl.JxlDirectory.TagOrientation = 3 -> int
+const MetadataExtractor.Formats.Mpeg.MpegVideoDirectory.TagImageHeight = 2 -> int
+const MetadataExtractor.Formats.Mpeg.MpegVideoDirectory.TagImageWidth = 1 -> int
+const MetadataExtractor.Formats.Pdf.PdfDirectory.TagAuthor = 2 -> int
+const MetadataExtractor.Formats.Pdf.PdfDirectory.TagCreationDate = 7 -> int
+const MetadataExtractor.Formats.Pdf.PdfDirectory.TagCreator = 5 -> int
+const MetadataExtractor.Formats.Pdf.PdfDirectory.TagKeywords = 4 -> int
+const MetadataExtractor.Formats.Pdf.PdfDirectory.TagModifyDate = 8 -> int
+const MetadataExtractor.Formats.Pdf.PdfDirectory.TagProducer = 6 -> int
+const MetadataExtractor.Formats.Pdf.PdfDirectory.TagSubject = 3 -> int
+const MetadataExtractor.Formats.Pdf.PdfDirectory.TagTitle = 1 -> int
+const MetadataExtractor.Formats.RealMedia.RealMediaDirectory.TagAuthor = 2 -> int
+const MetadataExtractor.Formats.RealMedia.RealMediaDirectory.TagComment = 4 -> int
+const MetadataExtractor.Formats.RealMedia.RealMediaDirectory.TagCopyright = 3 -> int
+const MetadataExtractor.Formats.RealMedia.RealMediaDirectory.TagTitle = 1 -> int
+const MetadataExtractor.Formats.X3f.X3fDirectory.TagDateTimeOriginal = 8 -> int
+const MetadataExtractor.Formats.X3f.X3fDirectory.TagFirmwareVersion = 7 -> int
+const MetadataExtractor.Formats.X3f.X3fDirectory.TagImageHeight = 3 -> int
+const MetadataExtractor.Formats.X3f.X3fDirectory.TagImageUniqueId = 1 -> int
+const MetadataExtractor.Formats.X3f.X3fDirectory.TagImageWidth = 2 -> int
+const MetadataExtractor.Formats.X3f.X3fDirectory.TagMake = 4 -> int
+const MetadataExtractor.Formats.X3f.X3fDirectory.TagModel = 5 -> int
+const MetadataExtractor.Formats.X3f.X3fDirectory.TagSerialNumber = 6 -> int
+override MetadataExtractor.Formats.Asf.AsfDirectory.Name.get -> string!
+override MetadataExtractor.Formats.Crw.CrwDirectory.Name.get -> string!
+override MetadataExtractor.Formats.Flv.FlvDirectory.Name.get -> string!
+override MetadataExtractor.Formats.Jpeg2000.Jpeg2000Directory.Name.get -> string!
+override MetadataExtractor.Formats.Jxl.JxlDirectory.Name.get -> string!
+override MetadataExtractor.Formats.Mpeg.MpegVideoDirectory.Name.get -> string!
+override MetadataExtractor.Formats.Pdf.PdfDirectory.Name.get -> string!
+override MetadataExtractor.Formats.RealMedia.RealMediaDirectory.Name.get -> string!
+override MetadataExtractor.Formats.X3f.X3fDirectory.Name.get -> string!
+static MetadataExtractor.Formats.Asf.AsfMetadataReader.ReadMetadata(System.IO.Stream! stream) -> System.Collections.Generic.IReadOnlyList<MetadataExtractor.Directory!>!
+static MetadataExtractor.Formats.Crw.CrwMetadataReader.ReadMetadata(System.IO.Stream! stream) -> System.Collections.Generic.IReadOnlyList<MetadataExtractor.Directory!>!
+static MetadataExtractor.Formats.Flv.FlvMetadataReader.ReadMetadata(System.IO.Stream! stream) -> System.Collections.Generic.IReadOnlyList<MetadataExtractor.Directory!>!
+static MetadataExtractor.Formats.Jpeg2000.Jpeg2000MetadataReader.ReadMetadata(System.IO.Stream! stream) -> System.Collections.Generic.IReadOnlyList<MetadataExtractor.Directory!>!
+static MetadataExtractor.Formats.Jxl.JxlMetadataReader.ReadMetadata(System.IO.Stream! stream) -> System.Collections.Generic.IReadOnlyList<MetadataExtractor.Directory!>!
+static MetadataExtractor.Formats.Mpeg.MpegVideoMetadataReader.ReadMetadata(System.IO.Stream! stream) -> System.Collections.Generic.IReadOnlyList<MetadataExtractor.Directory!>!
+static MetadataExtractor.Formats.Pdf.PdfMetadataReader.ReadMetadata(System.IO.Stream! stream) -> System.Collections.Generic.IReadOnlyList<MetadataExtractor.Directory!>!
+static MetadataExtractor.Formats.RealMedia.RealMediaMetadataReader.ReadMetadata(System.IO.Stream! stream) -> System.Collections.Generic.IReadOnlyList<MetadataExtractor.Directory!>!
+static MetadataExtractor.Formats.X3f.X3fMetadataReader.ReadMetadata(System.IO.Stream! stream) -> System.Collections.Generic.IReadOnlyList<MetadataExtractor.Directory!>!
