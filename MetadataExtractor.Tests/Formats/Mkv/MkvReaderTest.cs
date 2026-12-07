@@ -245,6 +245,23 @@ public sealed class MkvReaderTest
     }
 
     [Fact]
+    public void ReadsSegmentTitleAndDate()
+    {
+        // 2001-01-01 plus one day and 1.5 seconds, as signed 8 byte nanoseconds
+        const long Nanoseconds = (86400L + 1) * 1_000_000_000 + 500_000_000;
+        var nanoseconds = new byte[8];
+        System.Buffers.Binary.BinaryPrimitives.WriteInt64BigEndian(nanoseconds, Nanoseconds);
+        var date = Element(0x4461, nanoseconds);
+
+        var metadata = Extract(Document(Element(Id.Info, Text(0x7BA9, "A title"), date)));
+
+        var segment = Assert.Single(metadata.OfType<MkvSegmentDirectory>());
+        Assert.Equal("A title", segment.GetString(MkvSegmentDirectory.TagTitle));
+        Assert.True(segment.TryGetDateTime(MkvSegmentDirectory.TagDateUtc, out var value));
+        Assert.Equal(new DateTime(2001, 1, 2, 0, 0, 1, 500, DateTimeKind.Utc), value);
+    }
+
+    [Fact]
     public void RejectsChildExceedingParentBoundary()
     {
         var metadata = Extract(Document(Element(Id.Info,
