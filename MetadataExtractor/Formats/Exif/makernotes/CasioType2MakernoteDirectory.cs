@@ -142,8 +142,51 @@ public class CasioType2MakernoteDirectory : Directory
     public const int TagFilter = 0x3017;
 
     // TODO add missing names
+    public const int TagFirmwareDate = 0x2001;
+    public const int TagAfPointPosition = 0x2021;
+    public const int TagSpecialEffectMode = 0x2076;
+    public const int TagFacesDetected = 0x211c;
+    public const int TagAutoIso = 0x3008;
+    public const int TagAfMode = 0x3009;
+    public const int TagSharpness2 = 0x3011;
+    public const int TagContrast2 = 0x3012;
+    public const int TagSaturation2 = 0x3013;
+    public const int TagArtMode = 0x301b;
+    public const int TagSequenceNumber = 0x301c;
+    public const int TagBracketSequence = 0x301d;
+    public const int TagImageStabilization = 0x3020;
+    public const int TagLightingMode = 0x302a;
+    public const int TagPortraitRefiner = 0x302b;
+    public const int TagSpecialEffectLevel = 0x3030;
+    public const int TagSpecialEffectSetting = 0x3031;
+    public const int TagDriveMode = 0x3103;
+    public const int TagArtModeParameters = 0x310b;
+    public const int TagCaptureFrameRate = 0x4001;
+    public const int TagVideoQuality = 0x4003;
+
     private static readonly Dictionary<int, string> _tagNameMap = new()
     {
+        { TagFirmwareDate, "Firmware Date" },
+        { TagAfPointPosition, "AF Point Position" },
+        { TagSpecialEffectMode, "Special Effect Mode" },
+        { TagFacesDetected, "Faces Detected" },
+        { TagAutoIso, "Auto ISO" },
+        { TagAfMode, "AF Mode" },
+        { TagSharpness2, "Sharpness" },
+        { TagContrast2, "Contrast" },
+        { TagSaturation2, "Saturation" },
+        { TagArtMode, "Art Mode" },
+        { TagSequenceNumber, "Sequence Number" },
+        { TagBracketSequence, "Bracket Sequence" },
+        { TagImageStabilization, "Image Stabilization" },
+        { TagLightingMode, "Lighting Mode" },
+        { TagPortraitRefiner, "Portrait Refiner" },
+        { TagSpecialEffectLevel, "Special Effect Level" },
+        { TagSpecialEffectSetting, "Special Effect Setting" },
+        { TagDriveMode, "Drive Mode" },
+        { TagArtModeParameters, "Art Mode Parameters" },
+        { TagCaptureFrameRate, "Capture Frame Rate" },
+        { TagVideoQuality, "Video Quality" },
         { TagThumbnailDimensions, "Thumbnail Dimensions" },
         { TagThumbnailSize, "Thumbnail Size" },
         { TagThumbnailOffset, "Thumbnail Offset" },

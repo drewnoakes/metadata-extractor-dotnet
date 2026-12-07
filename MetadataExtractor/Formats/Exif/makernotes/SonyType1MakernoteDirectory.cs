@@ -39,6 +39,26 @@ public class SonyType1MakernoteDirectory : Directory
     public const int TagAutoPortraitFramed = 0x2016;
     public const int TagFocusMode = 0x201b;
     public const int TagAfPointSelected = 0x201e;
+    public const int TagFlashAction = 0x2017;
+    public const int TagElectronicFrontCurtainShutter = 0x201a;
+    public const int TagAfTracking = 0x2021;
+    public const int TagMultiFrameNrEffect = 0x2023;
+    public const int TagFocusLocation = 0x2027;
+    public const int TagVariableLowPassFilter = 0x2028;
+    public const int TagRawFileType = 0x2029;
+    public const int TagPrioritySetInAwb = 0x202b;
+    public const int TagMeteringMode2 = 0x202c;
+    public const int TagExposureStandardAdjustment = 0x202d;
+    public const int TagQuality2 = 0x202e;
+    public const int TagShadows = 0x2032;
+    public const int TagHighlights = 0x2033;
+    public const int TagFade = 0x2034;
+    public const int TagSharpnessRange = 0x2035;
+    public const int TagClarity = 0x2036;
+    public const int TagFocusFrameSize = 0x2037;
+    public const int TagJpegHeifSwitch = 0x2039;
+    public const int TagFocusLocation2 = 0x204a;
+    public const int TagStepCropShooting = 0x205c;
     public const int TagShotInfo = 0x3000;
     public const int TagFileFormat = 0xb000;
     public const int TagSonyModelId = 0xb001;
@@ -50,6 +70,9 @@ public class SonyType1MakernoteDirectory : Directory
     public const int TagDynamicRangeOptimiser = 0xb025;
     public const int TagImageStabilisation = 0xb026;
     public const int TagLensId = 0xb027;
+
+    /// <summary>Not a tag of the file: the internal serial number deciphered from tag 0x9050.</summary>
+    public const int TagInternalSerialNumber = 0x19050;
     public const int TagMinoltaMakernote = 0xb028;
     public const int TagColorMode = 0xb029;
     public const int TagLensSpec = 0xb02a;
@@ -89,6 +112,26 @@ public class SonyType1MakernoteDirectory : Directory
 
     private static readonly Dictionary<int, string> _tagNameMap = new()
     {
+        { TagFlashAction, "Flash Action" },
+        { TagElectronicFrontCurtainShutter, "Electronic Front Curtain Shutter" },
+        { TagAfTracking, "AF Tracking" },
+        { TagMultiFrameNrEffect, "Multi Frame NR Effect" },
+        { TagFocusLocation, "Focus Location" },
+        { TagVariableLowPassFilter, "Variable Low Pass Filter" },
+        { TagRawFileType, "RAW File Type" },
+        { TagPrioritySetInAwb, "Priority Set In AWB" },
+        { TagMeteringMode2, "Metering Mode 2" },
+        { TagExposureStandardAdjustment, "Exposure Standard Adjustment" },
+        { TagQuality2, "Quality 2" },
+        { TagShadows, "Shadows" },
+        { TagHighlights, "Highlights" },
+        { TagFade, "Fade" },
+        { TagSharpnessRange, "Sharpness Range" },
+        { TagClarity, "Clarity" },
+        { TagFocusFrameSize, "Focus Frame Size" },
+        { TagJpegHeifSwitch, "JPEG-HEIF Switch" },
+        { TagFocusLocation2, "Focus Location 2" },
+        { TagStepCropShooting, "Step Crop Shooting" },
         { TagCameraInfo, "Camera Info" },
         { TagFocusInfo, "Focus Info" },
         { TagImageQuality, "Image Quality" },
@@ -133,6 +176,7 @@ public class SonyType1MakernoteDirectory : Directory
         { TagDynamicRangeOptimiser, "Dynamic Range Optimizer" },
         { TagImageStabilisation, "Image Stabilisation" },
         { TagLensId, "Lens ID" },
+        { TagInternalSerialNumber, "Internal Serial Number" },
         { TagMinoltaMakernote, "Minolta Makernote" },
         { TagColorMode, "Color Mode" },
         { TagLensSpec, "Lens Spec" },

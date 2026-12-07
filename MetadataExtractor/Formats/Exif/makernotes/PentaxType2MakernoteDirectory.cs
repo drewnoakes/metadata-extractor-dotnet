@@ -113,6 +113,9 @@ public class PentaxType2MakernoteDirectory : Directory
     public const int TagIntervalShooting           = 0x0092;
     public const int TagSkinToneCorrection         = 0x0095;
     public const int TagClarityControl             = 0x0096;
+    public const int TagCropMode                   = 0x0098;
+    public const int TagSnapFocusDistance          = 0x0099;
+    public const int TagHDF                        = 0x009E;
     public const int TagBlackPoint                 = 0x0200;
     public const int TagWhitePoint                 = 0x0201;
     public const int TagColorMatrixA               = 0x0203;
@@ -154,15 +157,19 @@ public class PentaxType2MakernoteDirectory : Directory
     public const int TagFirmwareVersion            = 0x0230;
     public const int TagContrastDetectAFArea       = 0x0231;
     public const int TagCrossProcessParams         = 0x0235;
+    public const int TagCAFPointInfo               = 0x0238;
     public const int TagLensInfoQ                  = 0x0239;
     public const int TagModel                      = 0x023F;
     public const int TagPixelShiftInfo             = 0x0243;
     public const int TagAFPointInfo                = 0x0245;
-    public const int TagDataDump                   = 0x02FE;
+    public const int TagImageControl               = 0x0247;
+    public const int TagDataDump                  = 0x03FE;
     public const int TagTempInfo                   = 0x03FF;
     public const int TagToneCurve                  = 0x0402;
     public const int TagToneCurves                 = 0x0403;
     public const int TagUnknownBlock               = 0x0405;
+    public const int TagFaceInfoK3III              = 0x040B;
+    public const int TagAFInfoK3III                = 0x040C;
     public const int TagPrintIM                    = 0x0E00;
 #pragma warning restore format
 
@@ -270,6 +277,9 @@ public class PentaxType2MakernoteDirectory : Directory
         { TagIntervalShooting, "IntervalShooting" },
         { TagSkinToneCorrection, "SkinToneCorrection" },
         { TagClarityControl, "ClarityControl" },
+        { TagCropMode, "CropMode" },
+        { TagSnapFocusDistance, "SnapFocusDistance" },
+        { TagHDF, "HDF" },
         { TagBlackPoint, "BlackPoint" },
         { TagWhitePoint, "WhitePoint" },
         { TagColorMatrixA, "ColorMatrixA" },
@@ -311,15 +321,19 @@ public class PentaxType2MakernoteDirectory : Directory
         { TagFirmwareVersion, "FirmwareVersion" },
         { TagContrastDetectAFArea, "ContrastDetectAFArea" },
         { TagCrossProcessParams, "CrossProcessParams" },
+        { TagCAFPointInfo, "CAFPointInfo" },
         { TagLensInfoQ, "LensInfoQ" },
         { TagModel, "Model" },
         { TagPixelShiftInfo, "PixelShiftInfo" },
         { TagAFPointInfo, "AFPointInfo" },
+        { TagImageControl, "ImageControl" },
         { TagDataDump, "DataDump" },
         { TagTempInfo, "TempInfo" },
         { TagToneCurve, "ToneCurve" },
         { TagToneCurves, "ToneCurves" },
         { TagUnknownBlock, "UnknownBlock" },
+        { TagFaceInfoK3III, "FaceInfoK3III" },
+        { TagAFInfoK3III, "AFInfoK3III" },
         { TagPrintIM, "PrintIM" }
     };
 
@@ -327,6 +341,12 @@ public class PentaxType2MakernoteDirectory : Directory
     {
         SetDescriptor(new PentaxType2MakernoteDescriptor(this));
     }
+
+    /// <summary>The camera make from the Exif data, used to pick between model specific tag layouts.</summary>
+    internal string? Make { get; set; }
+
+    /// <summary>The camera model from the Exif data, used to pick between model specific tag layouts.</summary>
+    internal string? Model { get; set; }
 
     public override string Name => "Pentax Makernote";
 }

@@ -1,26 +1,34 @@
 // Copyright (c) Drew Noakes and contributors. All Rights Reserved. Licensed under the Apache License, Version 2.0. See LICENSE in the project root for license information.
 
+using MetadataExtractor.Formats.Asf;
 using MetadataExtractor.Formats.Avi;
 using MetadataExtractor.Formats.Bmp;
+using MetadataExtractor.Formats.Crw;
 using MetadataExtractor.Formats.Ebml;
 using MetadataExtractor.Formats.Eps;
 using MetadataExtractor.Formats.FileSystem;
 using MetadataExtractor.Formats.FileType;
+using MetadataExtractor.Formats.Flv;
 using MetadataExtractor.Formats.Gif;
 using MetadataExtractor.Formats.Heif;
 using MetadataExtractor.Formats.Ico;
 using MetadataExtractor.Formats.Jpeg;
+using MetadataExtractor.Formats.Jpeg2000;
+using MetadataExtractor.Formats.Jxl;
 using MetadataExtractor.Formats.Mpeg;
 using MetadataExtractor.Formats.Netpbm;
 using MetadataExtractor.Formats.Pcx;
+using MetadataExtractor.Formats.Pdf;
 using MetadataExtractor.Formats.Photoshop;
 using MetadataExtractor.Formats.Png;
 using MetadataExtractor.Formats.QuickTime;
 using MetadataExtractor.Formats.Raf;
+using MetadataExtractor.Formats.RealMedia;
 using MetadataExtractor.Formats.Tga;
 using MetadataExtractor.Formats.Tiff;
 using MetadataExtractor.Formats.Wav;
 using MetadataExtractor.Formats.WebP;
+using MetadataExtractor.Formats.X3f;
 
 // ReSharper disable RedundantCaseLabel
 
@@ -74,21 +82,27 @@ public static class ImageMetadataReader
         directories.AddRange(fileType switch
         {
             FileType.Arw       => TiffMetadataReader.ReadMetadata(stream),
+            FileType.Asf       => AsfMetadataReader.ReadMetadata(stream),
             FileType.Avi       => AviMetadataReader.ReadMetadata(stream),
             FileType.Avif      => HeifMetadataReader.ReadMetadata(stream),
             FileType.Bmp       => BmpMetadataReader.ReadMetadata(stream),
             FileType.Crx       => QuickTimeMetadataReader.ReadMetadata(stream),
             FileType.Cr2       => TiffMetadataReader.ReadMetadata(stream),
+            FileType.Crw       => CrwMetadataReader.ReadMetadata(stream),
             FileType.Dng       => TiffMetadataReader.ReadMetadata(stream),
             FileType.Ebml      => EbmlMetadataReader.ReadMetadata(stream),
             FileType.Eps       => EpsMetadataReader.ReadMetadata(stream),
+            FileType.Flv       => FlvMetadataReader.ReadMetadata(stream),
             FileType.Gif       => GifMetadataReader.ReadMetadata(stream),
             FileType.GoPro     => TiffMetadataReader.ReadMetadata(stream),
             FileType.Heif      => HeifMetadataReader.ReadMetadata(stream),
             FileType.Ico       => IcoMetadataReader.ReadMetadata(stream),
             FileType.Jpeg      => JpegMetadataReader.ReadMetadata(stream),
+            FileType.Jp2       => Jpeg2000MetadataReader.ReadMetadata(stream),
+            FileType.Jxl       => JxlMetadataReader.ReadMetadata(stream),
             FileType.Kdc       => TiffMetadataReader.ReadMetadata(stream),
             FileType.Mkv       => EbmlMetadataReader.ReadMetadata(stream),
+            FileType.Mpeg      => MpegVideoMetadataReader.ReadMetadata(stream),
             FileType.Mp3       => Mp3MetadataReader.ReadMetadata(stream),
             FileType.Mp4       => QuickTimeMetadataReader.ReadMetadata(stream),
             FileType.Nef       => TiffMetadataReader.ReadMetadata(stream),
@@ -96,10 +110,12 @@ public static class ImageMetadataReader
             FileType.Orf       => TiffMetadataReader.ReadMetadata(stream),
             FileType.Pef       => TiffMetadataReader.ReadMetadata(stream),
             FileType.Pcx       => [PcxMetadataReader.ReadMetadata(stream)],
+            FileType.Pdf       => PdfMetadataReader.ReadMetadata(stream),
             FileType.Png       => PngMetadataReader.ReadMetadata(stream),
             FileType.Psd       => PsdMetadataReader.ReadMetadata(stream),
             FileType.QuickTime => QuickTimeMetadataReader.ReadMetadata(stream),
             FileType.Raf       => RafMetadataReader.ReadMetadata(stream),
+            FileType.RealMedia => RealMediaMetadataReader.ReadMetadata(stream),
             FileType.Rw2       => TiffMetadataReader.ReadMetadata(stream),
             FileType.Srw       => TiffMetadataReader.ReadMetadata(stream),
             FileType.Tga       => TgaMetadataReader.ReadMetadata(stream),
@@ -108,6 +124,7 @@ public static class ImageMetadataReader
             FileType.Wav       => WavMetadataReader.ReadMetadata(stream),
             FileType.WebM      => EbmlMetadataReader.ReadMetadata(stream),
             FileType.WebP      => WebPMetadataReader.ReadMetadata(stream),
+            FileType.X3f       => X3fMetadataReader.ReadMetadata(stream),
 
             FileType.Unknown   => throw new ImageProcessingException("File format could not be determined"),
             _                  => Enumerable.Empty<Directory>()

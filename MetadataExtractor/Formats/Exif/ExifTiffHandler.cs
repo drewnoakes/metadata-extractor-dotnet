@@ -1,5 +1,7 @@
 ﻿// Copyright (c) Drew Noakes and contributors. All Rights Reserved. Licensed under the Apache License, Version 2.0. See LICENSE in the project root for license information.
 
+using System.Text.RegularExpressions;
+using MetadataExtractor.Formats.Dng;
 using MetadataExtractor.Formats.Exif.Makernotes;
 using MetadataExtractor.Formats.GeoTiff;
 using MetadataExtractor.Formats.Icc;
@@ -65,6 +67,13 @@ public class ExifTiffHandler : DirectoryTiffHandler
         if (tagId == ExifDirectoryBase.TagSubIfdOffset)
         {
             PushDirectory(new ExifSubIfdDirectory());
+            return true;
+        }
+
+        if (tagId == KodakKdcTagId && CurrentDirectory is ExifIfd0Directory kdcIfd0 && IsKodak(kdcIfd0.GetString(ExifDirectoryBase.TagMake)))
+        {
+            // KDC files keep the serial number in a separate IFD
+            PushDirectory(new KodakKdcDirectory());
             return true;
         }
 
@@ -351,6 +360,102 @@ public class ExifTiffHandler : DirectoryTiffHandler
             }
         }
 
+        if (CurrentDirectory is FujifilmMakernoteDirectory && byteCount is 2 or 4)
+        {
+            // Each of these tags holds a number with several settings in separate bit fields
+            Func<uint, Directory>? create = tagId switch
+            {
+                0x102B => FujifilmPrioritySettingsDirectory.FromValue,
+                0x102D => FujifilmFocusSettingsDirectory.FromValue,
+                0x102E => FujifilmAfcSettingsDirectory.FromValue,
+                0x1103 => FujifilmDriveSettingsDirectory.FromValue,
+                _ => null,
+            };
+
+            if (create is not null)
+            {
+                var settings = create(byteCount == 2 ? context.Reader.GetUInt16(valueOffset) : context.Reader.GetUInt32(valueOffset));
+                settings.Parent = CurrentDirectory;
+                Directories.Add(settings);
+            }
+        }
+
+        if (CurrentDirectory is PentaxType2MakernoteDirectory)
+        {
+            Directory? pentaxDirectory = tagId switch
+            {
+                PentaxType2MakernoteDirectory.TagCameraInfo => PentaxCameraInfoDirectory.FromReader(context.Reader, valueOffset, byteCount),
+                PentaxType2MakernoteDirectory.TagTimeInfo => PentaxTimeInfoDirectory.FromReader(context.Reader, valueOffset, byteCount),
+                PentaxType2MakernoteDirectory.TagAWBInfo => PentaxAwbInfoDirectory.FromReader(context.Reader, valueOffset, byteCount),
+                PentaxType2MakernoteDirectory.TagLensCorr => PentaxLensCorrDirectory.FromReader(context.Reader, valueOffset, byteCount),
+                PentaxType2MakernoteDirectory.TagFaceInfo => PentaxFaceInfoDirectory.FromReader(context.Reader, valueOffset, byteCount),
+                PentaxType2MakernoteDirectory.TagShakeReductionInfo => PentaxSRInfoDirectory.FromReader(context.Reader, valueOffset, byteCount),
+                PentaxType2MakernoteDirectory.TagCameraSettings => PentaxCameraSettingsDirectory.FromReader(context.Reader, valueOffset, byteCount, GetModel()),
+                PentaxType2MakernoteDirectory.TagAEInfo => PentaxAEInfoDirectory.FromReader(context.Reader, valueOffset, byteCount),
+                PentaxType2MakernoteDirectory.TagLensRec => PentaxLensRecDirectory.FromReader(context.Reader, valueOffset, byteCount),
+                PentaxType2MakernoteDirectory.TagFlashInfo => PentaxFlashInfoDirectory.FromReader(context.Reader, valueOffset, byteCount),
+                PentaxType2MakernoteDirectory.TagBatteryInfo => PentaxBatteryInfoDirectory.FromReader(context.Reader, valueOffset, byteCount, GetModel()),
+                PentaxType2MakernoteDirectory.TagAFInfo => PentaxAFInfoDirectory.FromReader(context.Reader, valueOffset, byteCount, GetModel()),
+                PentaxType2MakernoteDirectory.TagKelvinWB => PentaxKelvinWBDirectory.FromReader(context.Reader, valueOffset, byteCount),
+                PentaxType2MakernoteDirectory.TagColorInfo => PentaxColorInfoDirectory.FromReader(context.Reader, valueOffset, byteCount),
+                PentaxType2MakernoteDirectory.TagEVStepInfo => PentaxEVStepInfoDirectory.FromReader(context.Reader, valueOffset, byteCount),
+                PentaxType2MakernoteDirectory.TagShotInfo => PentaxShotInfoDirectory.FromReader(context.Reader, valueOffset, byteCount, GetModel()),
+                PentaxType2MakernoteDirectory.TagLevelInfo => PentaxBinary.ModelMatches(GetModel(), "K-3 Mark III")
+                    ? PentaxLevelInfoK3IIIDirectory.FromReader(context.Reader, valueOffset, byteCount)
+                    : PentaxLevelInfoDirectory.FromReader(context.Reader, valueOffset, byteCount, GetModel()),
+                PentaxType2MakernoteDirectory.TagFacePos => GetPentaxFacesDetected() is > 0 and var faces
+                    ? PentaxFacePosDirectory.FromReader(context.Reader, valueOffset, byteCount, faces)
+                    : null,
+                PentaxType2MakernoteDirectory.TagFaceSize => GetPentaxFacesDetected() is > 0 and var faces
+                    ? PentaxFaceSizeDirectory.FromReader(context.Reader, valueOffset, byteCount, faces)
+                    : null,
+                PentaxType2MakernoteDirectory.TagFilterInfo => PentaxFilterInfoDirectory.FromReader(context.Reader, valueOffset, byteCount, GetMake()?.StartsWith("RICOH", StringComparison.OrdinalIgnoreCase) == true),
+                PentaxType2MakernoteDirectory.TagCAFPointInfo => PentaxCafPointInfoDirectory.FromReader(context.Reader, valueOffset, byteCount),
+                PentaxType2MakernoteDirectory.TagAFPointInfo => PentaxAfPointInfoDirectory.FromReader(context.Reader, valueOffset, byteCount, GetModel()),
+                PentaxType2MakernoteDirectory.TagImageControl => PentaxImageControlDirectory.FromReader(context.Reader, valueOffset, byteCount),
+                PentaxType2MakernoteDirectory.TagFaceInfoK3III => PentaxFaceInfoK3IIIDirectory.FromReader(context.Reader, valueOffset, byteCount),
+                PentaxType2MakernoteDirectory.TagAFInfoK3III => PentaxAFInfoK3IIIDirectory.FromReader(context.Reader, valueOffset, byteCount),
+                PentaxType2MakernoteDirectory.TagWBLevels => PentaxWBLevelsDirectory.FromReader(context.Reader, valueOffset, byteCount),
+                PentaxType2MakernoteDirectory.TagLensInfoQ => PentaxLensInfoQDirectory.FromReader(context.Reader, valueOffset, byteCount),
+                PentaxType2MakernoteDirectory.TagPixelShiftInfo => PentaxPixelShiftInfoDirectory.FromReader(context.Reader, valueOffset, byteCount),
+                PentaxType2MakernoteDirectory.TagTempInfo => PentaxTempInfoDirectory.FromReader(context.Reader, valueOffset, byteCount, GetModel()),
+                _ => null,
+            };
+
+            if (pentaxDirectory is not null)
+            {
+                // Blocks that are not understood for this model give empty directories
+                if (pentaxDirectory.Tags.Count > 0 || pentaxDirectory.HasError)
+                {
+                    // The raw block stays available in the maker note directory
+                    pentaxDirectory.Parent = CurrentDirectory;
+                    Directories.Add(pentaxDirectory);
+                }
+
+                return false;
+            }
+
+            if (tagId == PentaxType2MakernoteDirectory.TagLensInfo)
+            {
+                // The lens information has the lens data in it
+                var (lensInfo, lensData) = PentaxLensInfoDirectory.FromReader(context.Reader, valueOffset, byteCount, GetModel());
+                foreach (Directory? lensDirectory in new Directory?[] { lensInfo, lensData })
+                {
+                    if (lensDirectory is null || lensDirectory.Tags.Count == 0)
+                        continue;
+
+                    lensDirectory.Parent = CurrentDirectory;
+                    Directories.Add(lensDirectory);
+                }
+
+                return false;
+            }
+        }
+
+        // Pentax and Samsung DNG files keep a maker note in the DNGPrivateData tag
+        if (tagId == DngDirectory.TagDngPrivateData && TryProcessPentaxDngPrivateData(context, valueOffset, byteCount))
+            return false;
+
         if (tagId is NikonType2MakernoteDirectory.TagPictureControl or NikonType2MakernoteDirectory.TagPictureControl2 && CurrentDirectory is NikonType2MakernoteDirectory)
         {
             if (byteCount == 58)
@@ -380,6 +485,11 @@ public class ExifTiffHandler : DirectoryTiffHandler
 
     public override void EndingIfd(in TiffReaderContext context)
     {
+        if (CurrentDirectory is CanonMakernoteDirectory canon)
+            AddCanonInternalSerialNumber(canon);
+        else if (CurrentDirectory is SonyType1MakernoteDirectory sony)
+            AddSonyInternalSerialNumber(sony);
+
         if (CurrentDirectory is ExifIfd0Directory or ExifSubIfdDirectory or ExifThumbnailDirectory or ExifImageDirectory)
         {
             var directory = CurrentDirectory;
@@ -598,6 +708,12 @@ public class ExifTiffHandler : DirectoryTiffHandler
             PushDirectory(new OlympusMakernoteDirectory());
             TiffReader.ProcessIfd(this, context.WithShiftedBaseOffset(makernoteOffset), ifdOffset: 16);
         }
+        else if (cameraMake is not null && cameraMake.StartsWith("KONICA MINOLTA", StringComparison.OrdinalIgnoreCase))
+        {
+            // The IFD starts right at the makernote, with offsets relative to the TIFF header.
+            PushDirectory(new MinoltaMakernoteDirectory());
+            TiffReader.ProcessIfd(this, context, ifdOffset: makernoteOffset);
+        }
         else if (cameraMake is not null && cameraMake.StartsWith("MINOLTA", StringComparison.OrdinalIgnoreCase))
         {
             // Cases seen with the model starting with MINOLTA in capitals seem to have a valid Olympus makernote
@@ -696,6 +812,18 @@ public class ExifTiffHandler : DirectoryTiffHandler
                 TiffReader.ProcessIfd(this, context, ifdOffset: makernoteOffset);
             }
         }
+        else if (headerBytes.StartsWith("MOT\0"u8) && GetMotorolaByteOrder(context.Reader, makernoteOffset) is { } motorolaIsMotorola)
+        {
+            // The IFD starts after an eight byte header and its byte order is not given. Offsets are relative to the start of the note.
+            PushDirectory(new MotorolaMakernoteDirectory());
+            TiffReader.ProcessIfd(this, context.WithByteOrder(motorolaIsMotorola).WithShiftedBaseOffset(makernoteOffset), ifdOffset: 8);
+        }
+        else if (IsKodak(cameraMake) && KodakType7MakernoteDirectory.TryRead(context.Reader, makernoteOffset) is { } kodakType7)
+        {
+            // A text note that starts with the serial number
+            kodakType7.Parent = Directories.OfType<ExifSubIfdDirectory>().LastOrDefault();
+            Directories.Add(kodakType7);
+        }
         else if (headerBytes.StartsWith("FUJIFILM"u8) || string.Equals("FUJIFILM", cameraMake, StringComparison.OrdinalIgnoreCase))
         {
             // Note that this also applies to certain Leica cameras, such as the Digilux-4.3.
@@ -754,6 +882,20 @@ public class ExifTiffHandler : DirectoryTiffHandler
             PushDirectory(new PanasonicMakernoteDirectory());
             TiffReader.ProcessIfd(this, context, ifdOffset: makernoteOffset + 12);
         }
+        else if (headerBytes.StartsWith("PENTAX \0"u8) && headerBytes.Length >= 10 && TryGetPentaxByteOrder(headerBytes, 8) is { } pentaxIsMotorola)
+        {
+            // Used by cameras such as the Q, Optio S1, RS1500 and WG-1, whatever the make.
+            // Offsets are relative to the start of the makernote.
+            PushDirectory(new PentaxType2MakernoteDirectory { Make = GetMake(), Model = GetModel() });
+            TiffReader.ProcessIfd(this, context.WithByteOrder(pentaxIsMotorola).WithShiftedBaseOffset(makernoteOffset), ifdOffset: 10);
+        }
+        else if (headerBytes.StartsWith("AOC\0"u8) && headerBytes.Length >= 6 && TryGetPentaxByteOrder(headerBytes, 4) is { } aocIsMotorola && !IsAsahiOptioRs())
+        {
+            // Most Pentax cameras (the *ist D and later, and Samsung cameras with a Pentax style note).
+            // Offsets are relative to the start of the TIFF header.
+            PushDirectory(new PentaxType2MakernoteDirectory { Make = GetMake(), Model = GetModel() });
+            TiffReader.ProcessIfd(this, context.WithByteOrder(aocIsMotorola), ifdOffset: makernoteOffset + 6);
+        }
         else if (headerBytes.StartsWith("AOC\0"u8))
         {
             // NON-Standard TIFF IFD Data using Casio Type 2 Tags
@@ -807,11 +949,6 @@ public class ExifTiffHandler : DirectoryTiffHandler
                 // Always in Motorola byte order
                 TiffReader.ProcessIfd(this, context.WithByteOrder(isMotorolaByteOrder: true).WithShiftedBaseOffset(makernoteOffset), ifdOffset: 8);
             }
-            else if (headerBytes.StartsWith("PENTAX \0II"u8))
-            {
-                PushDirectory(new PentaxType2MakernoteDirectory());
-                TiffReader.ProcessIfd(this, context.WithByteOrder(isMotorolaByteOrder: false).WithShiftedBaseOffset(makernoteOffset), ifdOffset: 10);
-            }
         }
         else if (headerBytes.StartsWith("Apple iOS\0"u8))
         {
@@ -846,8 +983,10 @@ public class ExifTiffHandler : DirectoryTiffHandler
         else if (string.Equals(cameraMake, "SAMSUNG", StringComparison.OrdinalIgnoreCase))
         {
             // Only handles Type2 notes correctly. Others aren't implemented, and it's complex to determine which ones to use
-            PushDirectory(new SamsungType2MakernoteDirectory());
+            var samsungDirectory = new SamsungType2MakernoteDirectory();
+            PushDirectory(samsungDirectory);
             TiffReader.ProcessIfd(this, context, ifdOffset: makernoteOffset);
+            FixSamsungSerialNumber(samsungDirectory, context.Reader, makernoteOffset);
         }
         else if (string.Equals(cameraMake, "DJI", StringComparison.Ordinal))
         {
@@ -869,6 +1008,226 @@ public class ExifTiffHandler : DirectoryTiffHandler
         return true;
     }
 
+    /// <summary>
+    /// Reads a Pentax style maker note ("PENTAX " or "SAMSUNG" with a byte order mark) that starts at <paramref name="offset"/>
+    /// and whose offsets are relative to its start. Used for the DNGPrivateData tag and for the "hymn" chunk of Pentax AVI files.
+    /// </summary>
+    internal bool TryProcessPentaxDngPrivateData(in TiffReaderContext context, int offset, int byteCount)
+    {
+        if (byteCount < 18 || offset < 0 || offset > context.Reader.Length - byteCount)
+            return false;
+
+        Span<byte> header = stackalloc byte[10];
+        context.Reader.GetBytes(offset, header);
+
+        if (!(header.StartsWith("PENTAX \0"u8) || header.StartsWith("SAMSUNG\0"u8)) || TryGetPentaxByteOrder(header, 8) is not { } isMotorola)
+            return false;
+
+        // Offsets are relative to the start of the block, which is the same layout as the "PENTAX " maker note
+        PushDirectory(new PentaxType2MakernoteDirectory { Make = GetMake(), Model = GetModel() });
+        TiffReader.ProcessIfd(this, context.WithByteOrder(isMotorola).WithShiftedBaseOffset(offset), ifdOffset: 10);
+        return true;
+    }
+
+    private const int KodakKdcTagId = 0xFE00;
+
+    private static bool IsKodak(string? make) => make is not null && make.IndexOf("kodak", StringComparison.OrdinalIgnoreCase) >= 0;
+
+    private string? GetMake() => Directories.OfType<ExifIfd0Directory>().FirstOrDefault()?.GetString(ExifDirectoryBase.TagMake);
+
+    /// <summary>The number of faces that the Pentax maker note says were detected, from the face detection tag or the face information.</summary>
+    private int GetPentaxFacesDetected()
+    {
+        // The face detection tag comes after the face information and wins
+        if (CurrentDirectory is PentaxType2MakernoteDirectory makernote
+            && makernote.GetInt32Array(PentaxType2MakernoteDirectory.TagFaceDetect) is { Length: 2 } faceDetect)
+        {
+            return faceDetect[1];
+        }
+
+        var faceInfo = Directories.OfType<PentaxFaceInfoDirectory>().LastOrDefault(d => d.Parent == CurrentDirectory);
+        return faceInfo is not null && faceInfo.TryGetInt32(PentaxFaceInfoDirectory.TagFacesDetected, out var count) ? count : 0;
+    }
+
+    private string? GetModel() => Directories.OfType<ExifIfd0Directory>().FirstOrDefault()?.GetString(ExifDirectoryBase.TagModel);
+
+    /// <summary>The byte order of a Motorola note, whose IFD count is a small number in the right byte order.</summary>
+    private static bool? GetMotorolaByteOrder(IndexedReader reader, int makernoteOffset)
+    {
+        if (makernoteOffset + 10 > reader.Length)
+            return null;
+
+        foreach (var isMotorola in new[] { true, false })
+        {
+            if (reader.WithByteOrder(isMotorola).GetUInt16(makernoteOffset + 8) is > 0 and < 256)
+                return isMotorola;
+        }
+
+        return null;
+    }
+
+    /// <summary>
+    /// The Samsung compact cameras (EX2F, WB2000) have a note without header whose offsets are relative to the start of the note.
+    /// If the serial number was not found with the usual offsets, look for it with relative ones.
+    /// </summary>
+    private static void FixSamsungSerialNumber(SamsungType2MakernoteDirectory directory, IndexedReader reader, int makernoteOffset)
+    {
+        static bool IsSerialNumber(string? value) => value is not null && Regex.IsMatch(value, "^[A-Za-z0-9_]{5}");
+
+        if (IsSerialNumber(directory.GetString(SamsungType2MakernoteDirectory.TagSerialNumber)))
+            return;
+
+        try
+        {
+            var relative = reader.WithShiftedBaseOffset(makernoteOffset);
+            var count = relative.GetUInt16(0);
+            if (count == 0 || count > 500)
+                return;
+
+            for (var i = 0; i < count; i++)
+            {
+                var entry = 2 + i * 12;
+                if (relative.GetUInt16(entry) != SamsungType2MakernoteDirectory.TagSerialNumber || relative.GetUInt16(entry + 2) != 2)
+                    continue;
+
+                var length = (int)Math.Min(relative.GetUInt32(entry + 4), 64);
+                var data = length <= 4 ? relative.GetBytes(entry + 8, length) : relative.GetBytes((int)relative.GetUInt32(entry + 8), length);
+                var end = Array.IndexOf(data, (byte)0);
+                var serial = Encoding.ASCII.GetString(data, 0, end < 0 ? data.Length : end).Trim();
+
+                if (IsSerialNumber(serial))
+                    directory.Set(SamsungType2MakernoteDirectory.TagSerialNumber, new StringValue(Encoding.ASCII.GetBytes(serial), Encoding.ASCII));
+
+                return;
+            }
+        }
+        catch (IOException)
+        {
+            // Not a note with relative offsets
+        }
+    }
+
+    /// <summary>The EOS 5D models store the internal serial number in the serial info array (tag 0x96) at offset 9.</summary>
+    private void AddCanonInternalSerialNumber(CanonMakernoteDirectory directory)
+    {
+        const int SerialInfoLength = 16;
+        const int SerialOffset = 9;
+
+        var make = GetMake();
+        var model = GetModel();
+
+        if (make is null || model is null
+            || make.IndexOf("Canon", StringComparison.OrdinalIgnoreCase) < 0
+            || model.IndexOf("EOS 5D", StringComparison.Ordinal) < 0)
+        {
+            return;
+        }
+
+        var block = directory.GetObject(CanonMakernoteDirectory.TagSerialInfoArray) switch
+        {
+            byte[] bytes => bytes,
+            StringValue text => text.Bytes,
+            _ => null,
+        };
+
+        if (block is null || block.Length < SerialInfoLength)
+            return;
+
+        var end = Array.IndexOf(block, (byte)0, SerialOffset, SerialInfoLength - SerialOffset);
+        var length = (end < 0 ? SerialInfoLength : end) - SerialOffset;
+        var serial = Encoding.ASCII.GetString(block, SerialOffset, length);
+
+        if (serial.Length >= 6 && serial.All(c => (c >= '0' && c <= '9') || (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') || c == '_'))
+            directory.Set(CanonMakernoteDirectory.TagInternalSerialNumber, serial);
+    }
+
+    private void AddSonyInternalSerialNumber(SonyType1MakernoteDirectory directory)
+    {
+        var make = GetMake();
+        if (make is null || !make.StartsWith("SONY", StringComparison.OrdinalIgnoreCase))
+            return;
+
+        var block = directory.GetObject(Tag9050) switch
+        {
+            byte[] bytes => bytes,
+            StringValue text => text.Bytes,
+            _ => null,
+        };
+
+        if (SonyInternalSerial.Read(GetModel(), block) is { } serial)
+            directory.Set(SonyType1MakernoteDirectory.TagInternalSerialNumber, serial);
+
+        var block9400 = directory.GetObject(Tag9400) switch
+        {
+            byte[] bytes => bytes,
+            StringValue text => text.Bytes,
+            _ => null,
+        };
+
+        if (block9400 is not null && SonyTag9400Directory.FromBlock(block9400, GetModel()) is { } info)
+        {
+            info.Parent = directory;
+            Directories.Add(info);
+        }
+
+        var panorama = directory.TryGetInt64(SonyType1MakernoteDirectory.TagPanorama, out var panoramaValue) && panoramaValue is 0x0101 or 0x01010000;
+        // Blocks are read in tag order and share what they learn, such as the lens mount
+        var state = new SonyState
+        {
+            Software = Directories.OfType<ExifIfd0Directory>().FirstOrDefault()?.GetString(ExifDirectoryBase.TagSoftware) ?? "",
+        };
+
+        foreach (var tag in SonyBinaryBlocks.Tags.OrderBy(t => t))
+        {
+            // The enciphered block 0x9400 has its own reader above
+            if (tag == Tag9400 || !directory.ContainsTag(tag))
+                continue;
+
+            var bytes = directory.GetObject(tag) switch
+            {
+                byte[] array => array,
+                StringValue text => text.Bytes,
+                _ => null,
+            };
+
+            if (bytes is not null && SonyBinaryBlocks.Read(tag, bytes, GetModel(), state, panorama) is { } blockDirectory)
+                AddSonyBlock(blockDirectory, directory);
+        }
+    }
+
+    private void AddSonyBlock(SonyBinaryDirectory block, Directory parent)
+    {
+        // A block that only holds nested tables is left out
+        if (block.Tags.Count != 0)
+        {
+            block.Parent = parent;
+            Directories.Add(block);
+            parent = block;
+        }
+
+        foreach (var child in block.Children)
+            AddSonyBlock(child, parent);
+    }
+
+    private const int Tag9400 = 0x9400;
+    private const int Tag9050 = 0x9050;
+
+    private static bool? TryGetPentaxByteOrder(ReadOnlySpan<byte> header, int index)
+    {
+        if (header.Slice(index).StartsWith("II"u8))
+            return false;
+        if (header.Slice(index).StartsWith("MM"u8))
+            return true;
+        return null;
+    }
+
+    private bool IsAsahiOptioRs()
+    {
+        // The Optio 330RS and 430RS use a Casio style note that also starts with "AOC\0"
+        var model = Directories.OfType<ExifIfd0Directory>().FirstOrDefault()?.GetString(ExifDirectoryBase.TagModel);
+        return model is not null && Regex.IsMatch(model, @"^PENTAX Optio ?[34]30RS\s*$");
+    }
+
     private static bool HandlePrintIM(Directory directory, int tagId)
     {
         if (tagId == ExifDirectoryBase.TagPrintImageMatchingInfo)
@@ -884,6 +1243,7 @@ public class ExifTiffHandler : DirectoryTiffHandler
                 OlympusMakernoteDirectory or
                 PanasonicMakernoteDirectory or
                 PentaxMakernoteDirectory or
+                PentaxType2MakernoteDirectory or
                 RicohMakernoteDirectory or
                 SanyoMakernoteDirectory or
                 SonyType1MakernoteDirectory)

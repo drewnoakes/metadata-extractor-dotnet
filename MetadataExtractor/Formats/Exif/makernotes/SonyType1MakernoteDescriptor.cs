@@ -10,11 +10,139 @@ namespace MetadataExtractor.Formats.Exif.Makernotes;
 public sealed class SonyType1MakernoteDescriptor(SonyType1MakernoteDirectory directory)
     : TagDescriptor<SonyType1MakernoteDirectory>(directory)
 {
+    private static readonly Dictionary<int, string> _flashAction = new()
+    {
+        { 0, "Did not fire" },
+        { 1, "Flash Fired" },
+        { 2, "External Flash Fired" },
+        { 3, "Wireless Controlled Flash Fired" },
+    };
+
+    private static readonly Dictionary<int, string> _electronicFrontCurtainShutter = new()
+    {
+        { 0, "Off" },
+        { 1, "On" },
+    };
+
+    private static readonly Dictionary<int, string> _afTracking = new()
+    {
+        { 0, "Off" },
+        { 1, "Face tracking" },
+        { 2, "Lock On AF" },
+    };
+
+    private static readonly Dictionary<int, string> _multiFrameNrEffect = new()
+    {
+        { 0, "Normal" },
+        { 1, "High" },
+    };
+
+    private static readonly Dictionary<int, string> _rawFileType = new()
+    {
+        { 0, "Compressed RAW" },
+        { 1, "Uncompressed RAW" },
+        { 2, "Lossless Compressed RAW" },
+        { 3, "Compressed RAW 2" },
+        { 65535, "n/a" },
+    };
+
+    private static readonly Dictionary<int, string> _prioritySetInAwb = new()
+    {
+        { 0, "Standard" },
+        { 1, "Ambience" },
+        { 2, "White" },
+    };
+
+    private static readonly Dictionary<int, string> _meteringMode2 = new()
+    {
+        { 256, "Multi-segment" },
+        { 512, "Center-weighted average" },
+        { 769, "Spot (Standard)" },
+        { 770, "Spot (Large)" },
+        { 1024, "Average" },
+        { 1280, "Highlight" },
+    };
+
+    private static readonly Dictionary<int, string> _jpegHeifSwitch = new()
+    {
+        { 0, "JPEG" },
+        { 1, "HEIF" },
+        { 65535, "n/a" },
+    };
+
+    private static readonly Dictionary<int, string> _stepCropShooting = new()
+    {
+        { 0, "35mm (Off)" },
+        { 1, "50mm" },
+        { 2, "70mm" },
+    };
+
+    private static readonly Dictionary<string, string> _variableLowPassFilter = new()
+    {
+        { "0 0", "n/a" },
+        { "1 0", "Off" },
+        { "1 1", "Standard" },
+        { "1 2", "High" },
+        { "65535 65535", "n/a" },
+    };
+
+    private static readonly Dictionary<string, string> _quality2 = new()
+    {
+        { "0 0", "n/a" },
+        { "0 1", "Standard" },
+        { "0 2", "Fine" },
+        { "0 3", "Extra Fine" },
+        { "0 4", "Light" },
+        { "1 0", "RAW" },
+        { "1 1", "RAW + Standard" },
+        { "1 2", "RAW + Fine" },
+        { "1 3", "RAW + Extra Fine" },
+        { "1 4", "RAW + Light" },
+        { "2 0", "S-size RAW" },
+        { "2 1", "S-size RAW + Standard" },
+        { "2 2", "S-size RAW + Fine" },
+        { "2 3", "S-size RAW + Extra Fine" },
+        { "2 4", "S-size RAW + Light" },
+        { "3 0", "M-size RAW" },
+        { "3 1", "M-size RAW + Standard" },
+        { "3 2", "M-size RAW + Fine" },
+        { "3 3", "M-size RAW + Extra Fine" },
+        { "3 4", "M-size RAW + Light" },
+        { "4 0", "Compressed RAW" },
+        { "4 1", "Compressed RAW + Standard" },
+        { "4 2", "Compressed RAW + Fine" },
+        { "4 3", "Compressed RAW + Extra Fine" },
+        { "4 4", "Compressed RAW + Light" },
+        { "5 0", "Compressed (HQ) RAW" },
+        { "5 1", "Compressed (HQ) RAW + Standard" },
+        { "5 2", "Compressed (HQ) RAW + Fine" },
+        { "5 3", "Compressed (HQ) RAW + Extra Fine" },
+        { "5 4", "Compressed (HQ) RAW + Light" },
+    };
+
     public override string? GetDescription(int tagType)
     {
         return tagType switch
         {
             SonyType1MakernoteDirectory.TagImageQuality => GetImageQualityDescription(),
+            SonyType1MakernoteDirectory.TagFlashAction => LookupInt(SonyType1MakernoteDirectory.TagFlashAction, _flashAction),
+            SonyType1MakernoteDirectory.TagElectronicFrontCurtainShutter => LookupInt(SonyType1MakernoteDirectory.TagElectronicFrontCurtainShutter, _electronicFrontCurtainShutter),
+            SonyType1MakernoteDirectory.TagAfTracking => LookupInt(SonyType1MakernoteDirectory.TagAfTracking, _afTracking),
+            SonyType1MakernoteDirectory.TagMultiFrameNrEffect => LookupInt(SonyType1MakernoteDirectory.TagMultiFrameNrEffect, _multiFrameNrEffect),
+            SonyType1MakernoteDirectory.TagRawFileType => LookupInt(SonyType1MakernoteDirectory.TagRawFileType, _rawFileType),
+            SonyType1MakernoteDirectory.TagPrioritySetInAwb => LookupInt(SonyType1MakernoteDirectory.TagPrioritySetInAwb, _prioritySetInAwb),
+            SonyType1MakernoteDirectory.TagMeteringMode2 => LookupInt(SonyType1MakernoteDirectory.TagMeteringMode2, _meteringMode2, true),
+            SonyType1MakernoteDirectory.TagJpegHeifSwitch => LookupInt(SonyType1MakernoteDirectory.TagJpegHeifSwitch, _jpegHeifSwitch),
+            SonyType1MakernoteDirectory.TagStepCropShooting => LookupInt(SonyType1MakernoteDirectory.TagStepCropShooting, _stepCropShooting),
+            SonyType1MakernoteDirectory.TagVariableLowPassFilter => LookupPair(SonyType1MakernoteDirectory.TagVariableLowPassFilter, _variableLowPassFilter),
+            SonyType1MakernoteDirectory.TagQuality2 => LookupPair(SonyType1MakernoteDirectory.TagQuality2, _quality2),
+            SonyType1MakernoteDirectory.TagExposureStandardAdjustment => GetSignedRationalDescription(SonyType1MakernoteDirectory.TagExposureStandardAdjustment),
+            SonyType1MakernoteDirectory.TagShadows => GetSignedDescription(SonyType1MakernoteDirectory.TagShadows),
+            SonyType1MakernoteDirectory.TagHighlights => GetSignedDescription(SonyType1MakernoteDirectory.TagHighlights),
+            SonyType1MakernoteDirectory.TagFade => GetSignedDescription(SonyType1MakernoteDirectory.TagFade),
+            SonyType1MakernoteDirectory.TagSharpnessRange => GetSignedDescription(SonyType1MakernoteDirectory.TagSharpnessRange),
+            SonyType1MakernoteDirectory.TagClarity => GetSignedDescription(SonyType1MakernoteDirectory.TagClarity),
+            SonyType1MakernoteDirectory.TagFocusFrameSize => GetFocusFrameSizeDescription(),
             SonyType1MakernoteDirectory.TagFlashExposureComp => GetFlashExposureCompensationDescription(),
             SonyType1MakernoteDirectory.TagTeleconverter => GetTeleconverterDescription(),
             SonyType1MakernoteDirectory.TagWhiteBalance => GetWhiteBalanceDescription(),
@@ -616,6 +744,44 @@ public sealed class SonyType1MakernoteDescriptor(SonyType1MakernoteDirectory dir
             65535 => "n/a",
             _ => "Unknown (" + value + ")",
         };
+    }
+
+    private string? LookupInt(int tagType, Dictionary<int, string> map, bool unknownAsHex = false)
+    {
+        if (!Directory.TryGetInt32(tagType, out var value))
+            return null;
+        return map.TryGetValue(value, out var text) ? text : unknownAsHex ? $"Unknown (0x{value:x})" : $"Unknown ({value})";
+    }
+
+    private string? LookupPair(int tagType, Dictionary<string, string> map)
+    {
+        var values = Directory.GetInt32Array(tagType);
+        if (values is null || values.Length != 2)
+            return null;
+        var key = string.Join(" ", values.Select(v => v.ToString(System.Globalization.CultureInfo.InvariantCulture)));
+        return map.TryGetValue(key, out var text) ? text : $"Unknown ({key})";
+    }
+
+    private string? GetSignedDescription(int tagType)
+    {
+        return Directory.TryGetInt32(tagType, out var value)
+            ? value > 0 ? "+" + value.ToString(System.Globalization.CultureInfo.InvariantCulture) : value.ToString(System.Globalization.CultureInfo.InvariantCulture)
+            : null;
+    }
+
+    private string? GetSignedRationalDescription(int tagType)
+    {
+        return Directory.TryGetDouble(tagType, out var value)
+            ? value == 0 ? "0" : value.ToString("+0.0;-0.0", System.Globalization.CultureInfo.InvariantCulture)
+            : null;
+    }
+
+    private string? GetFocusFrameSizeDescription()
+    {
+        var values = Directory.GetInt32Array(SonyType1MakernoteDirectory.TagFocusFrameSize);
+        if (values is null || values.Length != 3)
+            return null;
+        return values[2] != 0 ? $"{values[0],3}x{values[1],3}" : "n/a";
     }
 
     public string? GetSequenceNumberDescription()

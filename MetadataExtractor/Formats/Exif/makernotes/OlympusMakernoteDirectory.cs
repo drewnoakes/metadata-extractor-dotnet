@@ -273,8 +273,19 @@ public sealed class OlympusMakernoteDirectory : Directory
         public const int TagDecSwitchPosition = Offset + 51;
     }
 
+    public const int TagSensorArea = 0x0400;
+    public const int TagSensorBlackLevel = 0x0401;
+    public const int TagZoomedPreviewStart = 0x0f04;
+    public const int TagZoomedPreviewLength = 0x0f05;
+    public const int TagZoomedPreviewSize = 0x0f06;
+
     private static readonly Dictionary<int, string> _tagNameMap = new()
     {
+        { TagSensorArea, "Sensor Area" },
+        { TagSensorBlackLevel, "Black Level" },
+        { TagZoomedPreviewStart, "Zoomed Preview Start" },
+        { TagZoomedPreviewLength, "Zoomed Preview Length" },
+        { TagZoomedPreviewSize, "Zoomed Preview Size" },
         { TagMakernoteVersion, "Makernote Version" },
         { TagCameraSettings1, "Camera Settings" },
         { TagCameraSettings2, "Camera Settings" },

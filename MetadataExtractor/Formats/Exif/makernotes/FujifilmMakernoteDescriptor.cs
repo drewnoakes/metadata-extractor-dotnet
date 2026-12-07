@@ -26,10 +26,223 @@ namespace MetadataExtractor.Formats.Exif.Makernotes;
 public sealed class FujifilmMakernoteDescriptor(FujifilmMakernoteDirectory directory)
     : TagDescriptor<FujifilmMakernoteDirectory>(directory)
 {
+    private static readonly Dictionary<int, string> _clarity = new()
+    {
+        { -5000, "-5" },
+        { -4000, "-4" },
+        { -3000, "-3" },
+        { -2000, "-2" },
+        { -1000, "-1" },
+        { 0, "0" },
+        { 1000, "1" },
+        { 2000, "2" },
+        { 3000, "3" },
+        { 4000, "4" },
+        { 5000, "5" },
+    };
+
+    private static readonly Dictionary<int, string> _afMode = new()
+    {
+        { 0, "No" },
+        { 1, "Single Point" },
+        { 256, "Zone" },
+        { 512, "Wide/Tracking" },
+    };
+
+    private static readonly Dictionary<int, string> _multipleExposure = new()
+    {
+        { 1, "Additive" },
+        { 2, "Average" },
+        { 3, "Light" },
+        { 4, "Dark" },
+    };
+
+    private static readonly Dictionary<int, string> _lensModulationOptimizer = new()
+    {
+        { 0, "Off" },
+        { 1, "On" },
+    };
+
+    private static readonly Dictionary<int, string> _grainEffectRoughness = new()
+    {
+        { 0, "Off" },
+        { 32, "Weak" },
+        { 64, "Strong" },
+    };
+
+    private static readonly Dictionary<int, string> _colorChromeEffect = new()
+    {
+        { 0, "Off" },
+        { 32, "Weak" },
+        { 64, "Strong" },
+    };
+
+    private static readonly Dictionary<int, string> _grainEffectSize = new()
+    {
+        { 0, "Off" },
+        { 16, "Small" },
+        { 32, "Large" },
+    };
+
+    private static readonly Dictionary<int, string> _cropMode = new()
+    {
+        { 0, "n/a" },
+        { 1, "Full-frame on GFX" },
+        { 2, "Sports Finder Mode" },
+        { 4, "Electronic Shutter 1.25x Crop" },
+        { 8, "Digital Tele-Conv" },
+    };
+
+    private static readonly Dictionary<int, string> _colorChromeFxBlue = new()
+    {
+        { 0, "Off" },
+        { 32, "Weak" },
+        { 64, "Strong" },
+    };
+
+    private static readonly Dictionary<int, string> _shutterType = new()
+    {
+        { 0, "Mechanical" },
+        { 1, "Electronic" },
+        { 2, "Electronic (long shutter speed)" },
+        { 3, "Electronic Front Curtain" },
+    };
+
+    private static readonly Dictionary<int, string> _whiteBalanceBracketing = new()
+    {
+        { 511, "+/- 1" },
+        { 767, "+/- 2" },
+        { 1023, "+/- 3" },
+    };
+
+    private static readonly Dictionary<int, string> _compositeImageMode = new()
+    {
+        { 0, "n/a" },
+        { 1, "Pro Low-light" },
+        { 2, "Pro Focus" },
+        { 32, "Panorama" },
+        { 128, "HDR" },
+        { 1024, "Multi-exposure" },
+    };
+
+    private static readonly Dictionary<int, string> _panoramaDirection = new()
+    {
+        { 1, "Right" },
+        { 2, "Left" },
+        { 3, "Up" },
+        { 4, "Down" },
+    };
+
+    private static readonly Dictionary<int, string> _advancedFilter = new()
+    {
+        { 65536, "Pop Color" },
+        { 131072, "Hi Key" },
+        { 196608, "Toy Camera" },
+        { 262144, "Miniature" },
+        { 327680, "Dynamic Tone" },
+        { 393217, "Partial Color Red" },
+        { 393218, "Partial Color Yellow" },
+        { 393219, "Partial Color Green" },
+        { 393220, "Partial Color Blue" },
+        { 393221, "Partial Color Orange" },
+        { 393222, "Partial Color Purple" },
+        { 458752, "Soft Focus" },
+        { 589824, "Low Key" },
+        { 1048576, "Light Leak" },
+        { 1245184, "Expired Film Green" },
+        { 1245185, "Expired Film Red" },
+        { 1245186, "Expired Film Neutral" },
+    };
+
+    private static readonly Dictionary<int, string> _sceneRecognition = new()
+    {
+        { 0, "Unrecognized" },
+        { 256, "Portrait Image" },
+        { 259, "Night Portrait" },
+        { 261, "Backlit Portrait" },
+        { 512, "Landscape Image" },
+        { 768, "Night Scene" },
+        { 1024, "Macro" },
+    };
+
+    private static readonly Dictionary<int, string> _imageGeneration = new()
+    {
+        { 0, "Original Image" },
+        { 1, "Re-developed from RAW" },
+    };
+
+    private static readonly Dictionary<int, string> _dRangePriority = new()
+    {
+        { 0, "Auto" },
+        { 1, "Fixed" },
+    };
+
+    private static readonly Dictionary<int, string> _dRangePriorityAuto = new()
+    {
+        { 1, "Weak" },
+        { 2, "Strong" },
+        { 3, "Plus" },
+    };
+
+    private static readonly Dictionary<int, string> _dRangePriorityFixed = new()
+    {
+        { 1, "Weak" },
+        { 2, "Strong" },
+    };
+
+    private static readonly Dictionary<int, string> _videoRecordingMode = new()
+    {
+        { 0, "Normal" },
+        { 16, "F-log" },
+        { 32, "HLG" },
+        { 48, "F-log2" },
+    };
+
+    private static readonly Dictionary<int, string> _peripheralLighting = new()
+    {
+        { 0, "Off" },
+        { 1, "On" },
+    };
+
+    private static readonly Dictionary<int, string> _videoCompression = new()
+    {
+        { 1, "Log GOP" },
+        { 2, "All Intra" },
+    };
+
+    private static readonly Dictionary<int, string> _fullHdHighSpeedRec = new()
+    {
+        { 1, "Off" },
+        { 2, "On" },
+    };
+
     public override string? GetDescription(int tagType)
     {
         return tagType switch
         {
+            FujifilmMakernoteDirectory.TagClarity => LookupInt(FujifilmMakernoteDirectory.TagClarity, _clarity),
+            FujifilmMakernoteDirectory.TagAfMode => LookupInt(FujifilmMakernoteDirectory.TagAfMode, _afMode),
+            FujifilmMakernoteDirectory.TagMultipleExposure => LookupInt(FujifilmMakernoteDirectory.TagMultipleExposure, _multipleExposure),
+            FujifilmMakernoteDirectory.TagLensModulationOptimizer => LookupInt(FujifilmMakernoteDirectory.TagLensModulationOptimizer, _lensModulationOptimizer),
+            FujifilmMakernoteDirectory.TagGrainEffectRoughness => LookupInt(FujifilmMakernoteDirectory.TagGrainEffectRoughness, _grainEffectRoughness),
+            FujifilmMakernoteDirectory.TagColorChromeEffect => LookupInt(FujifilmMakernoteDirectory.TagColorChromeEffect, _colorChromeEffect),
+            FujifilmMakernoteDirectory.TagGrainEffectSize => LookupInt(FujifilmMakernoteDirectory.TagGrainEffectSize, _grainEffectSize),
+            FujifilmMakernoteDirectory.TagCropMode => LookupInt(FujifilmMakernoteDirectory.TagCropMode, _cropMode),
+            FujifilmMakernoteDirectory.TagColorChromeFxBlue => LookupInt(FujifilmMakernoteDirectory.TagColorChromeFxBlue, _colorChromeFxBlue),
+            FujifilmMakernoteDirectory.TagShutterType => LookupInt(FujifilmMakernoteDirectory.TagShutterType, _shutterType),
+            FujifilmMakernoteDirectory.TagWhiteBalanceBracketing => LookupInt(FujifilmMakernoteDirectory.TagWhiteBalanceBracketing, _whiteBalanceBracketing, true),
+            FujifilmMakernoteDirectory.TagCompositeImageMode => LookupInt(FujifilmMakernoteDirectory.TagCompositeImageMode, _compositeImageMode),
+            FujifilmMakernoteDirectory.TagPanoramaDirection => LookupInt(FujifilmMakernoteDirectory.TagPanoramaDirection, _panoramaDirection),
+            FujifilmMakernoteDirectory.TagAdvancedFilter => LookupInt(FujifilmMakernoteDirectory.TagAdvancedFilter, _advancedFilter, true),
+            FujifilmMakernoteDirectory.TagSceneRecognition => LookupInt(FujifilmMakernoteDirectory.TagSceneRecognition, _sceneRecognition, true),
+            FujifilmMakernoteDirectory.TagImageGeneration => LookupInt(FujifilmMakernoteDirectory.TagImageGeneration, _imageGeneration),
+            FujifilmMakernoteDirectory.TagDRangePriority => LookupInt(FujifilmMakernoteDirectory.TagDRangePriority, _dRangePriority),
+            FujifilmMakernoteDirectory.TagDRangePriorityAuto => LookupInt(FujifilmMakernoteDirectory.TagDRangePriorityAuto, _dRangePriorityAuto),
+            FujifilmMakernoteDirectory.TagDRangePriorityFixed => LookupInt(FujifilmMakernoteDirectory.TagDRangePriorityFixed, _dRangePriorityFixed),
+            FujifilmMakernoteDirectory.TagVideoRecordingMode => LookupInt(FujifilmMakernoteDirectory.TagVideoRecordingMode, _videoRecordingMode, true),
+            FujifilmMakernoteDirectory.TagPeripheralLighting => LookupInt(FujifilmMakernoteDirectory.TagPeripheralLighting, _peripheralLighting),
+            FujifilmMakernoteDirectory.TagVideoCompression => LookupInt(FujifilmMakernoteDirectory.TagVideoCompression, _videoCompression),
+            FujifilmMakernoteDirectory.TagFullHdHighSpeedRec => LookupInt(FujifilmMakernoteDirectory.TagFullHdHighSpeedRec, _fullHdHighSpeedRec),
             FujifilmMakernoteDirectory.TagMakernoteVersion => GetMakernoteVersionDescription(),
             FujifilmMakernoteDirectory.TagSharpness => GetSharpnessDescription(),
             FujifilmMakernoteDirectory.TagWhiteBalance => GetWhiteBalanceDescription(),
@@ -370,5 +583,42 @@ public sealed class FujifilmMakernoteDescriptor(FujifilmMakernoteDirectory direc
             0x8000 => "Film Simulation",
             _ => "Unknown (" + value + ")",
         };
+    }
+
+    private string? LookupInt(int tagType, Dictionary<int, string> map, bool unknownAsHex = false)
+    {
+        if (!Directory.TryGetInt32(tagType, out var value))
+            return null;
+        return map.TryGetValue(value, out var text) ? text : unknownAsHex ? $"Unknown (0x{value:x})" : $"Unknown ({value})";
+    }
+
+    private string? LookupPair(int tagType, Dictionary<string, string> map)
+    {
+        var values = Directory.GetInt32Array(tagType);
+        if (values is null || values.Length < 2)
+            return null;
+        var key = string.Join(" ", values.Select(v => v.ToString(System.Globalization.CultureInfo.InvariantCulture)));
+        return map.TryGetValue(key, out var text) ? text : $"Unknown ({key})";
+    }
+
+    private string? GetSignedDescription(int tagType)
+    {
+        return Directory.TryGetInt32(tagType, out var value)
+            ? value > 0 ? "+" + value.ToString(System.Globalization.CultureInfo.InvariantCulture) : value.ToString(System.Globalization.CultureInfo.InvariantCulture)
+            : null;
+    }
+
+    private string? GetSignedRationalDescription(int tagType)
+    {
+        return Directory.TryGetDouble(tagType, out var value)
+            ? value == 0 ? "0" : value.ToString("+0.0;-0.0", System.Globalization.CultureInfo.InvariantCulture)
+            : null;
+    }
+
+    private string? GetFormattedDouble(int tagType, string format)
+    {
+        return Directory.TryGetDouble(tagType, out var value)
+            ? value.ToString(format, System.Globalization.CultureInfo.InvariantCulture)
+            : null;
     }
 }

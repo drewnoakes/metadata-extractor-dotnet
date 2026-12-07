@@ -9,6 +9,8 @@ public sealed class MkvSegmentDirectory : Directory
     public const int TagWritingApp = ElementIds.WritingApp;
     public const int TagDuration = ElementIds.Duration;
     public const int TagSegmentUuid = ElementIds.SegmentUuid;
+    public const int TagTitle = ElementIds.Title;
+    public const int TagDateUtc = ElementIds.DateUtc;
     public const int TagDurationSeconds = 1;
 
     private static readonly Dictionary<int, string> _tagNameMap = new()
@@ -18,6 +20,8 @@ public sealed class MkvSegmentDirectory : Directory
         { TagWritingApp, "Writing Application" },
         { TagDuration, "Duration (Segment Ticks)" },
         { TagSegmentUuid, "Segment UUID" },
+        { TagTitle, "Title" },
+        { TagDateUtc, "Date (UTC)" },
         { TagDurationSeconds, "Duration" }
     };
 

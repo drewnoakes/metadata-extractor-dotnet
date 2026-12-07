@@ -53,8 +53,113 @@ public class FujifilmMakernoteDirectory : Directory
     public const int TagFrameNumber = 0x8003;
     public const int TagParallax = 0xb211;
 
+    public const int TagClarity = 0x100f;
+    public const int TagAfMode = 0x1022;
+    public const int TagExposureCount = 0x1032;
+    public const int TagMultipleExposure = 0x1037;
+    public const int TagShadowTone = 0x1040;
+    public const int TagHighlightTone = 0x1041;
+    public const int TagDigitalZoom = 0x1044;
+    public const int TagLensModulationOptimizer = 0x1045;
+    public const int TagGrainEffectRoughness = 0x1047;
+    public const int TagColorChromeEffect = 0x1048;
+    public const int TagBwAdjustment = 0x1049;
+    public const int TagBwMagentaGreen = 0x104b;
+    public const int TagGrainEffectSize = 0x104c;
+    public const int TagCropMode = 0x104d;
+    public const int TagColorChromeFxBlue = 0x104e;
+    public const int TagShutterType = 0x1050;
+    public const int TagCropFlag = 0x1051;
+    public const int TagCropTopLeft = 0x1052;
+    public const int TagCropSize = 0x1053;
+    public const int TagWhiteBalanceBracketing = 0x1102;
+    public const int TagPixelShiftShots = 0x1105;
+    public const int TagPixelShiftOffset = 0x1106;
+    public const int TagCompositeImageMode = 0x1150;
+    public const int TagCompositeImageCount1 = 0x1151;
+    public const int TagCompositeImageCount2 = 0x1152;
+    public const int TagPanoramaAngle = 0x1153;
+    public const int TagPanoramaDirection = 0x1154;
+    public const int TagAdvancedFilter = 0x1201;
+    public const int TagSceneRecognition = 0x1425;
+    public const int TagFujiRating = 0x1431;
+    public const int TagImageGeneration = 0x1436;
+    public const int TagDRangePriority = 0x1443;
+    public const int TagDRangePriorityAuto = 0x1444;
+    public const int TagDRangePriorityFixed = 0x1445;
+    public const int TagFlickerReduction = 0x1446;
+    public const int TagFujiModel = 0x1447;
+    public const int TagFujiModel2 = 0x1448;
+    public const int TagWbRed = 0x144a;
+    public const int TagWbGreen = 0x144b;
+    public const int TagWbBlue = 0x144c;
+    public const int TagRollAngle = 0x144d;
+    public const int TagVideoRecordingMode = 0x3803;
+    public const int TagPeripheralLighting = 0x3804;
+    public const int TagVideoCompression = 0x3806;
+    public const int TagFrameRate = 0x3820;
+    public const int TagFrameWidth = 0x3821;
+    public const int TagFrameHeight = 0x3822;
+    public const int TagFullHdHighSpeedRec = 0x3824;
+    public const int TagFaceElementSelected = 0x4005;
+    public const int TagNumFaceElements = 0x4200;
+    public const int TagFaceElementTypes = 0x4201;
+    public const int TagFaceElementPositions = 0x4203;
+
     private static readonly Dictionary<int, string> _tagNameMap = new()
     {
+        { TagClarity, "Clarity" },
+        { TagAfMode, "AF Mode" },
+        { TagExposureCount, "Exposure Count" },
+        { TagMultipleExposure, "Multiple Exposure" },
+        { TagShadowTone, "Shadow Tone" },
+        { TagHighlightTone, "Highlight Tone" },
+        { TagDigitalZoom, "Digital Zoom" },
+        { TagLensModulationOptimizer, "Lens Modulation Optimizer" },
+        { TagGrainEffectRoughness, "Grain Effect Roughness" },
+        { TagColorChromeEffect, "Color Chrome Effect" },
+        { TagBwAdjustment, "BW Adjustment" },
+        { TagBwMagentaGreen, "BW Magenta Green" },
+        { TagGrainEffectSize, "Grain Effect Size" },
+        { TagCropMode, "Crop Mode" },
+        { TagColorChromeFxBlue, "Color Chrome FX Blue" },
+        { TagShutterType, "Shutter Type" },
+        { TagCropFlag, "Crop Flag" },
+        { TagCropTopLeft, "Crop Top Left" },
+        { TagCropSize, "Crop Size" },
+        { TagWhiteBalanceBracketing, "White Balance Bracketing" },
+        { TagPixelShiftShots, "Pixel Shift Shots" },
+        { TagPixelShiftOffset, "Pixel Shift Offset" },
+        { TagCompositeImageMode, "Composite Image Mode" },
+        { TagCompositeImageCount1, "Composite Image Count 1" },
+        { TagCompositeImageCount2, "Composite Image Count 2" },
+        { TagPanoramaAngle, "Panorama Angle" },
+        { TagPanoramaDirection, "Panorama Direction" },
+        { TagAdvancedFilter, "Advanced Filter" },
+        { TagSceneRecognition, "Scene Recognition" },
+        { TagFujiRating, "Rating" },
+        { TagImageGeneration, "Image Generation" },
+        { TagDRangePriority, "D-Range Priority" },
+        { TagDRangePriorityAuto, "D-Range Priority Auto" },
+        { TagDRangePriorityFixed, "D-Range Priority Fixed" },
+        { TagFlickerReduction, "Flicker Reduction" },
+        { TagFujiModel, "Fuji Model" },
+        { TagFujiModel2, "Fuji Model 2" },
+        { TagWbRed, "WB Red" },
+        { TagWbGreen, "WB Green" },
+        { TagWbBlue, "WB Blue" },
+        { TagRollAngle, "Roll Angle" },
+        { TagVideoRecordingMode, "Video Recording Mode" },
+        { TagPeripheralLighting, "Peripheral Lighting" },
+        { TagVideoCompression, "Video Compression" },
+        { TagFrameRate, "Frame Rate" },
+        { TagFrameWidth, "Frame Width" },
+        { TagFrameHeight, "Frame Height" },
+        { TagFullHdHighSpeedRec, "Full HD High Speed Rec" },
+        { TagFaceElementSelected, "Face Element Selected" },
+        { TagNumFaceElements, "Num Face Elements" },
+        { TagFaceElementTypes, "Face Element Types" },
+        { TagFaceElementPositions, "Face Element Positions" },
         { TagMakernoteVersion, "Makernote Version" },
         { TagSerialNumber, "Serial Number" },
         { TagQuality, "Quality" },

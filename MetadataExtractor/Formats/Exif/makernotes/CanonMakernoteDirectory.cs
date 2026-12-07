@@ -51,6 +51,10 @@ public class CanonMakernoteDirectory : Directory
     public const int TagAfPointsInFocus1D           = 0x0094;
     public const int TagLensModel                   = 0x0095;
     public const int TagSerialInfoArray             = 0x0096;
+
+    /// <summary>Not a tag of the file: the internal serial number that the EOS 5D models store in the serial info array.</summary>
+    public const int TagInternalSerialNumber        = 0x10096;
+
     public const int TagDustRemovalData             = 0x0097;
     public const int TagCropInfo                    = 0x0098;
     public const int TagCustomFunctionsArray2       = 0x0099;
@@ -487,8 +491,15 @@ public class CanonMakernoteDirectory : Directory
         public const int TagPrimaryAfPoint2 = Offset + 12;
     }
 
+    public const int TagBatteryType = 0x0038;
+    public const int TagRawDataLength = 0x0082;
+    public const int TagPictureStylePc = 0x4009;
+
     private static readonly Dictionary<int, string> _tagNameMap = new()
     {
+        { TagBatteryType, "Battery Type" },
+        { TagRawDataLength, "Raw Data Length" },
+        { TagPictureStylePc, "Picture Style PC" },
         { TagCanonFirmwareVersion, "Firmware Version" },
         { TagCanonImageNumber, "Image Number" },
         { TagCanonImageType, "Image Type" },
@@ -623,6 +634,7 @@ public class CanonMakernoteDirectory : Directory
         { TagAfPointsInFocus1D, "AF Points in Focus (1D)" },
         { TagLensModel, "Lens Model" },
         { TagSerialInfoArray, "Serial Info Array" },
+        { TagInternalSerialNumber, "Internal Serial Number" },
         { TagDustRemovalData, "Dust Removal Data" },
         { TagCropInfo, "Crop Info" },
         { TagCustomFunctionsArray2, "Custom Functions Array 2" },

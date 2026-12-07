@@ -9,10 +9,67 @@ namespace MetadataExtractor.Formats.Exif.Makernotes;
 public sealed class CasioType2MakernoteDescriptor(CasioType2MakernoteDirectory directory)
     : TagDescriptor<CasioType2MakernoteDirectory>(directory)
 {
+    private static readonly Dictionary<int, string> _autoIso = new()
+    {
+        { 1, "On" },
+        { 2, "Off" },
+        { 7, "On (high sensitivity)" },
+        { 8, "On (anti-shake)" },
+        { 10, "High Speed" },
+    };
+
+    private static readonly Dictionary<int, string> _afMode = new()
+    {
+        { 0, "Off" },
+        { 1, "Spot" },
+        { 2, "Multi" },
+        { 3, "Face Detection" },
+        { 4, "Tracking" },
+        { 5, "Intelligent" },
+    };
+
+    private static readonly Dictionary<int, string> _lightingMode = new()
+    {
+        { 0, "Off" },
+        { 1, "High Dynamic Range" },
+        { 5, "Shadow Enhance Low" },
+        { 6, "Shadow Enhance High" },
+    };
+
+    private static readonly Dictionary<int, string> _portraitRefiner = new()
+    {
+        { 0, "Off" },
+        { 1, "+1" },
+        { 2, "+2" },
+    };
+
+    private static readonly Dictionary<int, string> _specialEffectSetting = new()
+    {
+        { 0, "Off" },
+        { 1, "Makeup" },
+        { 2, "Mist Removal" },
+        { 3, "Vivid Landscape" },
+        { 16, "Art Shot" },
+    };
+
+    private static readonly Dictionary<int, string> _videoQuality = new()
+    {
+        { 1, "Standard" },
+        { 3, "HD (720p)" },
+        { 4, "Full HD (1080p)" },
+        { 5, "Low" },
+    };
+
     public override string? GetDescription(int tagType)
     {
         return tagType switch
         {
+            CasioType2MakernoteDirectory.TagAutoIso => LookupInt(CasioType2MakernoteDirectory.TagAutoIso, _autoIso),
+            CasioType2MakernoteDirectory.TagAfMode => LookupInt(CasioType2MakernoteDirectory.TagAfMode, _afMode),
+            CasioType2MakernoteDirectory.TagLightingMode => LookupInt(CasioType2MakernoteDirectory.TagLightingMode, _lightingMode),
+            CasioType2MakernoteDirectory.TagPortraitRefiner => LookupInt(CasioType2MakernoteDirectory.TagPortraitRefiner, _portraitRefiner),
+            CasioType2MakernoteDirectory.TagSpecialEffectSetting => LookupInt(CasioType2MakernoteDirectory.TagSpecialEffectSetting, _specialEffectSetting),
+            CasioType2MakernoteDirectory.TagVideoQuality => LookupInt(CasioType2MakernoteDirectory.TagVideoQuality, _videoQuality),
             CasioType2MakernoteDirectory.TagThumbnailDimensions => GetThumbnailDimensionsDescription(),
             CasioType2MakernoteDirectory.TagThumbnailSize => GetThumbnailSizeDescription(),
             CasioType2MakernoteDirectory.TagThumbnailOffset => GetThumbnailOffsetDescription(),
@@ -225,5 +282,42 @@ public sealed class CasioType2MakernoteDescriptor(CasioType2MakernoteDirectory d
         if (dimensions is null || dimensions.Length != 2)
             return Directory.GetString(CasioType2MakernoteDirectory.TagThumbnailDimensions);
         return dimensions[0] + " x " + dimensions[1] + " pixels";
+    }
+
+    private string? LookupInt(int tagType, Dictionary<int, string> map, bool unknownAsHex = false)
+    {
+        if (!Directory.TryGetInt32(tagType, out var value))
+            return null;
+        return map.TryGetValue(value, out var text) ? text : unknownAsHex ? $"Unknown (0x{value:x})" : $"Unknown ({value})";
+    }
+
+    private string? LookupPair(int tagType, Dictionary<string, string> map)
+    {
+        var values = Directory.GetInt32Array(tagType);
+        if (values is null || values.Length < 2)
+            return null;
+        var key = string.Join(" ", values.Select(v => v.ToString(System.Globalization.CultureInfo.InvariantCulture)));
+        return map.TryGetValue(key, out var text) ? text : $"Unknown ({key})";
+    }
+
+    private string? GetSignedDescription(int tagType)
+    {
+        return Directory.TryGetInt32(tagType, out var value)
+            ? value > 0 ? "+" + value.ToString(System.Globalization.CultureInfo.InvariantCulture) : value.ToString(System.Globalization.CultureInfo.InvariantCulture)
+            : null;
+    }
+
+    private string? GetSignedRationalDescription(int tagType)
+    {
+        return Directory.TryGetDouble(tagType, out var value)
+            ? value == 0 ? "0" : value.ToString("+0.0;-0.0", System.Globalization.CultureInfo.InvariantCulture)
+            : null;
+    }
+
+    private string? GetFormattedDouble(int tagType, string format)
+    {
+        return Directory.TryGetDouble(tagType, out var value)
+            ? value.ToString(format, System.Globalization.CultureInfo.InvariantCulture)
+            : null;
     }
 }

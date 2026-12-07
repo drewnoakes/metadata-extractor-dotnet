@@ -120,7 +120,28 @@ public enum FileType
     Mkv = 37,
 
     /// <summary>WebM multimedia container.</summary>
-    WebM = 38
+    WebM = 38,
+
+    /// <summary>JPEG 2000.</summary>
+    Jp2 = 39,
+
+    /// <summary>JPEG XL.</summary>
+    Jxl = 40,
+
+    /// <summary>Flash Video.</summary>
+    Flv = 41,
+
+    /// <summary>Advanced Systems Format (WMV, WMA).</summary>
+    Asf = 42,
+
+    /// <summary>RealMedia.</summary>
+    RealMedia = 43,
+
+    /// <summary>MPEG-1 and MPEG-2 video.</summary>
+    Mpeg = 44,
+
+    /// <summary>Sigma and Foveon camera raw.</summary>
+    X3f = 45
 }
 
 public static class FileTypeExtensions
@@ -165,7 +186,14 @@ public static class FileTypeExtensions
         "PDF",
         "EBML",
         "MKV",
-        "WebM"
+        "WebM",
+        "JP2",
+        "JXL",
+        "FLV",
+        "ASF",
+        "RM",
+        "MPEG",
+        "X3F"
     ];
 
     private static readonly string[] _longNames =
@@ -208,7 +236,14 @@ public static class FileTypeExtensions
         "Portable Document Format",
         "Extensible Binary Meta Language",
         "Matroska Container",
-        "WebM Container"
+        "WebM Container",
+        "JPEG 2000",
+        "JPEG XL",
+        "Flash Video",
+        "Advanced Systems Format",
+        "RealMedia",
+        "MPEG Video",
+        "Sigma Camera Raw"
     ];
 
     private static readonly string?[] _mimeTypes =
@@ -251,7 +286,14 @@ public static class FileTypeExtensions
         "application/pdf",
         null,
         "video/x-matroska",
-        "video/webm"
+        "video/webm",
+        "image/jp2",
+        "image/jxl",
+        "video/x-flv",
+        "video/x-ms-asf",
+        "application/vnd.rn-realmedia",
+        "video/mpeg",
+        "image/x-sigma-x3f"
     ];
 
     private static readonly string[]?[] _extensions =
@@ -294,7 +336,14 @@ public static class FileTypeExtensions
         ["pdf"],
         null,
         ["mkv", "mka", "mks", "mk3d"],
-        ["webm"]
+        ["webm"],
+        ["jp2", "j2k", "j2c", "jpc", "jpx"],
+        ["jxl"],
+        ["flv"],
+        ["asf", "wmv", "wma"],
+        ["rm", "rmvb", "ra"],
+        ["mpg", "mpeg", "m1v", "m2v", "vob"],
+        ["x3f"]
     ];
 
     public static string GetName(this FileType fileType)

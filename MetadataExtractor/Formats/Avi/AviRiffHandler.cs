@@ -1,6 +1,8 @@
 // Copyright (c) Drew Noakes and contributors. All Rights Reserved. Licensed under the Apache License, Version 2.0. See LICENSE in the project root for license information.
 
+using MetadataExtractor.Formats.Exif;
 using MetadataExtractor.Formats.Riff;
+using MetadataExtractor.Formats.Tiff;
 
 namespace MetadataExtractor.Formats.Avi;
 
@@ -36,6 +38,8 @@ public sealed class AviRiffHandler : IRiffHandler
         "strh" => true,
         "avih" => true,
         "IDIT" => true,
+        "hymn" => true, // Pentax maker note
+        "mknt" => true,
         _ => false
     };
 
@@ -43,7 +47,8 @@ public sealed class AviRiffHandler : IRiffHandler
     {
         return fourCc.SequenceEqual("hdrl"u8)
             || fourCc.SequenceEqual("strl"u8)
-            || fourCc.SequenceEqual("AVI "u8);
+            || fourCc.SequenceEqual("AVI "u8)
+            || fourCc.SequenceEqual("hydt"u8); // Pentax metadata
     }
 
     public void ProcessChunk(string fourCc, byte[] payload)
@@ -126,6 +131,27 @@ public sealed class AviRiffHandler : IRiffHandler
                     directory.Set(AviDirectory.TagStreams, dwStreams);
                 }
 
+                break;
+            }
+            case "hymn":
+            case "mknt":
+            {
+                // A Pentax maker note, with offsets relative to the start of the chunk
+                var aviDirectory = GetOrCreateAviDirectory();
+                var count = _directories.Count;
+                var handler = new ExifTiffHandler(_directories, exifStartOffset: 0);
+                try
+                {
+                    var context = new TiffReaderContext(new ByteArrayReader(payload), isMotorolaByteOrder: false, isBigTiff: false);
+                    handler.TryProcessPentaxDngPrivateData(context, 0, payload.Length);
+                }
+                catch (IOException e)
+                {
+                    aviDirectory.AddError("Exception reading Pentax maker note : " + e.Message);
+                }
+
+                if (_directories.Count > count)
+                    _directories[count].Parent = aviDirectory;
                 break;
             }
             case "IDIT":

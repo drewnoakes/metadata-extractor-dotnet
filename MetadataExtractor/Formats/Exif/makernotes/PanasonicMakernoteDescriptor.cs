@@ -17,10 +17,170 @@ namespace MetadataExtractor.Formats.Exif.Makernotes;
 public sealed class PanasonicMakernoteDescriptor(PanasonicMakernoteDirectory directory)
     : TagDescriptor<PanasonicMakernoteDirectory>(directory)
 {
+    private static readonly Dictionary<int, string> _batteryLevel = new()
+    {
+        { 1, "Full" },
+        { 2, "Medium" },
+        { 3, "Low" },
+        { 4, "Near Empty" },
+        { 7, "Near Full" },
+        { 8, "Medium Low" },
+        { 256, "n/a" },
+    };
+
+    private static readonly Dictionary<int, string> _jpegQuality = new()
+    {
+        { 0, "n/a (Movie)" },
+        { 2, "High" },
+        { 3, "Standard" },
+        { 6, "Very High" },
+        { 255, "n/a (RAW only)" },
+    };
+
+    private static readonly Dictionary<int, string> _monochromeFilterEffect = new()
+    {
+        { 0, "Off" },
+        { 1, "Yellow" },
+        { 2, "Orange" },
+        { 3, "Red" },
+        { 4, "Green" },
+    };
+
+    private static readonly Dictionary<int, string> _videoBurstResolution = new()
+    {
+        { 1, "Off or 4K" },
+        { 4, "6K" },
+    };
+
+    private static readonly Dictionary<int, string> _multiExposure = new()
+    {
+        { 0, "n/a" },
+        { 1, "Off" },
+        { 2, "On" },
+    };
+
+    private static readonly Dictionary<int, string> _redEyeRemoval = new()
+    {
+        { 0, "Off" },
+        { 1, "On" },
+    };
+
+    private static readonly Dictionary<int, string> _videoBurstMode = new()
+    {
+        { 1, "Off" },
+        { 4, "Post Focus" },
+        { 24, "4K Burst" },
+        { 40, "4K Burst (Start/Stop)" },
+        { 72, "4K Pre-burst" },
+        { 264, "Loop Recording" },
+        { 2064, "6K Burst" },
+        { 2080, "6K Burst (Start/Stop)" },
+        { 1032, "Focus Stacking" },
+        { 4097, "High Resolution Mode" },
+    };
+
+    private static readonly Dictionary<int, string> _diffractionCorrection = new()
+    {
+        { 0, "Off" },
+        { 1, "Auto" },
+    };
+
+    private static readonly Dictionary<int, string> _longExposureNrUsed = new()
+    {
+        { 1, "No" },
+        { 2, "Yes" },
+    };
+
+    private static readonly Dictionary<int, string> _videoPreburst = new()
+    {
+        { 0, "No" },
+        { 1, "4K or 6K" },
+    };
+
+    private static readonly Dictionary<int, string> _sensorType = new()
+    {
+        { 0, "Multi-aspect" },
+        { 1, "Standard" },
+    };
+
+    private static readonly Dictionary<int, string> _monochromeGrainEffect = new()
+    {
+        { 0, "Off" },
+        { 1, "Low" },
+        { 2, "Standard" },
+        { 3, "High" },
+    };
+
+    private static readonly Dictionary<int, string> _hybridLogGamma = new()
+    {
+        { 0, "Off" },
+        { 1, "On" },
+    };
+
+    private static readonly Dictionary<int, string> _afSubjectDetection = new()
+    {
+        { 0, "n/a" },
+        { 1, "Human Eye/Face/Body" },
+        { 2, "Animal" },
+        { 3, "Human Eye/Face" },
+        { 4, "Animal Body" },
+        { 5, "Animal Eye/Body" },
+        { 6, "Car" },
+        { 7, "Motorcycle" },
+        { 8, "Car (main part priority)" },
+        { 9, "Motorcycle (helmet priority)" },
+        { 10, "Train" },
+        { 11, "Train (main part priority)" },
+        { 12, "Airplane" },
+        { 13, "Airplane (nose priority)" },
+    };
+
+    private static readonly Dictionary<int, string> _dynamicRangeBoost = new()
+    {
+        { 0, "Off" },
+        { 1, "On" },
+    };
+
+    private static readonly Dictionary<int, string> _highlightWarning = new()
+    {
+        { 0, "Disabled" },
+        { 1, "No" },
+        { 2, "Yes" },
+    };
+
+    private static readonly Dictionary<int, string> _darkFocusEnvironment = new()
+    {
+        { 1, "No" },
+        { 2, "Yes" },
+    };
+
+    private static readonly Dictionary<string, string> _postFocusMerging = new()
+    {
+        { "0 0", "Post Focus Auto Merging or None" },
+    };
+
     public override string? GetDescription(int tagType)
     {
         return tagType switch
         {
+            PanasonicMakernoteDirectory.TagBatteryLevel => LookupInt(PanasonicMakernoteDirectory.TagBatteryLevel, _batteryLevel),
+            PanasonicMakernoteDirectory.TagJpegQuality => LookupInt(PanasonicMakernoteDirectory.TagJpegQuality, _jpegQuality),
+            PanasonicMakernoteDirectory.TagMonochromeFilterEffect => LookupInt(PanasonicMakernoteDirectory.TagMonochromeFilterEffect, _monochromeFilterEffect),
+            PanasonicMakernoteDirectory.TagVideoBurstResolution => LookupInt(PanasonicMakernoteDirectory.TagVideoBurstResolution, _videoBurstResolution),
+            PanasonicMakernoteDirectory.TagMultiExposure => LookupInt(PanasonicMakernoteDirectory.TagMultiExposure, _multiExposure),
+            PanasonicMakernoteDirectory.TagRedEyeRemoval => LookupInt(PanasonicMakernoteDirectory.TagRedEyeRemoval, _redEyeRemoval),
+            PanasonicMakernoteDirectory.TagVideoBurstMode => LookupInt(PanasonicMakernoteDirectory.TagVideoBurstMode, _videoBurstMode, true),
+            PanasonicMakernoteDirectory.TagDiffractionCorrection => LookupInt(PanasonicMakernoteDirectory.TagDiffractionCorrection, _diffractionCorrection),
+            PanasonicMakernoteDirectory.TagLongExposureNrUsed => LookupInt(PanasonicMakernoteDirectory.TagLongExposureNrUsed, _longExposureNrUsed),
+            PanasonicMakernoteDirectory.TagVideoPreburst => LookupInt(PanasonicMakernoteDirectory.TagVideoPreburst, _videoPreburst),
+            PanasonicMakernoteDirectory.TagSensorType => LookupInt(PanasonicMakernoteDirectory.TagSensorType, _sensorType),
+            PanasonicMakernoteDirectory.TagMonochromeGrainEffect => LookupInt(PanasonicMakernoteDirectory.TagMonochromeGrainEffect, _monochromeGrainEffect),
+            PanasonicMakernoteDirectory.TagHybridLogGamma => LookupInt(PanasonicMakernoteDirectory.TagHybridLogGamma, _hybridLogGamma),
+            PanasonicMakernoteDirectory.TagAfSubjectDetection => LookupInt(PanasonicMakernoteDirectory.TagAfSubjectDetection, _afSubjectDetection),
+            PanasonicMakernoteDirectory.TagDynamicRangeBoost => LookupInt(PanasonicMakernoteDirectory.TagDynamicRangeBoost, _dynamicRangeBoost),
+            PanasonicMakernoteDirectory.TagHighlightWarning => LookupInt(PanasonicMakernoteDirectory.TagHighlightWarning, _highlightWarning),
+            PanasonicMakernoteDirectory.TagDarkFocusEnvironment => LookupInt(PanasonicMakernoteDirectory.TagDarkFocusEnvironment, _darkFocusEnvironment),
+            PanasonicMakernoteDirectory.TagPostFocusMerging => LookupPair(PanasonicMakernoteDirectory.TagPostFocusMerging, _postFocusMerging),
             PanasonicMakernoteDirectory.TagQualityMode => GetQualityModeDescription(),
             PanasonicMakernoteDirectory.TagFirmwareVersion => GetVersionDescription(),
             PanasonicMakernoteDirectory.TagWhiteBalance => GetWhiteBalanceDescription(),
@@ -646,5 +806,42 @@ public sealed class PanasonicMakernoteDescriptor(PanasonicMakernoteDirectory dir
     public string? GetBabyAge1Description()
     {
         return Directory.GetAge(PanasonicMakernoteDirectory.TagBabyAge1)?.ToFriendlyString();
+    }
+
+    private string? LookupInt(int tagType, Dictionary<int, string> map, bool unknownAsHex = false)
+    {
+        if (!Directory.TryGetInt32(tagType, out var value))
+            return null;
+        return map.TryGetValue(value, out var text) ? text : unknownAsHex ? $"Unknown (0x{value:x})" : $"Unknown ({value})";
+    }
+
+    private string? LookupPair(int tagType, Dictionary<string, string> map)
+    {
+        var values = Directory.GetInt32Array(tagType);
+        if (values is null || values.Length < 2)
+            return null;
+        var key = string.Join(" ", values.Select(v => v.ToString(System.Globalization.CultureInfo.InvariantCulture)));
+        return map.TryGetValue(key, out var text) ? text : $"Unknown ({key})";
+    }
+
+    private string? GetSignedDescription(int tagType)
+    {
+        return Directory.TryGetInt32(tagType, out var value)
+            ? value > 0 ? "+" + value.ToString(System.Globalization.CultureInfo.InvariantCulture) : value.ToString(System.Globalization.CultureInfo.InvariantCulture)
+            : null;
+    }
+
+    private string? GetSignedRationalDescription(int tagType)
+    {
+        return Directory.TryGetDouble(tagType, out var value)
+            ? value == 0 ? "0" : value.ToString("+0.0;-0.0", System.Globalization.CultureInfo.InvariantCulture)
+            : null;
+    }
+
+    private string? GetFormattedDouble(int tagType, string format)
+    {
+        return Directory.TryGetDouble(tagType, out var value)
+            ? value.ToString(format, System.Globalization.CultureInfo.InvariantCulture)
+            : null;
     }
 }

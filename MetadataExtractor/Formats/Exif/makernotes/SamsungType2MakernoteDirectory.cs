@@ -55,8 +55,11 @@ public class SamsungType2MakernoteDirectory : Directory
 
     public const int TagEncryptionKey = 0xa020;
 
+    public const int TagLocationName = 0x0031;
+
     private static readonly Dictionary<int, string> _tagNameMap = new()
     {
+        { TagLocationName, "Location Name" },
         { TagMakerNoteVersion, "Maker Note Version" },
         { TagDeviceType, "Device Type" },
         { TagSamsungModelId, "Model Id" },

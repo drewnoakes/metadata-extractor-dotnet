@@ -14,7 +14,7 @@ namespace MetadataExtractor.Formats.Mkv;
 /// </remarks>
 public sealed class MkvReader
 {
-    private enum ValueType { Integer, Float, String, Utf8, Binary }
+    private enum ValueType { Integer, Float, String, Utf8, Binary, Date }
 
     private static readonly Dictionary<int, ValueType> _elements = CreateElements();
 
@@ -28,7 +28,8 @@ public sealed class MkvReader
             Primaries, ColourRange, ChromaSitingHorz, ChromaSitingVert, CodecDelay, SeekPreRoll,
             TagTrackUid, TargetTypeValue, TagEditionUid, TagChapterUid, TagAttachmentUid, TagDefault);
         Add(ValueType.String, DocType, CodecId, Language, LanguageBcp47, TagLanguage, TagLanguageBcp47, TargetType);
-        Add(ValueType.Utf8, MuxingApp, WritingApp, TagName, TagString);
+        Add(ValueType.Utf8, MuxingApp, WritingApp, Title, TagName, TagString);
+        Add(ValueType.Date, DateUtc);
         Add(ValueType.Float, Duration, SamplingFrequency);
         Add(ValueType.Binary, SegmentUuid, TagBinary);
         return elements;
@@ -372,11 +373,22 @@ public sealed class MkvReader
             {
                 ValueType.Integer => DataParser.GetUnsignedInteger(_reader, size),
                 ValueType.Float => DataParser.GetDouble(_reader, size),
+                ValueType.Date => ToDate(DataParser.GetUnsignedInteger(_reader, size), size),
                 ValueType.String => _reader.GetNullTerminatedString(DataParser.GetByteCount(size), Encoding.ASCII, moveToMaxLength: true),
                 ValueType.Utf8 => _reader.GetNullTerminatedString(DataParser.GetByteCount(size), Encoding.UTF8, moveToMaxLength: true),
                 ValueType.Binary => _reader.GetBytes(DataParser.GetByteCount(size)),
                 _ => throw new InvalidOperationException("Unexpected EBML value type.")
             };
+        }
+
+        // A signed count of nanoseconds since 2001-01-01T00:00:00 UTC, which is returned as the raw count when it does not fit in a DateTime.
+        private static object ToDate(ulong raw, long size)
+        {
+            var bits = (int)size * 8;
+            var nanoseconds = bits is 0 or 64 ? (long)raw : (long)(raw << (64 - bits)) >> (64 - bits);
+            var ticks = nanoseconds / 100;
+            var epoch = new DateTime(2001, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+            return ticks >= -epoch.Ticks && ticks <= DateTime.MaxValue.Ticks - epoch.Ticks ? epoch.AddTicks(ticks) : nanoseconds;
         }
 
         private static void ApplyDefaults(Directory directory, params int[] ids)

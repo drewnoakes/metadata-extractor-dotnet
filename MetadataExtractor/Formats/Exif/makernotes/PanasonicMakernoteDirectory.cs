@@ -447,8 +447,85 @@ public sealed class PanasonicMakernoteDirectory : Directory
     /// </summary>
     public const int TagTransform1 = 0x8012;
 
+    public const int TagVideoFrameRate = 0x27;
+    public const int TagBatteryLevel = 0x38;
+    public const int TagJpegQuality = 0x43;
+    public const int TagMergedImages = 0x76;
+    public const int TagManometerPressure = 0x86;
+    public const int TagWbShiftIntelligentAuto = 0x8b;
+    public const int TagWbShiftCreativeControl = 0x92;
+    public const int TagFilterEffect = 0xa1;
+    public const int TagMonochromeFilterEffect = 0xac;
+    public const int TagHighlightShadow = 0xad;
+    public const int TagTimeStamp = 0xaf;
+    public const int TagVideoBurstResolution = 0xb3;
+    public const int TagMultiExposure = 0xb4;
+    public const int TagRedEyeRemoval = 0xb9;
+    public const int TagVideoBurstMode = 0xbb;
+    public const int TagDiffractionCorrection = 0xbc;
+    public const int TagFocusBracket = 0xbd;
+    public const int TagLongExposureNrUsed = 0xbe;
+    public const int TagPostFocusMerging = 0xbf;
+    public const int TagVideoPreburst = 0xc1;
+    public const int TagLensTypeMake = 0xc4;
+    public const int TagLensTypeModel = 0xc5;
+    public const int TagSensorType = 0xca;
+    public const int TagIsoValue = 0xd1;
+    public const int TagMonochromeGrainEffect = 0xd2;
+    public const int TagHybridLogGamma = 0xd4;
+    public const int TagNoiseReductionStrength = 0xd6;
+    public const int TagAfAreaSize = 0xde;
+    public const int TagLensTypeModel2 = 0xe4;
+    public const int TagMinimumIso = 0xe8;
+    public const int TagAfSubjectDetection = 0xe9;
+    public const int TagDynamicRangeBoost = 0xee;
+    public const int TagLut1Name = 0xf1;
+    public const int TagLut1Opacity = 0xf3;
+    public const int TagLut2Name = 0xf4;
+    public const int TagLut2Opacity = 0xf5;
+    public const int TagHighlightWarning = 0x8002;
+    public const int TagDarkFocusEnvironment = 0x8003;
+
     private static readonly Dictionary<int, string> _tagNameMap = new()
     {
+        { TagVideoFrameRate, "Video Frame Rate" },
+        { TagBatteryLevel, "Battery Level" },
+        { TagJpegQuality, "JPEG Quality" },
+        { TagMergedImages, "Merged Images" },
+        { TagManometerPressure, "Manometer Pressure" },
+        { TagWbShiftIntelligentAuto, "WB Shift Intelligent Auto" },
+        { TagWbShiftCreativeControl, "WB Shift Creative Control" },
+        { TagFilterEffect, "Filter Effect" },
+        { TagMonochromeFilterEffect, "Monochrome Filter Effect" },
+        { TagHighlightShadow, "Highlight Shadow" },
+        { TagTimeStamp, "Time Stamp" },
+        { TagVideoBurstResolution, "Video Burst Resolution" },
+        { TagMultiExposure, "Multi Exposure" },
+        { TagRedEyeRemoval, "Red Eye Removal" },
+        { TagVideoBurstMode, "Video Burst Mode" },
+        { TagDiffractionCorrection, "Diffraction Correction" },
+        { TagFocusBracket, "Focus Bracket" },
+        { TagLongExposureNrUsed, "Long Exposure NR Used" },
+        { TagPostFocusMerging, "Post Focus Merging" },
+        { TagVideoPreburst, "Video Preburst" },
+        { TagLensTypeMake, "Lens Type Make" },
+        { TagLensTypeModel, "Lens Type Model" },
+        { TagSensorType, "Sensor Type" },
+        { TagIsoValue, "ISO" },
+        { TagMonochromeGrainEffect, "Monochrome Grain Effect" },
+        { TagHybridLogGamma, "Hybrid Log Gamma" },
+        { TagNoiseReductionStrength, "Noise Reduction Strength" },
+        { TagAfAreaSize, "AF Area Size" },
+        { TagLensTypeModel2, "Lens Type Model 2" },
+        { TagMinimumIso, "Minimum ISO" },
+        { TagAfSubjectDetection, "AF Subject Detection" },
+        { TagDynamicRangeBoost, "Dynamic Range Boost" },
+        { TagLut1Name, "LUT1 Name" },
+        { TagLut1Opacity, "LUT1 Opacity" },
+        { TagLut2Name, "LUT2 Name" },
+        { TagLut2Opacity, "LUT2 Opacity" },
+        { TagHighlightWarning, "Highlight Warning" },
+        { TagDarkFocusEnvironment, "Dark Focus Environment" },
         { TagQualityMode, "Quality Mode" },
         { TagFirmwareVersion, "Version" },
         { TagWhiteBalance, "White Balance" },

@@ -60,6 +60,14 @@ public static class FileTypeDetector
         { FileType.Orf, "IIRS"u8.ToArray(), [0x08, 0x00] },
         { FileType.Raf, "FUJIFILMCCD-RAW"u8 },
         { FileType.Rw2, "II"u8.ToArray(), [0x55, 0x00] },
+        { FileType.Jp2, [0x00, 0x00, 0x00, 0x0C, 0x6A, 0x50, 0x20, 0x20, 0x0D, 0x0A, 0x87, 0x0A] },
+        { FileType.Jp2, [0xFF, 0x4F, 0xFF, 0x51] }, // raw codestream
+        { FileType.Jxl, [0x00, 0x00, 0x00, 0x0C, 0x4A, 0x58, 0x4C, 0x20, 0x0D, 0x0A, 0x87, 0x0A] },
+        { FileType.Jxl, [0xFF, 0x0A] }, // raw codestream
+        { FileType.Flv, "FLV"u8.ToArray(), [0x01] },
+        { FileType.Asf, [0x30, 0x26, 0xB2, 0x75, 0x8E, 0x66, 0xCF, 0x11, 0xA6, 0xD9, 0x00, 0xAA, 0x00, 0x62, 0xCE, 0x6C] },
+        { FileType.RealMedia, ".RMF"u8 },
+        { FileType.X3f, "FOVb"u8 },
     };
 
     private static readonly IReadOnlyList<ITypeChecker> _checkers =
@@ -68,7 +76,8 @@ public static class FileTypeDetector
         new RiffTypeChecker(),
         new TgaTypeChecker(),
         new MpegAudioTypeChecker(),
-        new EbmlTypeChecker()
+        new EbmlTypeChecker(),
+        new MpegVideoTypeChecker()
     ];
 
     private static readonly int _bytesNeeded = Math.Max(
