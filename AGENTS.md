@@ -29,6 +29,7 @@ capability gaps rather than conceal them in documentation.
 | ISO base media / MP4 | [MP4.md](docs/formats/MP4.md) |
 | Matroska / WebM | [MKV.md](docs/formats/MKV.md) |
 | QuickTime | [QUICKTIME.md](docs/formats/QUICKTIME.md) |
+| TIFF / BigTIFF | [TIFF.md](docs/formats/TIFF.md) |
 
 This is an initial migration of substantive Java package documentation, not an
 exhaustive support matrix. Formats without a document still require code, test,
