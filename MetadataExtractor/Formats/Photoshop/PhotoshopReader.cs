@@ -149,16 +149,12 @@ public sealed class PhotoshopReader : JpegSegmentWithPreambleMetadataReader
                                 else
                                     tagBytes[i] = (byte)description[i - (tagBytes.Length - description.Length - 1)];
                             }
-                            PhotoshopDirectory.TagNameMap[PhotoshopDirectory.TagClippingPathBlockStart + clippingPathCount - 1] = "Path Info " + clippingPathCount;
                             directory.Set(PhotoshopDirectory.TagClippingPathBlockStart + clippingPathCount - 1, tagBytes);
                         }
                         else
                             directory.Set(tagType, tagBytes);
                         break;
                 }
-
-                if (tagType is >= 0x0fa0 and <= 0x1387)
-                    PhotoshopDirectory.TagNameMap[tagType] = $"Plug-in {tagType - 0x0fa0 + 1} Data";
             }
             catch (Exception ex)
             {

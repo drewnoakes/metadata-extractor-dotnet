@@ -204,6 +204,25 @@ public sealed class PhotoshopDirectory : Directory
 
     public override string Name => "Photoshop";
 
+    protected override bool TryGetTagName(int tagType, [NotNullWhen(returnValue: true)] out string? tagName)
+    {
+        // Names for these ranges are computed rather than added to the shared static map,
+        // which would grow without bound and is not safe for concurrent mutation.
+        if (tagType is >= TagClippingPathBlockStart and <= TagClippingPathBlockEnd)
+        {
+            tagName = "Path Info " + (tagType - TagClippingPathBlockStart + 1);
+            return true;
+        }
+
+        if (tagType is >= 0x0FA0 and <= 0x1387)
+        {
+            tagName = $"Plug-in {tagType - 0x0FA0 + 1} Data";
+            return true;
+        }
+
+        return base.TryGetTagName(tagType, out tagName);
+    }
+
     public byte[]? GetThumbnailBytes()
     {
         var storedBytes = this.GetByteArray(TagThumbnail) ?? this.GetByteArray(TagThumbnailOld);

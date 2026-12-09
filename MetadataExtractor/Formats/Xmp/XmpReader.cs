@@ -35,6 +35,12 @@ public sealed class XmpReader : IJpegSegmentMetadataReader
             {
                 yield return Extract(segment.Bytes, JpegSegmentPreamble.Length, segment.Bytes.Length - JpegSegmentPreamble.Length);
             }
+            else if (segment.Span.StartsWith(JpegSegmentPreambleExtension) && segment.Bytes.Length < ExtendedXmpHeaderLength)
+            {
+                var directory = new XmpDirectory();
+                directory.AddError($"Extended XMP segment is too short to contain its header (length={segment.Bytes.Length}, required={ExtendedXmpHeaderLength})");
+                yield return directory;
+            }
         }
 
         var extensionGroups = segments.Where(IsExtendedXmpSegment).GroupBy(GetExtendedDataGuid);
@@ -44,22 +50,31 @@ public sealed class XmpReader : IJpegSegmentMetadataReader
             var buffer = new MemoryStream();
             foreach (var segment in extensionGroup)
             {
-                var n = JpegSegmentPreambleExtension.Length + 32 + 4 + 4;
-                buffer.Write(segment.Bytes, n, segment.Bytes.Length - n);
+                buffer.Write(segment.Bytes, ExtendedXmpHeaderLength, segment.Bytes.Length - ExtendedXmpHeaderLength);
             }
 
             buffer.Position = 0;
             var directory = new XmpDirectory();
-            var xmpMeta = XmpMetaFactory.Parse(buffer);
-            directory.SetXmpMeta(xmpMeta);
+            try
+            {
+                var xmpMeta = XmpMetaFactory.Parse(buffer);
+                directory.SetXmpMeta(xmpMeta);
+            }
+            catch (XmpException e)
+            {
+                directory.AddError("Error processing extended XMP data: " + e.Message);
+            }
             yield return directory;
         }
     }
 
+    /// <summary>Length of the preamble, GUID, full length and chunk offset that precede each extended XMP payload.</summary>
+    private static int ExtendedXmpHeaderLength => JpegSegmentPreambleExtension.Length + 32 + 4 + 4;
+
     private static string GetExtendedDataGuid(JpegSegment segment) => Encoding.UTF8.GetString(segment.Bytes, JpegSegmentPreambleExtension.Length, 32);
 
     private static bool IsXmpSegment(JpegSegment segment) => segment.Span.StartsWith(JpegSegmentPreamble);
-    private static bool IsExtendedXmpSegment(JpegSegment segment) => segment.Span.StartsWith(JpegSegmentPreambleExtension);
+    private static bool IsExtendedXmpSegment(JpegSegment segment) => segment.Bytes.Length >= ExtendedXmpHeaderLength && segment.Span.StartsWith(JpegSegmentPreambleExtension);
 
     public XmpDirectory Extract(byte[] xmpBytes) => Extract(xmpBytes, 0, xmpBytes.Length);
 
