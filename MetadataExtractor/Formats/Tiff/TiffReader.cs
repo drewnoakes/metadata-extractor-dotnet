@@ -1,5 +1,6 @@
 // Copyright (c) Drew Noakes and contributors. All Rights Reserved. Licensed under the Apache License, Version 2.0. See LICENSE in the project root for license information.
 
+using System.Runtime.ExceptionServices;
 using System.Runtime.InteropServices;
 
 namespace MetadataExtractor.Formats.Tiff;
@@ -98,7 +99,7 @@ public static class TiffReader
     }
 
     /// <summary>
-    /// Processes a TIFF IFD.
+    /// Processes a TIFF IFD, traversing SubIFDs and followers depth-first using an explicit stack.
     /// </summary>
     /// <param name="handler">The <see cref="ITiffHandler"/> that will coordinate processing and accept read values.</param>
     /// <param name="context">Context for the TIFF read operation.</param>
@@ -128,210 +129,284 @@ public static class TiffReader
         //   - 8 bytes: component count
         //   - 8 bytes: inline value, or offset pointer if too large to fit in eight bytes
 
+        Stack<IfdState> stack = new();
+        stack.Push(new(context, ifdOffset));
         try
         {
-            // Check for directories we've already visited to avoid stack overflows when recursive/cyclic directory structures exist.
-            if (!context.TryVisitIfd(ifdOffset, handler.Kind))
-                return;
-
-            // Validate IFD offset
-            if (ifdOffset >= context.Reader.Length || ifdOffset < 0)
+            while (stack.Count != 0)
             {
-                handler.Error("Ignored IFD marked to start outside data segment");
-                return;
-            }
-
-            // The number of tags in this directory, and various sizes (determined by BigTIFF).
-#pragma warning disable format
-            (int tagCount, int tagCountLength, int entryLength, int followerPointerLength, int entryValueOffset, uint inlineValueLength) = context.IsBigTiff
-                ? (checked((int)context.Reader.GetUInt64(ifdOffset)), ByteCounts.TagCount_BigTiff, ByteCounts.Entry_BigTiff, ByteCounts.FollowerIfdPointer_BiffTiff, ByteCounts.EntryValueOffset_BigTiff, 8u)
-                : (context.Reader.GetUInt16(ifdOffset),               ByteCounts.TagCount,         ByteCounts.Entry,         ByteCounts.FollowerIfdPointer,          ByteCounts.EntryValueOffset,         4u);
-#pragma warning restore format
-
-            // Some software modifies the byte order of the file, but misses some IFDs (such as makernotes).
-            // The entire test image repository doesn't contain a single IFD with more than 255 entries.
-            // Here we detect switched bytes that suggest this problem, and temporarily swap the byte order.
-            // This was discussed in GitHub issue #136.
-            if (!context.IsBigTiff && tagCount > 0xFF && (tagCount & 0xFF) == 0)
-            {
-                tagCount >>= 8;
-                context = context.WithByteOrder(!context.Reader.IsMotorolaByteOrder);
-            }
-
-            // The IFD starts after the tag count.
-            var tagTableOffset = ifdOffset + tagCountLength;
-
-            // The IFD table is stored using fixed-size elements.
-            // When a value is larger than the allotted space, a pointer is stored.
-            //
-            // Per tag: 12 bytes / BigTIFF 20 bytes (see above docs for breakdown).
-            // Finally, a pointer to a "follower" IFD (optional)
-            var tagTableLength = tagCount * entryLength;
-
-            if (tagTableOffset + tagTableLength > checked((int)context.Reader.Length))
-            {
-                handler.Error("Illegally sized IFD");
-                return;
-            }
-
-            // TODO better approach here? stack overflow? if backed by array, just want to slice without copy? other stuff? what about longer tables?
-            Span<byte> tagTableBytes = stackalloc byte[tagTableLength];
-            context.Reader.GetBytes(tagTableOffset, tagTableBytes);
-            BufferReader reader = new(tagTableBytes, isBigEndian: context.Reader.IsMotorolaByteOrder);
-
-            // We will track how many invalid formats we see, and stop processing when we meet a threshold.
-            var invalidTiffFormatCodeCount = 0;
-            const int InvalidTiffFormatCodeCountThreshold = 5;
-
-            //
-            // Handle each tag in this directory
-            //
-            for (var tagNumber = 0; tagNumber < tagCount; tagNumber++)
-            {
-                Debug.Assert(reader.Position % entryLength == 0, "Misaligned read of IFD entry");
-
-                // Tag identifier (2 bytes)
-                ushort tagId = reader.GetUInt16();
-
-                // Format code (2 bytes)
-                var formatCode = (TiffDataFormatCode)reader.GetUInt16();
-
-                // Number of components (4 bytes / BigTIFF 8 bytes)
-                ulong componentCount = context.IsBigTiff
-                    ? reader.GetUInt64()
-                    : reader.GetUInt32();
-
-                var format = TiffDataFormat.FromTiffFormatCode(formatCode, context.IsBigTiff);
-
-                ulong valueLength;
-                if (format is { ComponentSizeBytes: byte componentSize })
+                var state = stack.Peek();
+                if (state.Finished)
                 {
-                    valueLength = checked(componentCount * componentSize);
-                }
-                else if (!handler.TryCustomProcessFormat(tagId, formatCode, componentCount, out valueLength))
-                {
-                    // This error suggests that we are processing at an incorrect index and will generate
-                    // rubbish until we go out of bounds (which may be a while).  Exit now.
-                    handler.Error($"Invalid TIFF tag format code {(int)formatCode} for tag 0x{tagId:X4}");
-
-                    // TODO specify threshold as a parameter, or provide some other external control over this behaviour
-                    if (++invalidTiffFormatCodeCount > InvalidTiffFormatCodeCountThreshold)
-                    {
-                        handler.Error("Stopping processing as too many errors seen in TIFF IFD");
-                        return;
-                    }
-
-                    reader.Skip(checked((int)inlineValueLength));
+                    EndIfd();
                     continue;
                 }
 
-                uint valueOffset;
-                if (valueLength > inlineValueLength)
-                {
-                    // Value(s) are too big to fit inline. Follow the pointer.
-                    valueOffset = context.IsBigTiff
-                        ? checked((uint)reader.GetUInt64())
-                        : reader.GetUInt32();
+                context = state.Context;
+                ifdOffset = state.Offset;
 
-                    if (valueOffset + valueLength > checked((ulong)context.Reader.Length))
+                if (state.ComponentIndex < state.ComponentCount)
+                {
+                    if (handler.TryEnterSubIfd(state.TagId))
                     {
-                        // Bogus pointer offset and/or byteCount value
-                        handler.Error("Illegal TIFF tag pointer offset");
+                        state.IsIfdPointer = true;
+                        int pointerOffset = checked((int)(state.ValueOffset + state.ComponentIndex++ * 4));
+                        uint childOffset = context.Reader.GetUInt32(pointerOffset);
+                        stack.Push(new(context, (int)childOffset));
                         continue;
                     }
-                }
-                else
-                {
-                    // Value(s) can fit inline.
-                    int tagOffset = CalculateTagOffset(tagNumber);
-                    valueOffset = checked((uint)(tagOffset + entryValueOffset));
-                    reader.Skip(checked((int)inlineValueLength));
+
+                    // A rejected pointer tag need not be offered again for each component.
+                    state.ComponentIndex = state.ComponentCount;
                 }
 
-                Debug.Assert(checked(valueOffset + valueLength) <= checked((ulong)context.Reader.Length));
-
-                bool isIfdPointer = false;
-
-                // TODO is the following IFD8 check correct? IFD8 is 8-bytes in length, and the following assumed 4-bytes.
-                const ulong IfdPointerLength = 4;
-
-                // Some tags point to one or more additional IFDs to process
-                if (valueLength == checked(componentCount * IfdPointerLength) || formatCode == TiffDataFormatCode.Ifd8)
+                if (state.ComponentCount != 0)
                 {
-                    // There may be multiple IFD pointers, so we try to enter and process an IFD for each.
-                    // They will all have the same TagId, and therefore it's likely they'll be the same
-                    // kind of directory.
-                    for (ulong i = 0; i < componentCount; i++)
+                    if (!state.IsIfdPointer && !handler.CustomProcessTag(context, state.TagId, (int)state.ValueOffset, (int)state.ValueLength))
+                        ProcessTag(handler, state.TagId, (int)state.ValueOffset, (int)state.ComponentCount, state.FormatCode, context.Reader);
+                    state.ComponentCount = 0;
+                    state.ComponentIndex = 0;
+                    state.IsIfdPointer = false;
+                }
+
+                if (!state.Initialized)
+                {
+                    state.Initialized = true;
+                    // Check for directories we've already visited to avoid stack overflows when recursive/cyclic directory structures exist.
+                    if (!context.TryVisitIfd(ifdOffset, handler.Kind))
                     {
-                        if (handler.TryEnterSubIfd(tagId))
+                        state.Finished = true;
+                        continue;
+                    }
+
+                    // Validate IFD offset
+                    if (ifdOffset >= context.Reader.Length || ifdOffset < 0)
+                    {
+                        handler.Error("Ignored IFD marked to start outside data segment");
+                        state.Finished = true;
+                        continue;
+                    }
+
+                    // The number of tags in this directory, and various sizes (determined by BigTIFF).
+#pragma warning disable format
+                    (int tagCount, int tagCountLength, int entryLength, int followerPointerLength, int entryValueOffset, uint inlineValueLength) = context.IsBigTiff
+                        ? (checked((int)context.Reader.GetUInt64(ifdOffset)), ByteCounts.TagCount_BigTiff, ByteCounts.Entry_BigTiff, ByteCounts.FollowerIfdPointer_BiffTiff, ByteCounts.EntryValueOffset_BigTiff, 8u)
+                        : (context.Reader.GetUInt16(ifdOffset),               ByteCounts.TagCount,         ByteCounts.Entry,         ByteCounts.FollowerIfdPointer,          ByteCounts.EntryValueOffset,         4u);
+#pragma warning restore format
+
+                    // Some software modifies the byte order of the file, but misses some IFDs (such as makernotes).
+                    // The entire test image repository doesn't contain a single IFD with more than 255 entries.
+                    // Here we detect switched bytes that suggest this problem, and temporarily swap the byte order.
+                    // This was discussed in GitHub issue #136.
+                    if (!context.IsBigTiff && tagCount > 0xFF && (tagCount & 0xFF) == 0)
+                    {
+                        tagCount >>= 8;
+                        context = context.WithByteOrder(!context.Reader.IsMotorolaByteOrder);
+                        state.Context = context;
+                    }
+
+                    // The IFD starts after the tag count.
+                    var tagTableOffset = ifdOffset + tagCountLength;
+
+                    // The IFD table is stored using fixed-size elements.
+                    // When a value is larger than the allotted space, a pointer is stored.
+                    //
+                    // Per tag: 12 bytes / BigTIFF 20 bytes (see above docs for breakdown).
+                    // Finally, a pointer to a "follower" IFD (optional)
+                    var tagTableLength = checked(tagCount * entryLength);
+
+                    if ((long)tagTableOffset + tagTableLength > context.Reader.Length)
+                    {
+                        handler.Error("Illegally sized IFD");
+                        state.Finished = true;
+                        continue;
+                    }
+
+                    // The table must survive while child IFDs are processed.
+                    state.TagTableBytes = context.Reader.GetBytes(tagTableOffset, tagTableLength);
+                    state.TagCount = tagCount;
+                    state.TagCountLength = tagCountLength;
+                    state.EntryLength = entryLength;
+                    state.FollowerPointerLength = followerPointerLength;
+                    state.EntryValueOffset = entryValueOffset;
+                    state.InlineValueLength = inlineValueLength;
+                }
+
+                // We will track how many invalid formats we see, and stop processing when we meet a threshold.
+                const int InvalidTiffFormatCodeCountThreshold = 5;
+
+                //
+                // Handle each tag in this directory
+                //
+                if (state.TagNumber < state.TagCount)
+                {
+                    int tagNumber = state.TagNumber++;
+                    BufferReader reader = new(state.TagTableBytes.AsSpan(tagNumber * state.EntryLength, state.EntryLength), isBigEndian: context.Reader.IsMotorolaByteOrder);
+
+                    // Tag identifier (2 bytes)
+                    ushort tagId = reader.GetUInt16();
+
+                    // Format code (2 bytes)
+                    var formatCode = (TiffDataFormatCode)reader.GetUInt16();
+
+                    // Number of components (4 bytes / BigTIFF 8 bytes)
+                    ulong componentCount = context.IsBigTiff
+                        ? reader.GetUInt64()
+                        : reader.GetUInt32();
+
+                    var format = TiffDataFormat.FromTiffFormatCode(formatCode, context.IsBigTiff);
+
+                    ulong valueLength;
+                    if (format is { ComponentSizeBytes: byte componentSize })
+                    {
+                        valueLength = checked(componentCount * componentSize);
+                    }
+                    else if (!handler.TryCustomProcessFormat(tagId, formatCode, componentCount, out valueLength))
+                    {
+                        // This error suggests that we are processing at an incorrect index and will generate
+                        // rubbish until we go out of bounds (which may be a while).  Exit now.
+                        handler.Error($"Invalid TIFF tag format code {(int)formatCode} for tag 0x{tagId:X4}");
+
+                        // TODO specify threshold as a parameter, or provide some other external control over this behaviour
+                        if (++state.InvalidFormatCount > InvalidTiffFormatCodeCountThreshold)
                         {
-                            isIfdPointer = true;
-
-                            int subDirOffsetOffset = checked((int)(valueOffset + (i * IfdPointerLength)));
-
-                            uint subDirOffset = context.Reader.GetUInt32(subDirOffsetOffset);
-
-                            ProcessIfd(handler, context, (int)subDirOffset);
+                            handler.Error("Stopping processing as too many errors seen in TIFF IFD");
+                            state.Finished = true;
                         }
-                        else
+
+                        continue;
+                    }
+
+                    uint valueOffset;
+                    if (valueLength > state.InlineValueLength)
+                    {
+                        // Value(s) are too big to fit inline. Follow the pointer.
+                        valueOffset = context.IsBigTiff
+                            ? checked((uint)reader.GetUInt64())
+                            : reader.GetUInt32();
+
+                        if (valueOffset + valueLength > checked((ulong)context.Reader.Length))
                         {
-                            // There's no point trying to enter the same tag ID again.
-                            break;
+                            // Bogus pointer offset and/or byteCount value
+                            handler.Error("Illegal TIFF tag pointer offset");
+                            continue;
+                        }
+                    }
+                    else
+                    {
+                        // Value(s) can fit inline.
+                        int tagOffset = state.CalculateTagOffset(tagNumber);
+                        valueOffset = checked((uint)(tagOffset + state.EntryValueOffset));
+                    }
+
+                    Debug.Assert(checked(valueOffset + valueLength) <= checked((ulong)context.Reader.Length));
+
+                    // TODO is the following IFD8 check correct? IFD8 is 8-bytes in length, and the following assumed 4-bytes.
+                    const ulong IfdPointerLength = 4;
+
+                    // Some tags point to one or more additional IFDs to process
+                    if (componentCount != 0 && (valueLength == checked(componentCount * IfdPointerLength) || formatCode == TiffDataFormatCode.Ifd8))
+                    {
+                        state.TagId = tagId;
+                        state.ValueOffset = valueOffset;
+                        state.ValueLength = valueLength;
+                        state.ComponentCount = componentCount;
+                        state.FormatCode = formatCode;
+                        continue;
+                    }
+
+                    // If it wasn't an IFD pointer, allow custom tag processing to occur
+                    if (!handler.CustomProcessTag(context, tagId, (int)valueOffset, (int)valueLength))
+                    {
+                        // If no custom processing occurred, process the tag in the standard fashion
+                        ProcessTag(handler, tagId, (int)valueOffset, (int)componentCount, formatCode, context.Reader);
+                    }
+                    continue;
+                }
+
+                // at the end of each IFD is an optional link to the next IFD
+                state.Finished = true;
+                int finalTagOffset = state.CalculateTagOffset(state.TagCount);
+
+                if ((long)finalTagOffset + state.FollowerPointerLength <= context.Reader.Length)
+                {
+                    ulong nextIfdOffsetLong = context.IsBigTiff
+                        ? context.Reader.GetUInt64(finalTagOffset)
+                        : context.Reader.GetUInt32(finalTagOffset);
+
+                    if (nextIfdOffsetLong != 0 && nextIfdOffsetLong <= int.MaxValue)
+                    {
+                        int nextIfdOffset = (int)nextIfdOffsetLong;
+
+                        if (nextIfdOffset >= context.Reader.Length)
+                        {
+                            // Last 4 bytes of IFD reference another IFD with an address that is out of bounds
+                            continue;
+                        }
+                        else if (nextIfdOffset < ifdOffset)
+                        {
+                            // TODO is this a valid restriction?
+                            // Last 4 bytes of IFD reference another IFD with an address that is before the start of this directory
+                            continue;
+                        }
+
+                        if (handler.HasFollowerIfd())
+                        {
+                            stack.Push(new(context, nextIfdOffset));
                         }
                     }
                 }
-
-                // If it wasn't an IFD pointer, allow custom tag processing to occur
-                if (!isIfdPointer && !handler.CustomProcessTag(context, tagId, (int)valueOffset, (int)valueLength))
-                {
-                    // If no custom processing occurred, process the tag in the standard fashion
-                    ProcessTag(handler, tagId, (int)valueOffset, (int)componentCount, formatCode, context.Reader);
-                }
-            }
-
-            // at the end of each IFD is an optional link to the next IFD
-            int finalTagOffset = CalculateTagOffset(tagIndex: tagCount);
-
-            if ((long)finalTagOffset + followerPointerLength <= context.Reader.Length)
-            {
-                ulong nextIfdOffsetLong = context.IsBigTiff
-                    ? context.Reader.GetUInt64(finalTagOffset)
-                    : context.Reader.GetUInt32(finalTagOffset);
-
-                if (nextIfdOffsetLong != 0 && nextIfdOffsetLong <= int.MaxValue)
-                {
-                    int nextIfdOffset = (int)nextIfdOffsetLong;
-
-                    if (nextIfdOffset >= context.Reader.Length)
-                    {
-                        // Last 4 bytes of IFD reference another IFD with an address that is out of bounds
-                        return;
-                    }
-                    else if (nextIfdOffset < ifdOffset)
-                    {
-                        // TODO is this a valid restriction?
-                        // Last 4 bytes of IFD reference another IFD with an address that is before the start of this directory
-                        return;
-                    }
-
-                    if (handler.HasFollowerIfd())
-                    {
-                        ProcessIfd(handler, context, nextIfdOffset);
-                    }
-                }
-            }
-
-            return;
-
-            int CalculateTagOffset(int tagIndex)
-            {
-                return checked(ifdOffset + tagCountLength + (entryLength * tagIndex));
             }
         }
         finally
         {
-            handler.EndingIfd(in context);
+            ExceptionDispatchInfo? endingException = null;
+            while (stack.Count != 0)
+            {
+                try
+                {
+                    EndIfd();
+                }
+                catch (Exception exception)
+                {
+                    // As with nested finally blocks, outer callbacks still run and their exceptions take precedence.
+                    endingException = ExceptionDispatchInfo.Capture(exception);
+                }
+            }
+            endingException?.Throw();
         }
+
+        void EndIfd()
+        {
+            var state = stack.Pop();
+            handler.EndingIfd(in state.Context);
+        }
+    }
+
+    private sealed class IfdState(TiffReaderContext context, int offset)
+    {
+        public TiffReaderContext Context = context;
+        public readonly int Offset = offset;
+        public bool Initialized;
+        public bool Finished;
+        public byte[] TagTableBytes = [];
+        public int TagCount;
+        public int TagNumber;
+        public int TagCountLength;
+        public int EntryLength;
+        public int FollowerPointerLength;
+        public int EntryValueOffset;
+        public uint InlineValueLength;
+        public int InvalidFormatCount;
+        public int TagId;
+        public uint ValueOffset;
+        public ulong ValueLength;
+        public ulong ComponentCount;
+        public ulong ComponentIndex;
+        public TiffDataFormatCode FormatCode;
+        public bool IsIfdPointer;
+
+        public int CalculateTagOffset(int tagIndex) => checked(Offset + TagCountLength + EntryLength * tagIndex);
     }
 
     /// <exception cref="IOException"/>
