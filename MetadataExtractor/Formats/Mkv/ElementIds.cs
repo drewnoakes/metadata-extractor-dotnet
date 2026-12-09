@@ -16,6 +16,8 @@ internal static class ElementIds
     public const int SegmentInfo = 0x1549A966;
     public const int SeekHead = 0x114D9B74;
     public const int MuxingApp = 0x4D80;
+    public const int Title = 0x7BA9;
+    public const int DateUtc = 0x4461;
     public const int WritingApp = 0x5741;
     public const int CodecId = 0x86;
     public const int TimestampScale = 0x2AD7B1;

@@ -520,3 +520,5 @@ MetadataExtractor.Formats.Exif.Makernotes.ReconyxHyperFire4KMakernoteDescriptor.
 const MetadataExtractor.Formats.QuickTime.QuickTimeMetadataHeaderDirectory.TagSubtitle = 37 -> int
 const MetadataExtractor.Formats.QuickTime.QuickTimeMetadataHeaderDirectory.TagCategory = 38 -> int
 const MetadataExtractor.Formats.QuickTime.QuickTimeMetadataHeaderDirectory.TagMood = 39 -> int
+const MetadataExtractor.Formats.Mkv.MkvSegmentDirectory.TagDateUtc = 17505 -> int
+const MetadataExtractor.Formats.Mkv.MkvSegmentDirectory.TagTitle = 31657 -> int
