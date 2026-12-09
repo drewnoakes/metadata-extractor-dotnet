@@ -472,6 +472,23 @@ public sealed class ContainerFormatsTest
     }
 
     [Fact]
+    public void ReadsJxlCodestreamHeaderSplitOverPartialBoxes()
+    {
+        var codestream = JxlCodestream();
+        var jxl = Concat(
+            [0x00, 0x00, 0x00, 0x0C, 0x4A, 0x58, 0x4C, 0x20, 0x0D, 0x0A, 0x87, 0x0A],
+            Box("ftyp", Ascii("jxl "), new byte[8]),
+            Box("jxlp", UInt32Be(0), codestream[..2]),
+            Box("jxlp", UInt32Be(0x80000001), codestream[2..]));
+
+        var directory = Assert.Single(Read(jxl, FileType.Jxl).OfType<JxlDirectory>());
+
+        Assert.Equal(64, directory.GetInt32(JxlDirectory.TagImageWidth));
+        Assert.Equal(64, directory.GetInt32(JxlDirectory.TagImageHeight));
+        Assert.Equal(6, directory.GetInt32(JxlDirectory.TagOrientation));
+    }
+
+    [Fact]
     public void TruncatedFilesDoNotThrow()
     {
         foreach (var (bytes, type) in new (byte[], FileType)[]

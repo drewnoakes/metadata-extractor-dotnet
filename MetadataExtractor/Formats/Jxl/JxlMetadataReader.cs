@@ -45,22 +45,28 @@ public static class JxlMetadataReader
                 return directories;
             }
 
-            var codestreamRead = false;
+            // The codestream header may be split over several partial codestream boxes, so the start of the codestream is collected from all of them.
+            var codestream = new byte[MaxHeaderLength];
+            var codestreamLength = 0;
             foreach (var (type, start, length) in ReadBoxes(stream))
             {
-                if (codestreamRead || type is not ("jxlc" or "jxlp"))
+                if (codestreamLength >= codestream.Length || type is not ("jxlc" or "jxlp"))
                     continue;
 
                 // A partial codestream box starts with a 4 byte index, which is followed by the codestream.
                 var skip = type == "jxlp" ? 4 : 0;
                 if (length > skip)
                 {
-                    codestreamRead = true;
                     stream.Position = start + skip;
-                    var count = ReadUpTo(stream, header, (int)Math.Min(header.Length, length - skip));
-                    ReadCodestreamHeader(directory, header.AsSpan(0, count));
+                    var wanted = (int)Math.Min(codestream.Length - codestreamLength, length - skip);
+                    var buffer = new byte[wanted];
+                    var count = ReadUpTo(stream, buffer, wanted);
+                    buffer.AsSpan(0, count).CopyTo(codestream.AsSpan(codestreamLength));
+                    codestreamLength += count;
                 }
             }
+
+            ReadCodestreamHeader(directory, codestream.AsSpan(0, codestreamLength));
 
             foreach (var data in ReadMetadataBoxes(stream, "Exif"))
             {
