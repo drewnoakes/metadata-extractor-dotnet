@@ -84,9 +84,7 @@ public static class AsfMetadataReader
         if (unix == 0)
             return null;
 
-        var whole = Math.Floor(unix);
-        var seconds = whole + Math.Round(unix - whole, MidpointRounding.ToEven);
-        return new DateTime(1970, 1, 1, 0, 0, 0, DateTimeKind.Utc).AddSeconds(seconds);
+        return new DateTime(1970, 1, 1, 0, 0, 0, DateTimeKind.Utc).AddSeconds(Math.Round(unix, MidpointRounding.ToEven));
     }
 
     // Five UTF-16 strings (title, author, copyright, description, rating) preceded by their byte lengths.

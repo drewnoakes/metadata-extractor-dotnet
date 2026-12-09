@@ -208,6 +208,29 @@ public sealed class ContainerFormatsTest
         Assert.Equal(576, directory.GetInt32(AsfDirectory.TagImageHeight));
     }
 
+    [Theory]
+    [InlineData(1_000_000_000_5L, 1_000_000_000L)] // 1000000000.5 rounds down to the even second
+    [InlineData(1_000_000_001_5L, 1_000_000_002L)] // 1000000001.5 rounds up to the even second
+    [InlineData(1_000_000_002_4L, 1_000_000_002L)]
+    [InlineData(1_000_000_002_6L, 1_000_000_003L)]
+    public void RoundsAsfCreationDateHalfToEven(long tenthsOfSeconds, long expectedUnixSeconds)
+    {
+        const long SecondsFrom1601To1970 = 11_644_473_600;
+        var created = new byte[8];
+        BinaryPrimitives.WriteInt64LittleEndian(created, SecondsFrom1601To1970 * 10_000_000 + tenthsOfSeconds * 1_000_000);
+        var body = Concat(new byte[24], created, new byte[8]);
+        var size = new byte[8];
+        BinaryPrimitives.WriteInt64LittleEndian(size, body.Length + 24);
+        var fileProperties = Concat([0xA1, 0xDC, 0xAB, 0x8C, 0x47, 0xA9, 0xCF, 0x11, 0x8E, 0xE4, 0x00, 0xC0, 0x0C, 0x20, 0x53, 0x65], size, body);
+        var headerSize = new byte[8];
+        BinaryPrimitives.WriteInt64LittleEndian(headerSize, fileProperties.Length + 30);
+        var asf = Concat(_asfHeaderGuid, headerSize, UInt32Le(1), [1, 2], fileProperties);
+
+        var directory = Assert.Single(Read(asf, FileType.Asf).OfType<AsfDirectory>());
+
+        Assert.Equal(DateTimeOffset.FromUnixTimeSeconds(expectedUnixSeconds), directory.GetDateTimeOffset(AsfDirectory.TagCreationDate));
+    }
+
     // CRW
 
     [Fact]
