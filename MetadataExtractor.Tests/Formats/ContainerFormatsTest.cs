@@ -30,6 +30,14 @@ public sealed class ContainerFormatsTest
 
     private static byte[] Concat(params byte[][] parts) => parts.SelectMany(p => p).ToArray();
 
+    private static byte[] Spaces(int length)
+    {
+        var bytes = new byte[length];
+        for (var i = 0; i < bytes.Length; i++)
+            bytes[i] = (byte)' ';
+        return bytes;
+    }
+
     private static byte[] Ascii(string text) => Encoding.ASCII.GetBytes(text);
 
     private static byte[] UInt32Be(uint value)
@@ -120,8 +128,7 @@ public sealed class ContainerFormatsTest
     public void ResolvesPdfInfoReferenceAcrossScanWindows()
     {
         // The Info object is in the first scan window and the trailer is in the last one.
-        var padding = new byte[17 * 1024 * 1024];
-        Array.Fill(padding, (byte)' ');
+        var padding = Spaces(17 * 1024 * 1024);
         var pdf = Concat(
             Ascii("%PDF-1.4\n1 0 obj\n<< /Title (Far away) >>\nendobj\n"),
             padding,
@@ -515,8 +522,7 @@ public sealed class ContainerFormatsTest
     {
         const string Xmp = "<x:xmpmeta xmlns:x=\"adobe:ns:meta/\"><rdf:RDF xmlns:rdf=\"http://www.w3.org/1999/02/22-rdf-syntax-ns#\"><rdf:Description xmlns:dc=\"http://purl.org/dc/elements/1.1/\"><dc:format>image/jxl</dc:format></rdf:Description></rdf:RDF></x:xmpmeta>";
         var xmp = Ascii(Xmp);
-        var padded = new byte[40 * 1024 * 1024];
-        Array.Fill(padded, (byte)' ');
+        var padded = Spaces(40 * 1024 * 1024);
         xmp.CopyTo(padded, 0);
 
         // Each box is within the limit, but the two together are not.
@@ -535,8 +541,8 @@ public sealed class ContainerFormatsTest
         var jxl = Concat(
             [0x00, 0x00, 0x00, 0x0C, 0x4A, 0x58, 0x4C, 0x20, 0x0D, 0x0A, 0x87, 0x0A],
             Box("ftyp", Ascii("jxl "), new byte[8]),
-            Box("jxlp", UInt32Be(0), codestream[..2]),
-            Box("jxlp", UInt32Be(0x80000001), codestream[2..]));
+            Box("jxlp", UInt32Be(0), codestream.Take(2).ToArray()),
+            Box("jxlp", UInt32Be(0x80000001), codestream.Skip(2).ToArray()));
 
         var directory = Assert.Single(Read(jxl, FileType.Jxl).OfType<JxlDirectory>());
 
