@@ -106,6 +106,17 @@ public sealed class ContainerFormatsTest
     }
 
     [Fact]
+    public void DecodesPdfStringsWithPdfDocEncoding()
+    {
+        var pdf = Ascii("%PDF-1.4\n1 0 obj\n<< /Title <80A0> /Author (\\200\\240 caf\\351) >>\nendobj\ntrailer\n<< /Info 1 0 R >>\n%%EOF\n");
+
+        var directory = Assert.Single(Read(pdf, FileType.Pdf).OfType<PdfDirectory>());
+
+        Assert.Equal("\u2022\u20AC", directory.GetString(PdfDirectory.TagTitle));
+        Assert.Equal("\u2022\u20AC caf\u00E9", directory.GetString(PdfDirectory.TagAuthor));
+    }
+
+    [Fact]
     public void IgnoresEncryptedPdf()
     {
         var pdf = Ascii("%PDF-1.4\n1 0 obj << /Title (Secret) >> endobj\ntrailer << /Info 1 0 R /Encrypt 2 0 R >>\n");
