@@ -472,6 +472,24 @@ public sealed class ContainerFormatsTest
     }
 
     [Fact]
+    public void LimitsTheTotalSizeOfJxlMetadataBoxes()
+    {
+        const string Xmp = "<x:xmpmeta xmlns:x=\"adobe:ns:meta/\"><rdf:RDF xmlns:rdf=\"http://www.w3.org/1999/02/22-rdf-syntax-ns#\"><rdf:Description xmlns:dc=\"http://purl.org/dc/elements/1.1/\"><dc:format>image/jxl</dc:format></rdf:Description></rdf:RDF></x:xmpmeta>";
+        var xmp = Ascii(Xmp);
+        var padded = new byte[40 * 1024 * 1024];
+        Array.Fill(padded, (byte)' ');
+        xmp.CopyTo(padded, 0);
+
+        // Each box is within the limit, but the two together are not.
+        var signature = new byte[] { 0x00, 0x00, 0x00, 0x0C, 0x4A, 0x58, 0x4C, 0x20, 0x0D, 0x0A, 0x87, 0x0A };
+        var jxl = Concat(signature, Box("xml ", padded), Box("xml ", padded), Box("jxlc", JxlCodestream()));
+
+        var directories = Read(jxl, FileType.Jxl);
+
+        Assert.Single(directories.OfType<XmpDirectory>());
+    }
+
+    [Fact]
     public void ReadsJxlCodestreamHeaderSplitOverPartialBoxes()
     {
         var codestream = JxlCodestream();

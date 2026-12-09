@@ -18,7 +18,7 @@ public static class JxlMetadataReader
 {
     private const int MaxBoxes = 1000;
     private const int MaxHeaderLength = 64;
-    private const int MaxMetadataLength = 64 * 1024 * 1024;
+    private const int MaxMetadataLength = 64 * 1024 * 1024; // for all Exif and XMP boxes of a file together, compressed and decompressed
 
     private static readonly byte[] _containerSignature = [0x00, 0x00, 0x00, 0x0C, 0x4A, 0x58, 0x4C, 0x20, 0x0D, 0x0A, 0x87, 0x0A];
     private static readonly byte[] _codestreamSignature = [0xFF, 0x0A];
@@ -68,7 +68,9 @@ public static class JxlMetadataReader
 
             ReadCodestreamHeader(directory, codestream.AsSpan(0, codestreamLength));
 
-            foreach (var data in ReadMetadataBoxes(stream, "Exif"))
+            var budget = new Budget();
+
+            foreach (var data in ReadMetadataBoxes(stream, "Exif", budget))
             {
                 // The box starts with the offset from the end of the offset field to the TIFF header.
                 if (data.Length < 4)
@@ -81,7 +83,7 @@ public static class JxlMetadataReader
                 }
             }
 
-            foreach (var data in ReadMetadataBoxes(stream, "xml "))
+            foreach (var data in ReadMetadataBoxes(stream, "xml ", budget))
                 directories.Add(new XmpReader().Extract(data));
         }
         catch (Exception ex) when (StreamHelper.IsCorruption(ex) || ex is TiffProcessingException or ImageProcessingException)
@@ -138,36 +140,44 @@ public static class JxlMetadataReader
         }
     }
 
-    // The content of the boxes of the type, decompressing brob boxes where possible.
-    private static List<byte[]> ReadMetadataBoxes(Stream stream, string type)
+    // The number of bytes of metadata that may still be read from the file.
+    private sealed class Budget
     {
-        var result = new List<byte[]>();
+        public long Remaining { get; set; } = MaxMetadataLength;
+    }
+
+    // The content of the boxes of the type, decompressing brob boxes where possible. Boxes are read when requested and count against the budget.
+    private static IEnumerable<byte[]> ReadMetadataBoxes(Stream stream, string type, Budget budget)
+    {
         foreach (var (boxType, start, length) in ReadBoxes(stream))
         {
-            if (length > MaxMetadataLength || (boxType != type && boxType != "brob"))
+            if (boxType != type && boxType != "brob")
+                continue;
+
+            if (length > budget.Remaining)
                 continue;
 
             var data = stream.ReadBytesAt(start, length);
+            budget.Remaining -= length;
 
             if (boxType == "brob")
             {
                 if (length < 4 || Encoding.ASCII.GetString(data, 0, 4) != type)
                     continue;
 
-                var decompressed = Decompress(data, 4);
+                var decompressed = Decompress(data, 4, budget.Remaining);
                 if (decompressed is null)
                     continue;
+                budget.Remaining -= decompressed.Length;
                 data = decompressed;
             }
 
-            result.Add(data);
+            yield return data;
         }
-
-        return result;
     }
 
     // Returns null for data that is not valid Brotli or expands to more than the maximum length.
-    private static byte[]? Decompress(byte[] compressed, int offset)
+    private static byte[]? Decompress(byte[] compressed, int offset, long maxLength)
     {
 #if NET
         try
@@ -178,7 +188,7 @@ public static class JxlMetadataReader
             int read;
             while ((read = input.Read(buffer, 0, buffer.Length)) > 0)
             {
-                if (output.Length + read > MaxMetadataLength)
+                if (output.Length + read > maxLength)
                     return null;
                 output.Write(buffer, 0, read);
             }
