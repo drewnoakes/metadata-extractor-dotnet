@@ -54,6 +54,7 @@ public static class PngMetadataReader
         List<Directory>? directories = null;
 
         var chunks = new PngChunkReader().Extract(new SequentialStreamReader(stream), _desiredChunkTypes);
+        var inflateBudget = new InflateBudget(MaxInflatedByteCount);
 
         foreach (var chunk in chunks)
         {
@@ -61,7 +62,7 @@ public static class PngMetadataReader
 
             try
             {
-                directories.AddRange(ProcessChunk(chunk));
+                directories.AddRange(ProcessChunk(chunk, inflateBudget));
             }
             catch (Exception ex)
             {
@@ -87,7 +88,7 @@ public static class PngMetadataReader
 
     /// <exception cref="PngProcessingException"/>
     /// <exception cref="IOException"/>
-    private static IEnumerable<Directory> ProcessChunk(PngChunk chunk)
+    private static IEnumerable<Directory> ProcessChunk(PngChunk chunk, InflateBudget inflateBudget)
     {
         var chunkType = chunk.ChunkType;
         var bytes = chunk.Bytes;
@@ -169,7 +170,7 @@ public static class PngMetadataReader
                 Exception? ex = null;
                 try
                 {
-                    using var inflaterStream = new DeflateStream(new MemoryStream(compressedProfile), CompressionMode.Decompress);
+                    using var inflaterStream = new BudgetedReadStream(new DeflateStream(new MemoryStream(compressedProfile), CompressionMode.Decompress), inflateBudget);
                     using var iccReader = new IndexedCapturingReader(inflaterStream);
                     iccDirectory = new IccReader().Extract(iccReader);
                     iccDirectory.Parent = directory;
@@ -218,7 +219,7 @@ public static class PngMetadataReader
             byte[]? textBytes = null;
             if (compressionMethod == 0)
             {
-                if (!TryDeflate(bytes, bytesLeft, out textBytes, out string? errorMessage))
+                if (!TryDeflate(bytes, bytesLeft, inflateBudget, out textBytes, out string? errorMessage))
                 {
                     var directory = new PngDirectory(PngChunkType.zTXt);
                     directory.AddError($"Exception decompressing PNG {nameof(PngChunkType.zTXt)} chunk with keyword \"{keyword}\": {errorMessage}");
@@ -266,7 +267,7 @@ public static class PngMetadataReader
                 {
                     reader.Skip(2); // Skip over the zlib header bytes (78 9C)
                     bytesLeft -= 2;
-                    if (!TryDeflate(reader.GetBytes(bytesLeft), bytesLeft, out textBytes, out string? errorMessage))
+                    if (!TryDeflate(reader.GetBytes(bytesLeft), bytesLeft, inflateBudget, out textBytes, out string? errorMessage))
                     {
                         var directory = new PngDirectory(PngChunkType.iTXt);
                         directory.AddError($"Exception decompressing PNG {nameof(PngChunkType.iTXt)} chunk with keyword \"{keyword}\": {errorMessage}");
@@ -600,10 +601,11 @@ public static class PngMetadataReader
     private static bool TryDeflate(
         byte[] bytes,
         int bytesLeft,
+        InflateBudget inflateBudget,
         [NotNullWhen(returnValue: true)] out byte[]? textBytes,
         [NotNullWhen(returnValue: false)] out string? errorMessage)
     {
-        using var inflaterStream = new DeflateStream(new MemoryStream(bytes, bytes.Length - bytesLeft, bytesLeft), CompressionMode.Decompress);
+        using var inflaterStream = new BudgetedReadStream(new DeflateStream(new MemoryStream(bytes, bytes.Length - bytesLeft, bytesLeft), CompressionMode.Decompress), inflateBudget);
         try
         {
             var ms = new MemoryStream();
@@ -621,5 +623,55 @@ public static class PngMetadataReader
 
         errorMessage = default;
         return true;
+    }
+
+    /// <summary>
+    /// Maximum total number of bytes inflated from all compressed chunks (iCCP, zTXt and iTXt) within a single PNG.
+    /// </summary>
+    private const int MaxInflatedByteCount = 16 * 1024 * 1024;
+
+    private sealed class InflateBudget(long remaining)
+    {
+        public long Remaining { get; set; } = remaining;
+    }
+
+    /// <summary>Read-only stream that charges each byte read against a shared <see cref="InflateBudget"/>.</summary>
+    private sealed class BudgetedReadStream(Stream inner, InflateBudget budget) : Stream
+    {
+        public override bool CanRead => true;
+        public override bool CanSeek => false;
+        public override bool CanWrite => false;
+        public override long Length => throw new NotSupportedException();
+        public override long Position { get => throw new NotSupportedException(); set => throw new NotSupportedException(); }
+
+        public override int Read(byte[] buffer, int offset, int count)
+        {
+            if (count == 0)
+                return 0;
+
+            if (budget.Remaining == 0)
+            {
+                // Only fail if the stream actually has more data.
+                if (inner.Read(buffer, offset, 1) == 0)
+                    return 0;
+                throw new IOException($"Decompressed PNG chunk data exceeds the limit of {MaxInflatedByteCount} bytes");
+            }
+
+            var read = inner.Read(buffer, offset, (int)Math.Min(count, budget.Remaining));
+            budget.Remaining -= read;
+            return read;
+        }
+
+        public override void Flush() { }
+        public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
+        public override void SetLength(long value) => throw new NotSupportedException();
+        public override void Write(byte[] buffer, int offset, int count) => throw new NotSupportedException();
+
+        protected override void Dispose(bool disposing)
+        {
+            if (disposing)
+                inner.Dispose();
+            base.Dispose(disposing);
+        }
     }
 }

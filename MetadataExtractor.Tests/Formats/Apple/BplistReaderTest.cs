@@ -145,6 +145,23 @@ public sealed class BplistReaderTest
         Assert.False(directory.ContainsTag(AppleRunTimeMakernoteDirectory.TagValue));
     }
 
+    [Theory]
+    [InlineData(0x15, 42)]   // Integer with unsupported 32-byte width.
+    [InlineData(0x60, 42)]   // Unsupported object format.
+    [InlineData(0x4F, 0x2A)] // Data whose extended size marker is not an integer.
+    [InlineData(0x4F, 0x12)] // Data whose extended size uses an unsupported four-byte width.
+    public void AppleRunTime_UnsupportedObjectEncodingReportsDirectoryError(byte objectMarker, byte nextByte)
+    {
+        var bytes = CreateBplist();
+        bytes[13] = objectMarker;
+        bytes[14] = nextByte;
+
+        Assert.Throws<IOException>(() => BplistReader.Parse(bytes));
+
+        var directory = AppleRunTimeMakernoteDirectory.Parse(bytes);
+        Assert.True(directory.HasError);
+    }
+
     private static byte[] CreateBplist(int offsetWidth = 1, bool nonzeroTopObject = false, int objectStart = 8)
     {
         byte[] objects = nonzeroTopObject

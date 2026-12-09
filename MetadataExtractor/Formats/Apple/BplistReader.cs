@@ -86,7 +86,7 @@ public sealed class BplistReader
                 // int
                 0x01 => HandleInt(ref reader, marker),
                 // unknown
-                _ => throw new NotSupportedException($"Unsupported object format {objectFormat:X2}.")
+                _ => throw new IOException($"Unsupported binary plist object format {objectFormat:X2}.")
             };
 
             objects.Add(obj);
@@ -119,7 +119,7 @@ public sealed class BplistReader
                 1 => reader.GetInt16(),
                 2 => reader.GetInt32(),
                 3 => reader.GetInt64(),
-                _ => throw new NotSupportedException($"Unsupported int size {marker}.")
+                _ => throw new IOException($"Unsupported binary plist integer size marker {marker}.")
             };
         }
 
@@ -149,7 +149,7 @@ public sealed class BplistReader
 
                 if (((sizeMarker >> 4) & 0x0F) != 1)
                 {
-                    throw new NotSupportedException($"Invalid size marker {sizeMarker:X2}.");
+                    throw new IOException($"Invalid binary plist size marker {sizeMarker:X2}.");
                 }
 
                 int sizeType = sizeMarker & 0x0F;
@@ -161,6 +161,10 @@ public sealed class BplistReader
                 else if (sizeType == 1)
                 {
                     byteCount = reader.GetUInt16();
+                }
+                else
+                {
+                    throw new IOException($"Unsupported binary plist data size width marker {sizeType}.");
                 }
             }
 

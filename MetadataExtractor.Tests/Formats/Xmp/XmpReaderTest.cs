@@ -118,6 +118,31 @@ public sealed class XmpReaderTest
         Assert.Equal(1, directory.GetInt32(XmpDirectory.TagXmpValueCount));
     }
 
+    [Theory]
+    [InlineData(0)]
+    [InlineData(31)]
+    [InlineData(39)]
+    public void ReadJpegSegments_ReportsErrorForTruncatedExtensionHeader(int bytesAfterPreamble)
+    {
+        var bytes = new byte[XmpReader.JpegSegmentPreambleExtension.Length + bytesAfterPreamble];
+        XmpReader.JpegSegmentPreambleExtension.CopyTo(bytes);
+        var segment = new JpegSegment(JpegSegmentType.App1, bytes, offset: 0);
+
+        var directory = Assert.IsType<XmpDirectory>(Assert.Single(new XmpReader().ReadJpegSegments([segment])));
+
+        Assert.Contains("Extended XMP segment is too short", Assert.Single(directory.Errors));
+    }
+
+    [Fact]
+    public void ReadJpegSegments_ReportsErrorForMalformedExtensionXml()
+    {
+        var segment = ExtensionSegment(Encoding.UTF8.GetBytes("<x:xmpmeta"), 10, 0);
+
+        var directory = Assert.IsType<XmpDirectory>(Assert.Single(new XmpReader().ReadJpegSegments([segment])));
+
+        Assert.Contains("Error processing extended XMP data", Assert.Single(directory.Errors));
+    }
+
     private static JpegSegment ExtensionSegment(byte[] xml, uint fullLength, uint offset)
     {
         const string guid = "0123456789ABCDEF0123456789ABCDEF";
