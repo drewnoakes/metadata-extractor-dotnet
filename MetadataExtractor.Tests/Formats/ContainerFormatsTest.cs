@@ -2,6 +2,7 @@
 
 using System.Buffers.Binary;
 using System.Text;
+using System.Threading.Tasks;
 using MetadataExtractor.Formats.Asf;
 using MetadataExtractor.Formats.Crw;
 using MetadataExtractor.Formats.Exif;
@@ -235,6 +236,27 @@ public sealed class ContainerFormatsTest
         Assert.Equal("Canon EOS D60", directory.GetString(CrwDirectory.TagModel));
         Assert.Equal("0001234567", directory.GetString(CrwDirectory.TagSerialNumber));
         Assert.Equal(new DateTime(2005, 7, 18, 14, 30, 45, DateTimeKind.Utc), directory.GetObject(CrwDirectory.TagDateTimeOriginal));
+    }
+
+    private static byte[] CrwEntry(int tag, int size, int offset) => Concat(UInt16Le(tag), UInt32Le((uint)size), UInt32Le((uint)offset));
+
+    // A heap holds the data of the records, then the record table, then the offset of the table.
+    private static byte[] CrwHeap(byte[] data, params byte[][] entries) => Concat(data, UInt16Le(entries.Length), Concat(entries), UInt32Le((uint)data.Length));
+
+    [Fact]
+    public async Task ReadsCrwWithRepeatedChildHeapReferences()
+    {
+        // Every level references the heap of the level below 500 times, which is more than 10^13 visits unless heaps are only read once.
+        var heap = CrwHeap(Ascii("Canon\0Canon EOS D60\0"), CrwEntry(0x080A, 20, 0));
+        for (var level = 0; level < 4; level++)
+            heap = CrwHeap(heap, Enumerable.Repeat(CrwEntry(0x2800, heap.Length, 0), 500).ToArray());
+
+        var crw = Concat(Ascii("II"), UInt32Le(26), Ascii("HEAPCCDR"), new byte[12], heap);
+
+        var task = Task.Run(() => Read(crw, FileType.Crw));
+
+        Assert.Same(task, await Task.WhenAny(task, Task.Delay(TimeSpan.FromSeconds(10))));
+        Assert.Equal("Canon EOS D60", Assert.Single((await task).OfType<CrwDirectory>()).GetString(CrwDirectory.TagModel));
     }
 
     // X3F

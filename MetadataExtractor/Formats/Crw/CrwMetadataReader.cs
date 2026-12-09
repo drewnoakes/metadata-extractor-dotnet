@@ -26,8 +26,17 @@ public static class CrwMetadataReader
     private const ushort TagThumbnail = 0x2008;
     private const int MaxDepth = 5;
     private const int MaxRecords = 500;
+    private const int MaxTotalRecords = 5000; // over all heaps of the file
 
     private readonly record struct Record(long Position, long Size);
+
+    // Child heaps may be referenced repeatedly, so the traversal is bounded by the heaps already visited and a budget of records for the whole file.
+    private sealed class HeapWalk
+    {
+        public Dictionary<ushort, Record> Records { get; } = [];
+        public HashSet<(long Start, long Length)> Visited { get; } = [];
+        public int RecordsLeft { get; set; } = MaxTotalRecords;
+    }
 
     /// <exception cref="IOException"/>
     public static IReadOnlyList<Directory> ReadMetadata(Stream stream)
@@ -117,7 +126,7 @@ public static class CrwMetadataReader
     // Finds the records of all heaps. The first record found for a tag is used.
     private static Dictionary<ushort, Record> ReadRecords(Stream stream)
     {
-        var records = new Dictionary<ushort, Record>();
+        var walk = new HeapWalk();
         var header = new byte[14];
         stream.Position = 0;
         stream.ReadFully(header, 0, header.Length);
@@ -125,13 +134,13 @@ public static class CrwMetadataReader
             throw new InvalidDataException("Not a CRW file.");
 
         long heapStart = BinaryPrimitives.ReadUInt32LittleEndian(header.AsSpan(2));
-        ReadHeap(stream, heapStart, stream.Length - heapStart, records, 0, 0);
-        return records;
+        ReadHeap(stream, heapStart, stream.Length - heapStart, walk, 0, 0);
+        return walk.Records;
     }
 
-    private static void ReadHeap(Stream stream, long start, long length, Dictionary<ushort, Record> records, int depth, ushort parentTag)
+    private static void ReadHeap(Stream stream, long start, long length, HeapWalk walk, int depth, ushort parentTag)
     {
-        if (depth > MaxDepth || length < 6 || start < 0 || start + length > stream.Length)
+        if (depth > MaxDepth || length < 6 || start < 0 || start + length > stream.Length || !walk.Visited.Add((start, length)))
             return;
 
         var buffer = new byte[10];
@@ -144,8 +153,9 @@ public static class CrwMetadataReader
         stream.Position = tablePosition;
         stream.ReadFully(buffer, 0, 2);
         var count = Math.Min((int)BinaryPrimitives.ReadUInt16LittleEndian(buffer), MaxRecords);
-        for (var i = 0; i < count; i++)
+        for (var i = 0; i < count && walk.RecordsLeft > 0; i++)
         {
+            walk.RecordsLeft--;
             stream.Position = tablePosition + 2 + i * 10L;
             if (stream.Position + 10 > start + length)
                 return;
@@ -156,7 +166,7 @@ public static class CrwMetadataReader
             if ((rawTag & 0xC000) != 0)
             {
                 // The data is stored inside the table entry, after the tag.
-                TryAdd(records, tag, new Record(tablePosition + 2 + i * 10L + 2, 8));
+                TryAdd(walk.Records, tag, new Record(tablePosition + 2 + i * 10L + 2, 8));
                 continue;
             }
 
@@ -167,12 +177,12 @@ public static class CrwMetadataReader
 
             if ((tag & 0x3800) is 0x2800 or 0x3000)
             {
-                ReadHeap(stream, position, size, records, depth + 1, tag);
+                ReadHeap(stream, position, size, walk, depth + 1, tag);
             }
             else
             {
                 var isUserComment = tag == TagDescriptionOrComment && parentTag != TagImageDescription;
-                TryAdd(records, isUserComment ? KeyUserComment : tag, new Record(position, size));
+                TryAdd(walk.Records, isUserComment ? KeyUserComment : tag, new Record(position, size));
             }
         }
     }
