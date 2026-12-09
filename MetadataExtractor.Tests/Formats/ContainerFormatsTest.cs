@@ -94,6 +94,18 @@ public sealed class ContainerFormatsTest
     }
 
     [Fact]
+    public void IgnoresCommentsInPdfInformationDictionary()
+    {
+        var pdf = Ascii("%PDF-1.4\n1 0 obj\n<< /Title (Real) % /Title (Ignored)\n /Author (Someone) % >>\n /Producer (Test) >>\nendobj\ntrailer\n<< /Info 1 0 R >>\n%%EOF\n");
+
+        var directory = Assert.Single(Read(pdf, FileType.Pdf).OfType<PdfDirectory>());
+
+        Assert.Equal("Real", directory.GetString(PdfDirectory.TagTitle));
+        Assert.Equal("Someone", directory.GetString(PdfDirectory.TagAuthor));
+        Assert.Equal("Test", directory.GetString(PdfDirectory.TagProducer));
+    }
+
+    [Fact]
     public void IgnoresEncryptedPdf()
     {
         var pdf = Ascii("%PDF-1.4\n1 0 obj << /Title (Secret) >> endobj\ntrailer << /Info 1 0 R /Encrypt 2 0 R >>\n");

@@ -113,6 +113,12 @@ public static class PdfMetadataReader
                 depth--;
                 i += 2;
             }
+            else if (c == '%')
+            {
+                // A comment runs to the end of the line, and is not part of the dictionary.
+                while (i < text.Length && text[i] is not ('\r' or '\n'))
+                    i++;
+            }
             else if (c == '(')
             {
                 var value = ReadLiteralString(text, ref i);
