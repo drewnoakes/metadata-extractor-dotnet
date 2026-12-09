@@ -146,8 +146,11 @@ public static class Jpeg2000MetadataReader
         var segmentHeader = new byte[4];
         for (var i = 0; i < MaxComments * 10; i++)
         {
-            if (stream.Read(segmentHeader, 0, segmentHeader.Length) < segmentHeader.Length)
+            // Stream.Read may return fewer bytes than requested before the end, so check the remaining length separately.
+            if (stream.Length - stream.Position < segmentHeader.Length)
                 return;
+
+            stream.ReadFully(segmentHeader, 0, segmentHeader.Length);
 
             var marker = BinaryPrimitives.ReadUInt16BigEndian(segmentHeader);
             var length = BinaryPrimitives.ReadUInt16BigEndian(segmentHeader.AsSpan(2)) - 2;

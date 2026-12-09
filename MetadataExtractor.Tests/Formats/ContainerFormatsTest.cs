@@ -397,6 +397,26 @@ public sealed class ContainerFormatsTest
         Assert.Equal("made by test", directory.GetString(Jpeg2000Directory.TagComment));
     }
 
+    // Returns at most one byte for every read
+    private sealed class OneByteAtATimeStream(byte[] bytes) : MemoryStream(bytes)
+    {
+        public override int Read(byte[] buffer, int offset, int count) => base.Read(buffer, offset, Math.Min(count, 1));
+    }
+
+    [Fact]
+    public void ReadsJpeg2000CommentFromStreamThatReturnsPartialReads()
+    {
+        var comment = Ascii("made by test");
+        var siz = Concat(UInt16Be(41), UInt16Be(0), UInt32Be(1032), UInt32Be(776), UInt32Be(8), UInt32Be(8), new byte[21]);
+        var com = Concat([0xFF, 0x64], UInt16Be(comment.Length + 4), UInt16Be(1), comment);
+        var j2k = Concat([0xFF, 0x4F, 0xFF, 0x51], siz, com, [0xFF, 0x90, 0, 10]);
+
+        using var stream = new OneByteAtATimeStream(j2k);
+        var directory = Assert.Single(Jpeg2000MetadataReader.ReadMetadata(stream).OfType<Jpeg2000Directory>());
+
+        Assert.Equal("made by test", directory.GetString(Jpeg2000Directory.TagComment));
+    }
+
     // JPEG XL
 
     // 64x64, ratio 1:1, with an orientation of 6
