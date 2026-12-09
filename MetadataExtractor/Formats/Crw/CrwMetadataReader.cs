@@ -163,10 +163,11 @@ public static class CrwMetadataReader
             stream.ReadFully(buffer, 0, 10);
             var rawTag = BinaryPrimitives.ReadUInt16LittleEndian(buffer);
             var tag = (ushort)(rawTag & 0x3FFF);
+            var key = tag == TagDescriptionOrComment && parentTag != TagImageDescription ? KeyUserComment : tag;
             if ((rawTag & 0xC000) != 0)
             {
                 // The data is stored inside the table entry, after the tag.
-                TryAdd(walk.Records, tag, new Record(tablePosition + 2 + i * 10L + 2, 8));
+                TryAdd(walk.Records, key, new Record(tablePosition + 2 + i * 10L + 2, 8));
                 continue;
             }
 
@@ -181,8 +182,7 @@ public static class CrwMetadataReader
             }
             else
             {
-                var isUserComment = tag == TagDescriptionOrComment && parentTag != TagImageDescription;
-                TryAdd(walk.Records, isUserComment ? KeyUserComment : tag, new Record(position, size));
+                TryAdd(walk.Records, key, new Record(position, size));
             }
         }
     }

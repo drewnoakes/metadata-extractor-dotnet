@@ -244,6 +244,18 @@ public sealed class ContainerFormatsTest
     private static byte[] CrwHeap(byte[] data, params byte[][] entries) => Concat(data, UInt16Le(entries.Length), Concat(entries), UInt32Le((uint)data.Length));
 
     [Fact]
+    public void ReadsCrwInlineUserComment()
+    {
+        // Records with the storage type 0x4000 hold their 8 bytes of data in the table entry, in place of the size and offset.
+        var heap = CrwHeap([], Concat(UInt16Le(0x4805), Ascii("inline\0\0")));
+        var crw = Concat(Ascii("II"), UInt32Le(26), Ascii("HEAPCCDR"), new byte[12], heap);
+
+        var directory = Assert.Single(Read(crw, FileType.Crw).OfType<CrwDirectory>());
+
+        Assert.Equal("inline", directory.GetString(CrwDirectory.TagUserComment));
+    }
+
+    [Fact]
     public async Task ReadsCrwWithRepeatedChildHeapReferences()
     {
         // Every level references the heap of the level below 500 times, which is more than 10^13 visits unless heaps are only read once.
