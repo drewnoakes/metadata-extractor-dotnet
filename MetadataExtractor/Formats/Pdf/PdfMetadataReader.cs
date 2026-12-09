@@ -31,8 +31,11 @@ public static class PdfMetadataReader
             var tail = ReadText(stream, Math.Max(0, length - MaxScanSize), (int)Math.Min(length, MaxScanSize));
             var head = length > MaxScanSize ? ReadText(stream, 0, MaxScanSize) : null;
 
-            Dictionary<string, string>? info = null;
-            foreach (var text in head is null ? [tail] : new[] { tail, head })
+            var texts = head is null ? new[] { tail } : new[] { tail, head };
+
+            // The reference is taken from the first window that has one, and the object is looked for in all windows.
+            Match? reference = null;
+            foreach (var text in texts)
             {
                 var references = _infoReference.Matches(text);
                 if (references.Count == 0)
@@ -41,10 +44,19 @@ public static class PdfMetadataReader
                 if (_encryptReference.IsMatch(text))
                     return [directory];
 
-                var last = references[references.Count - 1];
-                info = FindObject(text, last.Groups[1].Value, last.Groups[2].Value);
-                if (info is not null)
-                    break;
+                reference = references[references.Count - 1];
+                break;
+            }
+
+            Dictionary<string, string>? info = null;
+            if (reference is not null)
+            {
+                foreach (var text in texts)
+                {
+                    info = FindObject(text, reference.Groups[1].Value, reference.Groups[2].Value);
+                    if (info is not null)
+                        break;
+                }
             }
 
             if (info is not null)
