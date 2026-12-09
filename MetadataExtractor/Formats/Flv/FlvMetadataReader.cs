@@ -39,8 +39,8 @@ public static class FlvMetadataReader
                     {
                         directory.Set(FlvDirectory.TagImageWidth, width);
                         directory.Set(FlvDirectory.TagImageHeight, height);
+                        break;
                     }
-                    break;
                 }
 
                 position += 11L + size + 4;

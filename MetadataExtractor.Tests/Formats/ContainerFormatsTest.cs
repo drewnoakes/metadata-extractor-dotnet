@@ -141,6 +141,27 @@ public sealed class ContainerFormatsTest
         Assert.Equal(360, directory.GetInt32(FlvDirectory.TagImageHeight));
     }
 
+    [Fact]
+    public void ReadsFlvFrameSizeAfterOtherScriptTags()
+    {
+        static byte[] ScriptTag(byte[] script) => Concat([18, (byte)(script.Length >> 16), (byte)(script.Length >> 8), (byte)script.Length], new byte[7], script, UInt32Be((uint)script.Length + 11));
+        static byte[] Number(string name, double value)
+        {
+            var bits = new byte[8];
+            BinaryPrimitives.WriteInt64BigEndian(bits, BitConverter.DoubleToInt64Bits(value));
+            return Concat(UInt16Be(name.Length), Ascii(name), [0], bits);
+        }
+
+        var cuePoint = ScriptTag(Concat([2], UInt16Be(10), Ascii("onCuePoint"), [8], UInt32Be(0), [0, 0, 9]));
+        var metaData = ScriptTag(Concat([2], UInt16Be(10), Ascii("onMetaData"), [8], UInt32Be(2), Number("width", 320), Number("height", 200), [0, 0, 9]));
+        var flv = Concat(Ascii("FLV"), [1, 5], UInt32Be(9), UInt32Be(0), cuePoint, metaData);
+
+        var directory = Assert.Single(Read(flv, FileType.Flv).OfType<FlvDirectory>());
+
+        Assert.Equal(320, directory.GetInt32(FlvDirectory.TagImageWidth));
+        Assert.Equal(200, directory.GetInt32(FlvDirectory.TagImageHeight));
+    }
+
     // RealMedia
 
     [Fact]
