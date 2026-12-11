@@ -1,9 +1,7 @@
 // Copyright (c) Drew Noakes and contributors. All Rights Reserved. Licensed under the Apache License, Version 2.0. See LICENSE in the project root for license information.
 
 using System.Buffers.Binary;
-using System.Text;
 using MetadataExtractor.Formats.Asf;
-using MetadataExtractor.Util;
 
 namespace MetadataExtractor.Tests.Formats.Asf;
 
@@ -34,6 +32,18 @@ public sealed class AsfReaderTest
     }
 
     private static readonly byte[] _asfHeaderGuid = [0x30, 0x26, 0xB2, 0x75, 0x8E, 0x66, 0xCF, 0x11, 0xA6, 0xD9, 0x00, 0xAA, 0x00, 0x62, 0xCE, 0x6C];
+
+    [Fact]
+    public void ReadsSampleFile()
+    {
+        using var stream = TestDataUtil.OpenRead("Data/sample_640x360.asf");
+
+        Assert.Equal(FileType.Asf, FileTypeDetector.DetectFileType(stream));
+
+        var directory = Assert.Single(ImageMetadataReader.ReadMetadata(stream).OfType<AsfDirectory>());
+        Assert.Equal(640, directory.GetInt32(AsfDirectory.TagImageWidth));
+        Assert.Equal(360, directory.GetInt32(AsfDirectory.TagImageHeight));
+    }
 
     [Fact]
     public void ReadsAsfHeader()
