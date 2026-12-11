@@ -2,6 +2,7 @@
 
 using MetadataExtractor.Formats.Avi;
 using MetadataExtractor.Formats.Bmp;
+using MetadataExtractor.Formats.Crw;
 using MetadataExtractor.Formats.Ebml;
 using MetadataExtractor.Formats.Eps;
 using MetadataExtractor.Formats.FileSystem;
@@ -79,6 +80,7 @@ public static class ImageMetadataReader
             FileType.Bmp       => BmpMetadataReader.ReadMetadata(stream),
             FileType.Crx       => QuickTimeMetadataReader.ReadMetadata(stream),
             FileType.Cr2       => TiffMetadataReader.ReadMetadata(stream),
+            FileType.Crw       => CrwMetadataReader.ReadMetadata(stream),
             FileType.Dng       => TiffMetadataReader.ReadMetadata(stream),
             FileType.Ebml      => EbmlMetadataReader.ReadMetadata(stream),
             FileType.Eps       => EpsMetadataReader.ReadMetadata(stream),
