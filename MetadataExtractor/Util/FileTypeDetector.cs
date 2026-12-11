@@ -60,6 +60,7 @@ public static class FileTypeDetector
         { FileType.Orf, "IIRS"u8.ToArray(), [0x08, 0x00] },
         { FileType.Raf, "FUJIFILMCCD-RAW"u8 },
         { FileType.Rw2, "II"u8.ToArray(), [0x55, 0x00] },
+        { FileType.Asf, [0x30, 0x26, 0xB2, 0x75, 0x8E, 0x66, 0xCF, 0x11, 0xA6, 0xD9, 0x00, 0xAA, 0x00, 0x62, 0xCE, 0x6C] },
     };
 
     private static readonly IReadOnlyList<ITypeChecker> _checkers =

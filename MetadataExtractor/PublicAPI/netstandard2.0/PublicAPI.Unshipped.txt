@@ -522,3 +522,16 @@ const MetadataExtractor.Formats.QuickTime.QuickTimeMetadataHeaderDirectory.TagCa
 const MetadataExtractor.Formats.QuickTime.QuickTimeMetadataHeaderDirectory.TagMood = 39 -> int
 const MetadataExtractor.Formats.Mkv.MkvSegmentDirectory.TagDateUtc = 17505 -> int
 const MetadataExtractor.Formats.Mkv.MkvSegmentDirectory.TagTitle = 31657 -> int
+MetadataExtractor.Formats.Asf.AsfDirectory
+MetadataExtractor.Formats.Asf.AsfDirectory.AsfDirectory() -> void
+MetadataExtractor.Formats.Asf.AsfMetadataReader
+MetadataExtractor.Util.FileType.Asf = 39 -> MetadataExtractor.Util.FileType
+const MetadataExtractor.Formats.Asf.AsfDirectory.TagAuthor = 3 -> int
+const MetadataExtractor.Formats.Asf.AsfDirectory.TagCopyright = 4 -> int
+const MetadataExtractor.Formats.Asf.AsfDirectory.TagCreationDate = 1 -> int
+const MetadataExtractor.Formats.Asf.AsfDirectory.TagDescription = 5 -> int
+const MetadataExtractor.Formats.Asf.AsfDirectory.TagImageHeight = 7 -> int
+const MetadataExtractor.Formats.Asf.AsfDirectory.TagImageWidth = 6 -> int
+const MetadataExtractor.Formats.Asf.AsfDirectory.TagTitle = 2 -> int
+override MetadataExtractor.Formats.Asf.AsfDirectory.Name.get -> string!
+static MetadataExtractor.Formats.Asf.AsfMetadataReader.ReadMetadata(System.IO.Stream! stream) -> System.Collections.Generic.IReadOnlyList<MetadataExtractor.Directory!>!
