@@ -16,6 +16,22 @@ public sealed class CrwDirectory : Directory
     public const int TagThumbnailLength = 9;
     public const int TagJpgFromRawOffset = 10;
     public const int TagJpgFromRawLength = 11;
+    public const int TagOwnerName = 12;
+    public const int TagFirmwareVersion = 13;
+    public const int TagRomOperationMode = 14;
+    public const int TagImageType = 15;
+    public const int TagOriginalFileName = 16;
+    public const int TagThumbnailFileName = 17;
+    public const int TagFileDescription = 18;
+    public const int TagFileNumber = 19;
+    public const int TagModelId = 20;
+    public const int TagBaseIso = 21;
+    public const int TagColorTemperature = 22;
+    public const int TagColorSpace = 23;
+    public const int TagRawJpgQuality = 24;
+    public const int TagRawJpgSize = 25;
+    public const int TagRawJpgWidth = 26;
+    public const int TagRawJpgHeight = 27;
 
     private static readonly Dictionary<int, string> _tagNameMap = new()
     {
@@ -30,11 +46,27 @@ public sealed class CrwDirectory : Directory
         { TagThumbnailLength, "Thumbnail Length" },
         { TagJpgFromRawOffset, "Jpg From Raw Offset" },
         { TagJpgFromRawLength, "Jpg From Raw Length" },
+        { TagOwnerName, "Owner Name" },
+        { TagFirmwareVersion, "Firmware Version" },
+        { TagRomOperationMode, "ROM Operation Mode" },
+        { TagImageType, "Image Type" },
+        { TagOriginalFileName, "Original File Name" },
+        { TagThumbnailFileName, "Thumbnail File Name" },
+        { TagFileDescription, "File Description" },
+        { TagFileNumber, "File Number" },
+        { TagModelId, "Canon Model ID" },
+        { TagBaseIso, "Base ISO" },
+        { TagColorTemperature, "Color Temperature" },
+        { TagColorSpace, "Color Space" },
+        { TagRawJpgQuality, "Raw Jpg Quality" },
+        { TagRawJpgSize, "Raw Jpg Size" },
+        { TagRawJpgWidth, "Raw Jpg Width" },
+        { TagRawJpgHeight, "Raw Jpg Height" },
     };
 
     public CrwDirectory() : base(_tagNameMap)
     {
-        SetDescriptor(new TagDescriptor<CrwDirectory>(this));
+        SetDescriptor(new CrwDescriptor(this));
     }
 
     public override string Name => "Canon CRW";

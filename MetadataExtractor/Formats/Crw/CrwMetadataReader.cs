@@ -2,16 +2,17 @@
 
 using System.Buffers.Binary;
 using System.Globalization;
-using System.Text;
 using System.Text.RegularExpressions;
-using MetadataExtractor.Util;
+using MetadataExtractor.Formats.Exif.Makernotes;
 
 namespace MetadataExtractor.Formats.Crw;
 
 /// <summary>Reads Canon CRW raw files (CIFF, "HEAPCCDR").</summary>
 /// <remarks>
 /// The file is a tree of heaps, each ending with a table of records. This reads make, model, serial number, user comment,
-/// original date, image size and the position of the embedded thumbnail and full size JPEG.
+/// original date, image size, the position of the embedded thumbnail and full size JPEG, and other camera details such as the owner name,
+/// firmware version and file number. The Canon makernote arrays of the camera settings, shot info, focal length and AF info are
+/// returned as a <see cref="CanonMakernoteDirectory"/>.
 /// </remarks>
 public static class CrwMetadataReader
 {
@@ -22,6 +23,22 @@ public static class CrwMetadataReader
     private const ushort TagImageDescription = 0x2804; // the heap with the file description
     private const ushort TagDescriptionOrComment = 0x0805; // the file description in the image description heap, otherwise the user comment
     private const ushort KeyUserComment = 0x4805; // not a CIFF tag (they have 14 bits), used for the user comment
+    private const ushort TagFirmwareVersion = 0x080B;
+    private const ushort TagRomOperationMode = 0x080D;
+    private const ushort TagOwnerName = 0x0810;
+    private const ushort TagImageType = 0x0815;
+    private const ushort TagOriginalFileName = 0x0816;
+    private const ushort TagThumbnailFileName = 0x0817;
+    private const ushort TagBaseIso = 0x101C;
+    private const ushort TagFocalLength = 0x1029; // Canon makernote arrays of 16 bit values, with the same layout as in Exif makernotes
+    private const ushort TagShotInfo = 0x102A;
+    private const ushort TagCameraSettings = 0x102D;
+    private const ushort TagAfInfo = 0x1038;
+    private const ushort TagColorTemperature = 0x10AE;
+    private const ushort TagColorSpace = 0x10B4;
+    private const ushort TagRawJpgInfo = 0x10B5;
+    private const ushort TagFileNumber = 0x1817;
+    private const ushort TagModelId = 0x1834;
     private const ushort TagJpgFromRaw = 0x2007;
     private const ushort TagThumbnail = 0x2008;
     private const int MaxDepth = 5;
@@ -42,6 +59,7 @@ public static class CrwMetadataReader
     public static IReadOnlyList<Directory> ReadMetadata(Stream stream)
     {
         var directory = new CrwDirectory();
+        CanonMakernoteDirectory? makernote = null;
 
         try
         {
@@ -77,6 +95,44 @@ public static class CrwMetadataReader
                 directory.Set(CrwDirectory.TagImageHeight, (int)BinaryPrimitives.ReadUInt32LittleEndian(info.AsSpan(4)));
             }
 
+            SetRecordText(stream, records, directory, CrwDirectory.TagOwnerName, TagOwnerName, 32);
+            SetRecordText(stream, records, directory, CrwDirectory.TagFirmwareVersion, TagFirmwareVersion, 32);
+            SetRecordText(stream, records, directory, CrwDirectory.TagRomOperationMode, TagRomOperationMode, 8);
+            SetRecordText(stream, records, directory, CrwDirectory.TagImageType, TagImageType, 32);
+            SetRecordText(stream, records, directory, CrwDirectory.TagOriginalFileName, TagOriginalFileName, 32);
+            SetRecordText(stream, records, directory, CrwDirectory.TagThumbnailFileName, TagThumbnailFileName, 32);
+            SetRecordText(stream, records, directory, CrwDirectory.TagFileDescription, TagDescriptionOrComment, 32);
+
+            if (ReadRecord(stream, records, TagFileNumber, 4) is { Length: 4 } fileNumber)
+            {
+                // The last four digits are the image number, the digits before it the directory number.
+                var digits = BinaryPrimitives.ReadUInt32LittleEndian(fileNumber).ToString(CultureInfo.InvariantCulture);
+                directory.Set(CrwDirectory.TagFileNumber, digits.Length > 4 ? digits.Insert(digits.Length - 4, "-") : digits);
+            }
+
+            if (ReadRecord(stream, records, TagModelId, 4) is { Length: 4 } modelId)
+                directory.Set(CrwDirectory.TagModelId, BinaryPrimitives.ReadUInt32LittleEndian(modelId));
+
+            if (ReadUInt16Array(stream, records, TagBaseIso, 2) is { Length: 1 } baseIso)
+                directory.Set(CrwDirectory.TagBaseIso, baseIso[0]);
+
+            if (ReadUInt16Array(stream, records, TagColorTemperature, 2) is { Length: 1 } colorTemperature)
+                directory.Set(CrwDirectory.TagColorTemperature, colorTemperature[0]);
+
+            if (ReadUInt16Array(stream, records, TagColorSpace, 2) is { Length: 1 } colorSpace)
+                directory.Set(CrwDirectory.TagColorSpace, colorSpace[0]);
+
+            // The first value is the size of the record.
+            if (ReadUInt16Array(stream, records, TagRawJpgInfo, 16) is { Length: >= 5 } rawJpg)
+            {
+                directory.Set(CrwDirectory.TagRawJpgQuality, rawJpg[1]);
+                directory.Set(CrwDirectory.TagRawJpgSize, rawJpg[2]);
+                directory.Set(CrwDirectory.TagRawJpgWidth, rawJpg[3]);
+                directory.Set(CrwDirectory.TagRawJpgHeight, rawJpg[4]);
+            }
+
+            makernote = ReadCanonMakernote(stream, records);
+
             if (records.TryGetValue(TagThumbnail, out var thumbnail) && thumbnail.Size > 0)
             {
                 directory.Set(CrwDirectory.TagThumbnailOffset, thumbnail.Position);
@@ -94,7 +150,42 @@ public static class CrwMetadataReader
             directory.AddError("Unable to read the CIFF records: " + ex.Message);
         }
 
-        return [directory];
+        return makernote is null ? [directory] : [directory, makernote];
+    }
+
+    private static void SetRecordText(Stream stream, Dictionary<ushort, Record> records, Directory directory, int directoryTag, ushort tag, int maxSize)
+    {
+        if (ReadRecord(stream, records, tag, maxSize) is { } bytes)
+            SetText(directory, directoryTag, Encoding.ASCII.GetString(bytes).Split('\0')[0]);
+    }
+
+    private static ushort[]? ReadUInt16Array(Stream stream, Dictionary<ushort, Record> records, ushort tag, int maxSize)
+    {
+        if (ReadRecord(stream, records, tag, maxSize) is not { } bytes)
+            return null;
+
+        var values = new ushort[bytes.Length / 2];
+        for (var i = 0; i < values.Length; i++)
+            values[i] = BinaryPrimitives.ReadUInt16LittleEndian(bytes.AsSpan(i * 2));
+        return values;
+    }
+
+    // These records are the arrays that Canon cameras also write into the Exif makernote, so the makernote directory decodes them.
+    private static CanonMakernoteDirectory? ReadCanonMakernote(Stream stream, Dictionary<ushort, Record> records)
+    {
+        const int cameraSettingsArray = 0x0001;
+        const int focalLengthArray = 0x0002;
+        const int shotInfoArray = 0x0004;
+        const int afInfoArray = 0x0012;
+
+        var makernote = new CanonMakernoteDirectory();
+        foreach (var (recordTag, makernoteTag) in new[] { (TagCameraSettings, cameraSettingsArray), (TagFocalLength, focalLengthArray), (TagShotInfo, shotInfoArray), (TagAfInfo, afInfoArray) })
+        {
+            if (ReadUInt16Array(stream, records, recordTag, 4096) is { Length: >= 2 } array)
+                makernote.Set(makernoteTag, array);
+        }
+
+        return makernote.TagCount == 0 ? null : makernote;
     }
 
     private static void SetText(Directory directory, int tag, string? text)

@@ -522,19 +522,38 @@ const MetadataExtractor.Formats.QuickTime.QuickTimeMetadataHeaderDirectory.TagCa
 const MetadataExtractor.Formats.QuickTime.QuickTimeMetadataHeaderDirectory.TagMood = 39 -> int
 const MetadataExtractor.Formats.Mkv.MkvSegmentDirectory.TagDateUtc = 17505 -> int
 const MetadataExtractor.Formats.Mkv.MkvSegmentDirectory.TagTitle = 31657 -> int
+MetadataExtractor.Formats.Crw.CrwDescriptor
+MetadataExtractor.Formats.Crw.CrwDescriptor.CrwDescriptor(MetadataExtractor.Formats.Crw.CrwDirectory! directory) -> void
 MetadataExtractor.Formats.Crw.CrwDirectory
 MetadataExtractor.Formats.Crw.CrwDirectory.CrwDirectory() -> void
 MetadataExtractor.Formats.Crw.CrwMetadataReader
+const MetadataExtractor.Formats.Crw.CrwDirectory.TagBaseIso = 21 -> int
+const MetadataExtractor.Formats.Crw.CrwDirectory.TagColorSpace = 23 -> int
+const MetadataExtractor.Formats.Crw.CrwDirectory.TagColorTemperature = 22 -> int
 const MetadataExtractor.Formats.Crw.CrwDirectory.TagDateTimeOriginal = 5 -> int
+const MetadataExtractor.Formats.Crw.CrwDirectory.TagFileDescription = 18 -> int
+const MetadataExtractor.Formats.Crw.CrwDirectory.TagFileNumber = 19 -> int
+const MetadataExtractor.Formats.Crw.CrwDirectory.TagFirmwareVersion = 13 -> int
 const MetadataExtractor.Formats.Crw.CrwDirectory.TagImageHeight = 7 -> int
+const MetadataExtractor.Formats.Crw.CrwDirectory.TagImageType = 15 -> int
 const MetadataExtractor.Formats.Crw.CrwDirectory.TagImageWidth = 6 -> int
 const MetadataExtractor.Formats.Crw.CrwDirectory.TagJpgFromRawLength = 11 -> int
 const MetadataExtractor.Formats.Crw.CrwDirectory.TagJpgFromRawOffset = 10 -> int
 const MetadataExtractor.Formats.Crw.CrwDirectory.TagMake = 1 -> int
 const MetadataExtractor.Formats.Crw.CrwDirectory.TagModel = 2 -> int
+const MetadataExtractor.Formats.Crw.CrwDirectory.TagModelId = 20 -> int
+const MetadataExtractor.Formats.Crw.CrwDirectory.TagOriginalFileName = 16 -> int
+const MetadataExtractor.Formats.Crw.CrwDirectory.TagOwnerName = 12 -> int
+const MetadataExtractor.Formats.Crw.CrwDirectory.TagRawJpgHeight = 27 -> int
+const MetadataExtractor.Formats.Crw.CrwDirectory.TagRawJpgQuality = 24 -> int
+const MetadataExtractor.Formats.Crw.CrwDirectory.TagRawJpgSize = 25 -> int
+const MetadataExtractor.Formats.Crw.CrwDirectory.TagRawJpgWidth = 26 -> int
+const MetadataExtractor.Formats.Crw.CrwDirectory.TagRomOperationMode = 14 -> int
 const MetadataExtractor.Formats.Crw.CrwDirectory.TagSerialNumber = 3 -> int
+const MetadataExtractor.Formats.Crw.CrwDirectory.TagThumbnailFileName = 17 -> int
 const MetadataExtractor.Formats.Crw.CrwDirectory.TagThumbnailLength = 9 -> int
 const MetadataExtractor.Formats.Crw.CrwDirectory.TagThumbnailOffset = 8 -> int
 const MetadataExtractor.Formats.Crw.CrwDirectory.TagUserComment = 4 -> int
+override MetadataExtractor.Formats.Crw.CrwDescriptor.GetDescription(int tagType) -> string?
 override MetadataExtractor.Formats.Crw.CrwDirectory.Name.get -> string!
 static MetadataExtractor.Formats.Crw.CrwMetadataReader.ReadMetadata(System.IO.Stream! stream) -> System.Collections.Generic.IReadOnlyList<MetadataExtractor.Directory!>!

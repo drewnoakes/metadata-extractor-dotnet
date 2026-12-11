@@ -1,10 +1,8 @@
 // Copyright (c) Drew Noakes and contributors. All Rights Reserved. Licensed under the Apache License, Version 2.0. See LICENSE in the project root for license information.
 
 using System.Buffers.Binary;
-using System.Text;
 using System.Threading.Tasks;
 using MetadataExtractor.Formats.Crw;
-using MetadataExtractor.Util;
 
 namespace MetadataExtractor.Tests.Formats.Crw;
 
@@ -103,5 +101,78 @@ public sealed class CrwReaderTest
         var (bytes, type) = (Concat(Ascii("II"), UInt32Le(26), Ascii("HEAPCCDR"), new byte[12], UInt32Le(100)), FileType.Crw);
 
         Assert.NotEmpty(Read(bytes, type));
+    }
+
+    [Fact]
+    public void ReadsCameraDetailsAndCanonArrays()
+    {
+        var strings = new (int Tag, string Text)[]
+        {
+            (0x0810, "Test Owner"), (0x080B, "Firmware Version 1.1.1"), (0x080D, "USA"), (0x0815, "CRW:EOS DIGITAL REBEL CMOS RAW"),
+            (0x0816, "CRW_1602.CRW"), (0x0817, "CRW_1602.THM"),
+        };
+        var data = new List<byte>();
+        var entries = new List<byte[]>();
+        void AddRecord(int tag, byte[] bytes)
+        {
+            entries.Add(CrwEntry(tag, bytes.Length, data.Count));
+            data.AddRange(bytes);
+        }
+
+        foreach (var (tag, text) in strings)
+            AddRecord(tag, Ascii(text + "\0"));
+        AddRecord(0x1817, UInt32Le(1161602));
+        AddRecord(0x1834, UInt32Le(0x80000170));
+        AddRecord(0x101C, UInt16Le(100));
+        AddRecord(0x10AE, UInt16Le(5200));
+        AddRecord(0x10B4, UInt16Le(1));
+        AddRecord(0x10B5, Concat(UInt16Le(10), UInt16Le(3), UInt16Le(1), UInt16Le(2048), UInt16Le(1360)));
+        // The camera settings array starts with its size in bytes, then the macro mode.
+        AddRecord(0x102D, Concat(UInt16Le(6), UInt16Le(2), UInt16Le(2)));
+
+        var crw = Concat(Ascii("II"), UInt32Le(26), Ascii("HEAPCCDR"), new byte[12], CrwHeap(data.ToArray(), entries.ToArray()));
+
+        var directories = Read(crw, FileType.Crw);
+        var directory = Assert.Single(directories.OfType<CrwDirectory>());
+
+        Assert.Equal("Test Owner", directory.GetString(CrwDirectory.TagOwnerName));
+        Assert.Equal("Firmware Version 1.1.1", directory.GetString(CrwDirectory.TagFirmwareVersion));
+        Assert.Equal("USA", directory.GetString(CrwDirectory.TagRomOperationMode));
+        Assert.Equal("CRW:EOS DIGITAL REBEL CMOS RAW", directory.GetString(CrwDirectory.TagImageType));
+        Assert.Equal("CRW_1602.CRW", directory.GetString(CrwDirectory.TagOriginalFileName));
+        Assert.Equal("CRW_1602.THM", directory.GetString(CrwDirectory.TagThumbnailFileName));
+        Assert.Equal("116-1602", directory.GetString(CrwDirectory.TagFileNumber));
+        Assert.Equal("0x80000170", directory.GetDescription(CrwDirectory.TagModelId));
+        Assert.Equal(100, directory.GetInt32(CrwDirectory.TagBaseIso));
+        Assert.Equal(5200, directory.GetInt32(CrwDirectory.TagColorTemperature));
+        Assert.Equal("sRGB", directory.GetDescription(CrwDirectory.TagColorSpace));
+        Assert.Equal("Fine", directory.GetDescription(CrwDirectory.TagRawJpgQuality));
+        Assert.Equal("Medium", directory.GetDescription(CrwDirectory.TagRawJpgSize));
+        Assert.Equal(2048, directory.GetInt32(CrwDirectory.TagRawJpgWidth));
+        Assert.Equal(1360, directory.GetInt32(CrwDirectory.TagRawJpgHeight));
+
+        var makernote = Assert.Single(directories.OfType<MetadataExtractor.Formats.Exif.Makernotes.CanonMakernoteDirectory>());
+        Assert.Equal(2, makernote.GetInt32(0xC100 + 1));
+    }
+
+    [Fact]
+    public void ReadsSampleFile()
+    {
+        using var stream = TestDataUtil.OpenRead("Data/RAW_CANON_PRO70_SRGB.crw");
+
+        Assert.Equal(FileType.Crw, FileTypeDetector.DetectFileType(stream));
+
+        var directory = Assert.Single(ImageMetadataReader.ReadMetadata(stream).OfType<CrwDirectory>());
+        Assert.Equal("Canon", directory.GetString(CrwDirectory.TagMake));
+        Assert.Equal("Canon PowerShot Pro70", directory.GetString(CrwDirectory.TagModel));
+        Assert.Equal(new DateTime(2000, 4, 8, 11, 15, 46, DateTimeKind.Utc), directory.GetObject(CrwDirectory.TagDateTimeOriginal));
+        Assert.Equal(1536, directory.GetInt32(CrwDirectory.TagImageWidth));
+        Assert.Equal(1024, directory.GetInt32(CrwDirectory.TagImageHeight));
+        Assert.Equal("Firmware Version 01.00", directory.GetString(CrwDirectory.TagFirmwareVersion));
+        Assert.Equal("USA", directory.GetString(CrwDirectory.TagRomOperationMode));
+        Assert.Equal("CRW:High definition CCD image", directory.GetString(CrwDirectory.TagImageType));
+        Assert.Equal("CRW11030.CRW", directory.GetString(CrwDirectory.TagOriginalFileName));
+        Assert.Equal("THM11030.JPG", directory.GetString(CrwDirectory.TagThumbnailFileName));
+        Assert.Equal("High definition CCD image", directory.GetString(CrwDirectory.TagFileDescription));
     }
 }
