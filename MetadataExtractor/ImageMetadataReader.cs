@@ -1,5 +1,6 @@
 // Copyright (c) Drew Noakes and contributors. All Rights Reserved. Licensed under the Apache License, Version 2.0. See LICENSE in the project root for license information.
 
+using MetadataExtractor.Formats.Asf;
 using MetadataExtractor.Formats.Avi;
 using MetadataExtractor.Formats.Bmp;
 using MetadataExtractor.Formats.Ebml;
@@ -74,6 +75,7 @@ public static class ImageMetadataReader
         directories.AddRange(fileType switch
         {
             FileType.Arw       => TiffMetadataReader.ReadMetadata(stream),
+            FileType.Asf       => AsfMetadataReader.ReadMetadata(stream),
             FileType.Avi       => AviMetadataReader.ReadMetadata(stream),
             FileType.Avif      => HeifMetadataReader.ReadMetadata(stream),
             FileType.Bmp       => BmpMetadataReader.ReadMetadata(stream),
