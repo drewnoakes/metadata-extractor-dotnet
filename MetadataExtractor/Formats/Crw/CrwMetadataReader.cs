@@ -4,6 +4,7 @@ using System.Buffers.Binary;
 using System.Globalization;
 using System.Text.RegularExpressions;
 using MetadataExtractor.Formats.Exif.Makernotes;
+using MetadataExtractor.IO;
 
 namespace MetadataExtractor.Formats.Crw;
 
@@ -63,67 +64,68 @@ public static class CrwMetadataReader
 
         try
         {
-            var records = ReadRecords(stream);
+            var reader = new IndexedSeekingReader(stream, isMotorolaByteOrder: false);
+            var records = ReadRecords(reader);
 
-            if (ReadRecord(stream, records, TagMakeModel, 1024) is { } makeModel)
+            if (ReadRecord(reader, records, TagMakeModel, 1024) is { } makeModel)
             {
                 var parts = Encoding.ASCII.GetString(makeModel).Split('\0');
                 SetText(directory, CrwDirectory.TagMake, parts[0]);
                 if (parts.Length > 1)
                     SetText(directory, CrwDirectory.TagModel, parts[1]);
 
-                if (ReadRecord(stream, records, TagSerialNumber, 8) is { Length: >= 4 } serial
+                if (ReadRecord(reader, records, TagSerialNumber, 8) is { Length: >= 4 } serial
                     && FormatSerialNumber(parts, BinaryPrimitives.ReadUInt32LittleEndian(serial)) is { } serialNumber)
                 {
                     directory.Set(CrwDirectory.TagSerialNumber, serialNumber);
                 }
             }
 
-            if (ReadRecord(stream, records, KeyUserComment, 256) is { } comment)
+            if (ReadRecord(reader, records, KeyUserComment, 256) is { } comment)
                 SetText(directory, CrwDirectory.TagUserComment, Encoding.ASCII.GetString(comment).Split('\0')[0]);
 
-            if (ReadRecord(stream, records, TagTimeStamp, 12) is { Length: >= 4 } timeStamp)
+            if (ReadRecord(reader, records, TagTimeStamp, 12) is { Length: >= 4 } timeStamp)
             {
                 var seconds = BinaryPrimitives.ReadUInt32LittleEndian(timeStamp);
                 if (seconds > 0)
                     directory.Set(CrwDirectory.TagDateTimeOriginal, new DateTime(1970, 1, 1, 0, 0, 0, DateTimeKind.Utc).AddSeconds(seconds));
             }
 
-            if (ReadRecord(stream, records, TagImageInfo, 28) is { Length: >= 8 } info)
+            if (ReadRecord(reader, records, TagImageInfo, 28) is { Length: >= 8 } info)
             {
                 directory.Set(CrwDirectory.TagImageWidth, (int)BinaryPrimitives.ReadUInt32LittleEndian(info));
                 directory.Set(CrwDirectory.TagImageHeight, (int)BinaryPrimitives.ReadUInt32LittleEndian(info.AsSpan(4)));
             }
 
-            SetRecordText(stream, records, directory, CrwDirectory.TagOwnerName, TagOwnerName, 32);
-            SetRecordText(stream, records, directory, CrwDirectory.TagFirmwareVersion, TagFirmwareVersion, 32);
-            SetRecordText(stream, records, directory, CrwDirectory.TagRomOperationMode, TagRomOperationMode, 8);
-            SetRecordText(stream, records, directory, CrwDirectory.TagImageType, TagImageType, 32);
-            SetRecordText(stream, records, directory, CrwDirectory.TagOriginalFileName, TagOriginalFileName, 32);
-            SetRecordText(stream, records, directory, CrwDirectory.TagThumbnailFileName, TagThumbnailFileName, 32);
-            SetRecordText(stream, records, directory, CrwDirectory.TagFileDescription, TagDescriptionOrComment, 32);
+            SetRecordText(reader, records, directory, CrwDirectory.TagOwnerName, TagOwnerName, 32);
+            SetRecordText(reader, records, directory, CrwDirectory.TagFirmwareVersion, TagFirmwareVersion, 32);
+            SetRecordText(reader, records, directory, CrwDirectory.TagRomOperationMode, TagRomOperationMode, 8);
+            SetRecordText(reader, records, directory, CrwDirectory.TagImageType, TagImageType, 32);
+            SetRecordText(reader, records, directory, CrwDirectory.TagOriginalFileName, TagOriginalFileName, 32);
+            SetRecordText(reader, records, directory, CrwDirectory.TagThumbnailFileName, TagThumbnailFileName, 32);
+            SetRecordText(reader, records, directory, CrwDirectory.TagFileDescription, TagDescriptionOrComment, 32);
 
-            if (ReadRecord(stream, records, TagFileNumber, 4) is { Length: 4 } fileNumber)
+            if (ReadRecord(reader, records, TagFileNumber, 4) is { Length: 4 } fileNumber)
             {
                 // The last four digits are the image number, the digits before it the directory number.
                 var digits = BinaryPrimitives.ReadUInt32LittleEndian(fileNumber).ToString(CultureInfo.InvariantCulture);
                 directory.Set(CrwDirectory.TagFileNumber, digits.Length > 4 ? digits.Insert(digits.Length - 4, "-") : digits);
             }
 
-            if (ReadRecord(stream, records, TagModelId, 4) is { Length: 4 } modelId)
+            if (ReadRecord(reader, records, TagModelId, 4) is { Length: 4 } modelId)
                 directory.Set(CrwDirectory.TagModelId, BinaryPrimitives.ReadUInt32LittleEndian(modelId));
 
-            if (ReadUInt16Array(stream, records, TagBaseIso, 2) is { Length: 1 } baseIso)
+            if (ReadUInt16Array(reader, records, TagBaseIso, 2) is { Length: 1 } baseIso)
                 directory.Set(CrwDirectory.TagBaseIso, baseIso[0]);
 
-            if (ReadUInt16Array(stream, records, TagColorTemperature, 2) is { Length: 1 } colorTemperature)
+            if (ReadUInt16Array(reader, records, TagColorTemperature, 2) is { Length: 1 } colorTemperature)
                 directory.Set(CrwDirectory.TagColorTemperature, colorTemperature[0]);
 
-            if (ReadUInt16Array(stream, records, TagColorSpace, 2) is { Length: 1 } colorSpace)
+            if (ReadUInt16Array(reader, records, TagColorSpace, 2) is { Length: 1 } colorSpace)
                 directory.Set(CrwDirectory.TagColorSpace, colorSpace[0]);
 
             // The first value is the size of the record.
-            if (ReadUInt16Array(stream, records, TagRawJpgInfo, 16) is { Length: >= 5 } rawJpg)
+            if (ReadUInt16Array(reader, records, TagRawJpgInfo, 16) is { Length: >= 5 } rawJpg)
             {
                 directory.Set(CrwDirectory.TagRawJpgQuality, rawJpg[1]);
                 directory.Set(CrwDirectory.TagRawJpgSize, rawJpg[2]);
@@ -131,7 +133,7 @@ public static class CrwMetadataReader
                 directory.Set(CrwDirectory.TagRawJpgHeight, rawJpg[4]);
             }
 
-            makernote = ReadCanonMakernote(stream, records);
+            makernote = ReadCanonMakernote(reader, records);
 
             if (records.TryGetValue(TagThumbnail, out var thumbnail) && thumbnail.Size > 0)
             {
@@ -145,7 +147,7 @@ public static class CrwMetadataReader
                 directory.Set(CrwDirectory.TagJpgFromRawLength, jpg.Size);
             }
         }
-        catch (Exception ex) when (StreamHelper.IsCorruption(ex))
+        catch (Exception ex) when (ex is IOException or InvalidDataException)
         {
             directory.AddError("Unable to read the CIFF records: " + ex.Message);
         }
@@ -153,15 +155,15 @@ public static class CrwMetadataReader
         return makernote is null ? [directory] : [directory, makernote];
     }
 
-    private static void SetRecordText(Stream stream, Dictionary<ushort, Record> records, Directory directory, int directoryTag, ushort tag, int maxSize)
+    private static void SetRecordText(IndexedReader reader, Dictionary<ushort, Record> records, Directory directory, int directoryTag, ushort tag, int maxSize)
     {
-        if (ReadRecord(stream, records, tag, maxSize) is { } bytes)
+        if (ReadRecord(reader, records, tag, maxSize) is { } bytes)
             SetText(directory, directoryTag, Encoding.ASCII.GetString(bytes).Split('\0')[0]);
     }
 
-    private static ushort[]? ReadUInt16Array(Stream stream, Dictionary<ushort, Record> records, ushort tag, int maxSize)
+    private static ushort[]? ReadUInt16Array(IndexedReader reader, Dictionary<ushort, Record> records, ushort tag, int maxSize)
     {
-        if (ReadRecord(stream, records, tag, maxSize) is not { } bytes)
+        if (ReadRecord(reader, records, tag, maxSize) is not { } bytes)
             return null;
 
         var values = new ushort[bytes.Length / 2];
@@ -171,7 +173,7 @@ public static class CrwMetadataReader
     }
 
     // These records are the arrays that Canon cameras also write into the Exif makernote, so the makernote directory decodes them.
-    private static CanonMakernoteDirectory? ReadCanonMakernote(Stream stream, Dictionary<ushort, Record> records)
+    private static CanonMakernoteDirectory? ReadCanonMakernote(IndexedReader reader, Dictionary<ushort, Record> records)
     {
         const int cameraSettingsArray = 0x0001;
         const int focalLengthArray = 0x0002;
@@ -181,7 +183,7 @@ public static class CrwMetadataReader
         var makernote = new CanonMakernoteDirectory();
         foreach (var (recordTag, makernoteTag) in new[] { (TagCameraSettings, cameraSettingsArray), (TagFocalLength, focalLengthArray), (TagShotInfo, shotInfoArray), (TagAfInfo, afInfoArray) })
         {
-            if (ReadUInt16Array(stream, records, recordTag, 4096) is { Length: >= 2 } array)
+            if (ReadUInt16Array(reader, records, recordTag, 4096) is { Length: >= 2 } array)
                 makernote.Set(makernoteTag, array);
         }
 
@@ -207,69 +209,62 @@ public static class CrwMetadataReader
             : value.ToString("D10", CultureInfo.InvariantCulture);
     }
 
-    private static byte[]? ReadRecord(Stream stream, Dictionary<ushort, Record> records, ushort tag, int maxSize)
+    private static byte[]? ReadRecord(IndexedReader reader, Dictionary<ushort, Record> records, ushort tag, int maxSize)
     {
         if (!records.TryGetValue(tag, out var record) || record.Size > maxSize)
             return null;
-        return stream.ReadBytesAt(record.Position, record.Size);
+        return reader.GetBytes((int)record.Position, (int)record.Size);
     }
 
     // Finds the records of all heaps. The first record found for a tag is used.
-    private static Dictionary<ushort, Record> ReadRecords(Stream stream)
+    private static Dictionary<ushort, Record> ReadRecords(IndexedReader reader)
     {
         var walk = new HeapWalk();
-        var header = new byte[14];
-        stream.Position = 0;
-        stream.ReadFully(header, 0, header.Length);
-        if (header[0] != 'I' || header[1] != 'I' || Encoding.ASCII.GetString(header, 6, 8) != "HEAPCCDR")
+        if (reader.GetByte(0) != 'I' || reader.GetByte(1) != 'I' || reader.GetString(6, 8, Encoding.ASCII) != "HEAPCCDR")
             throw new InvalidDataException("Not a CRW file.");
 
-        long heapStart = BinaryPrimitives.ReadUInt32LittleEndian(header.AsSpan(2));
-        ReadHeap(stream, heapStart, stream.Length - heapStart, walk, 0, 0);
+        // Offsets are ints in the reader, so anything past 2 GB is ignored.
+        var length = (int)Math.Min(reader.Length, int.MaxValue);
+        long heapStart = reader.GetUInt32(2);
+        ReadHeap(reader, length, heapStart, length - heapStart, walk, 0, 0);
         return walk.Records;
     }
 
-    private static void ReadHeap(Stream stream, long start, long length, HeapWalk walk, int depth, ushort parentTag)
+    private static void ReadHeap(IndexedReader reader, int fileLength, long start, long length, HeapWalk walk, int depth, ushort parentTag)
     {
-        if (depth > MaxDepth || length < 6 || start < 0 || start + length > stream.Length || !walk.Visited.Add((start, length)))
+        if (depth > MaxDepth || length < 6 || start < 0 || start + length > fileLength || !walk.Visited.Add((start, length)))
             return;
 
-        var buffer = new byte[10];
-        stream.Position = start + length - 4;
-        stream.ReadFully(buffer, 0, 4);
-        var tablePosition = start + BinaryPrimitives.ReadUInt32LittleEndian(buffer);
+        var tablePosition = start + reader.GetUInt32((int)(start + length - 4));
         if (tablePosition < start || tablePosition + 2 > start + length - 4)
             return;
 
-        stream.Position = tablePosition;
-        stream.ReadFully(buffer, 0, 2);
-        var count = Math.Min((int)BinaryPrimitives.ReadUInt16LittleEndian(buffer), MaxRecords);
+        var count = Math.Min((int)reader.GetUInt16((int)tablePosition), MaxRecords);
         for (var i = 0; i < count && walk.RecordsLeft > 0; i++)
         {
             walk.RecordsLeft--;
-            stream.Position = tablePosition + 2 + i * 10L;
-            if (stream.Position + 10 > start + length)
+            var entry = tablePosition + 2 + i * 10L;
+            if (entry + 10 > start + length)
                 return;
 
-            stream.ReadFully(buffer, 0, 10);
-            var rawTag = BinaryPrimitives.ReadUInt16LittleEndian(buffer);
+            var rawTag = reader.GetUInt16((int)entry);
             var tag = (ushort)(rawTag & 0x3FFF);
             var key = tag == TagDescriptionOrComment && parentTag != TagImageDescription ? KeyUserComment : tag;
             if ((rawTag & 0xC000) != 0)
             {
                 // The data is stored inside the table entry, after the tag.
-                TryAdd(walk.Records, key, new Record(tablePosition + 2 + i * 10L + 2, 8));
+                TryAdd(walk.Records, key, new Record(entry + 2, 8));
                 continue;
             }
 
-            long size = BinaryPrimitives.ReadUInt32LittleEndian(buffer.AsSpan(2));
-            long position = start + BinaryPrimitives.ReadUInt32LittleEndian(buffer.AsSpan(6));
+            long size = reader.GetUInt32((int)entry + 2);
+            long position = start + reader.GetUInt32((int)entry + 6);
             if (position + size > start + length - 4 || position < start)
                 continue;
 
             if ((tag & 0x3800) is 0x2800 or 0x3000)
             {
-                ReadHeap(stream, position, size, walk, depth + 1, tag);
+                ReadHeap(reader, fileLength, position, size, walk, depth + 1, tag);
             }
             else
             {

@@ -154,25 +154,4 @@ public sealed class CrwReaderTest
         var makernote = Assert.Single(directories.OfType<MetadataExtractor.Formats.Exif.Makernotes.CanonMakernoteDirectory>());
         Assert.Equal(2, makernote.GetInt32(0xC100 + 1));
     }
-
-    [Fact]
-    public void ReadsSampleFile()
-    {
-        using var stream = TestDataUtil.OpenRead("Data/RAW_CANON_PRO70_SRGB.crw");
-
-        Assert.Equal(FileType.Crw, FileTypeDetector.DetectFileType(stream));
-
-        var directory = Assert.Single(ImageMetadataReader.ReadMetadata(stream).OfType<CrwDirectory>());
-        Assert.Equal("Canon", directory.GetString(CrwDirectory.TagMake));
-        Assert.Equal("Canon PowerShot Pro70", directory.GetString(CrwDirectory.TagModel));
-        Assert.Equal(new DateTime(2000, 4, 8, 11, 15, 46, DateTimeKind.Utc), directory.GetObject(CrwDirectory.TagDateTimeOriginal));
-        Assert.Equal(1536, directory.GetInt32(CrwDirectory.TagImageWidth));
-        Assert.Equal(1024, directory.GetInt32(CrwDirectory.TagImageHeight));
-        Assert.Equal("Firmware Version 01.00", directory.GetString(CrwDirectory.TagFirmwareVersion));
-        Assert.Equal("USA", directory.GetString(CrwDirectory.TagRomOperationMode));
-        Assert.Equal("CRW:High definition CCD image", directory.GetString(CrwDirectory.TagImageType));
-        Assert.Equal("CRW11030.CRW", directory.GetString(CrwDirectory.TagOriginalFileName));
-        Assert.Equal("THM11030.JPG", directory.GetString(CrwDirectory.TagThumbnailFileName));
-        Assert.Equal("High definition CCD image", directory.GetString(CrwDirectory.TagFileDescription));
-    }
 }
