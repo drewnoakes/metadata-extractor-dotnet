@@ -23,7 +23,7 @@ public static class X3fMetadataReader
     private static readonly byte[] _jpegImageHeader = [(byte)'S', (byte)'E', (byte)'C', (byte)'i', 0, 0, 2, 0, 2, 0, 0, 0, 0x12, 0, 0, 0];
     private const int MaxPropertiesBytes = 1024 * 1024;
     private const int MaxProperties = 1000;
-    private const long MaxTotalImageBytes = 32L * 1024 * 1024;
+    private const long MaxTotalBytes = 32L * 1024 * 1024;
 
     /// <exception cref="IOException"/>
     public static IReadOnlyList<Directory> ReadMetadata(Stream stream)
@@ -46,28 +46,28 @@ public static class X3fMetadataReader
             var version = BinaryPrimitives.ReadUInt32LittleEndian(header.AsSpan(4));
             ReadHeader(reader, stream, header, version, directory);
 
-            var imageRanges = new List<(long Start, long End)>();
-            long totalImageBytes = 0;
+            var ranges = new List<(long Start, long End)>();
+            long totalBytes = 0;
             foreach (var (offset, size, type) in ReadDirectory(reader, stream))
             {
+                if (type is not ("PROP" or "IMAG" or "IMA2"))
+                    continue;
+
+                // Skip sections that overlap one already read, and bound the total, so that a small file can't make us
+                // parse the same bytes many times.
+                var end = offset + size;
+                if (ranges.Exists(r => offset < r.End && r.Start < end) || totalBytes + size > MaxTotalBytes)
+                    continue;
+                ranges.Add((offset, end));
+                totalBytes += size;
+
                 if (type == "PROP")
-                {
                     ReadProperties(reader, stream, offset, size, directory);
-                }
-                else if (type is "IMAG" or "IMA2")
-                {
-                    // Skip sections that overlap one already read, and bound the total, so that a small file can't make us
-                    // decode the same bytes many times.
-                    var end = offset + size;
-                    if (imageRanges.Exists(r => offset < r.End && r.Start < end) || totalImageBytes + size > MaxTotalImageBytes)
-                        continue;
-                    imageRanges.Add((offset, end));
-                    totalImageBytes += size;
+                else
                     directories.AddRange(ReadImage(reader, stream, offset, size, directory));
-                }
             }
         }
-        catch (EndOfStreamException ex)
+        catch (Exception ex) when (ex is EndOfStreamException or ArgumentException or OverflowException or IndexOutOfRangeException or InvalidDataException)
         {
             directory.AddError("Unable to read the X3F file: " + ex.Message);
         }

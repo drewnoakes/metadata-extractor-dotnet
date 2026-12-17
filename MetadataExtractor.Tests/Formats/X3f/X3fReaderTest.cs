@@ -252,4 +252,32 @@ public sealed class X3fReaderTest
 
         Assert.Single(directories.OfType<X3fDirectory>());
     }
+
+    [Fact]
+    public void RepeatedPropertySectionsAreReadOnce()
+    {
+        // The second reference to the same section would turn SD1 into the version of the second "CAMMODEL"; it must be ignored
+        var characters = "CAMMODEL\0SD1\0";
+        var prop = Concat(
+            Ascii("SECp"), UInt32Le(0x00020000), UInt32Le(1), UInt32Le(0), UInt32Le(0), UInt32Le((uint)characters.Length),
+            UInt32Le(0), UInt32Le(9), Encoding.Unicode.GetBytes(characters));
+        var header = Concat(Ascii("FOVb"), UInt32Le(0x00020000), new byte[16], UInt32Le(0), UInt32Le(2640), UInt32Le(1760), UInt32Le(0), UInt32Le(0));
+        var entry = Concat(UInt32Le((uint)header.Length), UInt32Le((uint)prop.Length), Ascii("PROP"));
+        var directorySection = Concat(Ascii("SECd"), UInt32Le(0x00020000), UInt32Le(50), Concat(Enumerable.Repeat(entry, 50).ToArray()));
+
+        var directories = Read(Concat(header, prop, directorySection, UInt32Le((uint)(header.Length + prop.Length))), FileType.X3f);
+
+        Assert.Equal("SD1", Assert.Single(directories.OfType<X3fDirectory>()).GetString(X3fDirectory.TagModel));
+    }
+
+    [Fact]
+    public void TruncatedExtendedHeaderKeepsEarlierTags()
+    {
+        // Truncated right after the fixed header of a version 2.1 file
+        var bytes = Concat(Ascii("FOVb"), UInt32Le(0x00020001), new byte[16], UInt32Le(0), UInt32Le(2640), UInt32Le(1760), UInt32Le(0), new byte[10]);
+
+        var directory = Assert.Single(Read(bytes, FileType.X3f).OfType<X3fDirectory>());
+
+        Assert.Equal(2640, directory.GetInt32(X3fDirectory.TagImageWidth));
+    }
 }

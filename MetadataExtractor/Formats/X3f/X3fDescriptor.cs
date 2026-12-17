@@ -29,7 +29,7 @@ public sealed class X3fDescriptor(X3fDirectory directory) : TagDescriptor<X3fDir
             case X3fDirectory.TagFocalLengthIn35mmFormat:
                 return Format(tagType, "F1", " mm");
             case X3fDirectory.TagSensorTemperature:
-                return Directory.GetObject(tagType) is { } temperature ? temperature + " C" : null;
+                return Directory.GetString(tagType) is { } temperature ? temperature + " C" : base.GetDescription(tagType);
             case X3fDirectory.TagExposureCompensation:
             case X3fDirectory.TagNetExposureCompensation:
                 return TryGetNumber(tagType, out var compensation) ? PrintFraction(compensation) : base.GetDescription(tagType);

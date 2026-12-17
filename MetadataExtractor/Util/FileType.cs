@@ -124,6 +124,7 @@ public enum FileType
 
     /// <summary>Advanced Systems Format (WMV, WMA).</summary>
     Asf = 39,
+
     /// <summary>Sigma and Foveon camera raw.</summary>
     X3f = 40
 }
