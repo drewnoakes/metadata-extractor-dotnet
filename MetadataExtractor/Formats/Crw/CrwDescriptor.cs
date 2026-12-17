@@ -11,7 +11,7 @@ public sealed class CrwDescriptor(CrwDirectory directory) : TagDescriptor<CrwDir
     {
         return tagType switch
         {
-            CrwDirectory.TagModelId => Directory.TryGetUInt32(tagType, out var id) ? "0x" + id.ToString("X8", CultureInfo.InvariantCulture) : base.GetDescription(tagType),
+            CrwDirectory.TagModelId => Directory.TryGetUInt32(tagType, out var id) ? CanonModelIds.GetName(id) ?? "Unknown (0x" + id.ToString("X8", CultureInfo.InvariantCulture) + ")" : base.GetDescription(tagType),
             CrwDirectory.TagColorSpace => Directory.TryGetInt32(tagType, out var space) && space == 0xFFFF ? "Uncalibrated" : GetIndexedDescription(tagType, 1, "sRGB", "Adobe RGB"),
             CrwDirectory.TagRawJpgQuality => GetIndexedDescription(tagType, 1, "Economy", "Normal", "Fine", null, "Superfine"),
             CrwDirectory.TagRawJpgSize => GetIndexedDescription(tagType, "Large", "Medium", "Small"),

@@ -164,7 +164,7 @@ public sealed class CrwReaderTest
         Assert.Equal("CRW_1602.CRW", directory.GetString(CrwDirectory.TagOriginalFileName));
         Assert.Equal("CRW_1602.THM", directory.GetString(CrwDirectory.TagThumbnailFileName));
         Assert.Equal("116-1602", directory.GetString(CrwDirectory.TagFileNumber));
-        Assert.Equal("0x80000170", directory.GetDescription(CrwDirectory.TagModelId));
+        Assert.Equal("EOS Digital Rebel / 300D / Kiss Digital", directory.GetDescription(CrwDirectory.TagModelId));
         Assert.Equal(100, directory.GetInt32(CrwDirectory.TagBaseIso));
         Assert.Equal(5200, directory.GetInt32(CrwDirectory.TagColorTemperature));
         Assert.Equal("sRGB", directory.GetDescription(CrwDirectory.TagColorSpace));
