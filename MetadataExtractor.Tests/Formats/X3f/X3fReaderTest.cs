@@ -182,4 +182,74 @@ public sealed class X3fReaderTest
         Assert.Single(directories.OfType<X3fDirectory>());
         Assert.Empty(directories.OfType<ExifIfd0Directory>());
     }
+
+    private static byte[] X3fWithImages(byte[] jpeg, int references)
+    {
+        var image = Concat(Ascii("SECi"), [0, 0, 2, 0, 2, 0, 0, 0, 0x12, 0, 0, 0], new byte[12], jpeg);
+        var header = Concat(Ascii("FOVb"), UInt32Le(0x00020000), new byte[16], UInt32Le(0), UInt32Le(2640), UInt32Le(1760), UInt32Le(0), UInt32Le(0));
+        var imageOffset = (uint)header.Length;
+        var directoryOffset = imageOffset + (uint)image.Length;
+        var entries = Enumerable.Range(0, references)
+            .Select(_ => Concat(UInt32Le(imageOffset), UInt32Le((uint)image.Length), Ascii("IMAG")))
+            .SelectMany(e => e).ToArray();
+        var directorySection = Concat(Ascii("SECd"), UInt32Le(0x00020000), UInt32Le((uint)references), entries);
+        return Concat(header, image, directorySection, UInt32Le(directoryOffset));
+    }
+
+    [Fact]
+    public void ReadsExifThatFollowsApp0()
+    {
+        var exif = Concat(Ascii("Exif\0\0"), Tiff("SIGMA Photo"));
+        var jfif = Concat(Ascii("JFIF\0"), [1, 1, 0, 0, 1, 0, 1, 0, 0]);
+        var jpeg = Concat([0xFF, 0xD8, 0xFF, 0xE0], UInt16Be(jfif.Length + 2), jfif, [0xFF, 0xE1], UInt16Be(exif.Length + 2), exif, [0xFF, 0xD9]);
+
+        var directories = Read(X3fWithImages(jpeg, 1), FileType.X3f);
+
+        Assert.Equal("SIGMA Photo", Assert.Single(directories.OfType<ExifIfd0Directory>()).GetString(ExifDirectoryBase.TagSoftware));
+        Assert.True(Assert.Single(directories.OfType<X3fDirectory>()).ContainsTag(X3fDirectory.TagJpgFromRaw));
+    }
+
+    [Fact]
+    public void App1WithoutExifIsAPreview()
+    {
+        var xmp = Ascii("http://ns.adobe.com/xap/1.0/\0<x/>");
+        var jpeg = Concat([0xFF, 0xD8, 0xFF, 0xE1], UInt16Be(xmp.Length + 2), xmp, [0xFF, 0xD9]);
+
+        var directories = Read(X3fWithImages(jpeg, 1), FileType.X3f);
+
+        var directory = Assert.Single(directories.OfType<X3fDirectory>());
+        Assert.True(directory.ContainsTag(X3fDirectory.TagPreviewImage));
+        Assert.False(directory.ContainsTag(X3fDirectory.TagJpgFromRaw));
+    }
+
+    [Fact]
+    public void RepeatedImageReferencesAreReadOnce()
+    {
+        var exif = Concat(Ascii("Exif\0\0"), Tiff("SIGMA Photo"));
+        var jpeg = Concat([0xFF, 0xD8, 0xFF, 0xE1], UInt16Be(exif.Length + 2), exif, [0xFF, 0xD9]);
+
+        var directories = Read(X3fWithImages(jpeg, 50), FileType.X3f);
+
+        Assert.Single(directories.OfType<ExifIfd0Directory>());
+    }
+
+    [Fact]
+    public void RepeatedLongPropertyStringsDoNotThrow()
+    {
+        // 1000 properties that all point into the same long, unterminated string
+        var characters = new string('A', 100_000);
+        var entries = Enumerable.Range(0, 1000).SelectMany(_ => Concat(UInt32Le(0), UInt32Le(0))).ToArray();
+        var prop = Concat(
+            Ascii("SECp"), UInt32Le(0x00020000), UInt32Le(1000), UInt32Le(0), UInt32Le(0), UInt32Le((uint)characters.Length),
+            entries, Encoding.Unicode.GetBytes(characters));
+        var header = Concat(Ascii("FOVb"), UInt32Le(0x00020000), new byte[16], UInt32Le(0), UInt32Le(2640), UInt32Le(1760), UInt32Le(0), UInt32Le(0));
+        var directoryOffset = (uint)(header.Length + prop.Length);
+        var directorySection = Concat(
+            Ascii("SECd"), UInt32Le(0x00020000), UInt32Le(1),
+            UInt32Le((uint)header.Length), UInt32Le((uint)prop.Length), Ascii("PROP"));
+
+        var directories = Read(Concat(header, prop, directorySection, UInt32Le(directoryOffset)), FileType.X3f);
+
+        Assert.Single(directories.OfType<X3fDirectory>());
+    }
 }

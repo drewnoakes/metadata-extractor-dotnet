@@ -3,6 +3,7 @@
 using System.Buffers.Binary;
 using System.Globalization;
 using System.Text;
+using MetadataExtractor.Formats.Exif;
 using MetadataExtractor.Formats.Jpeg;
 using MetadataExtractor.IO;
 using MetadataExtractor.Util;
@@ -22,6 +23,7 @@ public static class X3fMetadataReader
     private static readonly byte[] _jpegImageHeader = [(byte)'S', (byte)'E', (byte)'C', (byte)'i', 0, 0, 2, 0, 2, 0, 0, 0, 0x12, 0, 0, 0];
     private const int MaxPropertiesBytes = 1024 * 1024;
     private const int MaxProperties = 1000;
+    private const long MaxTotalImageBytes = 32L * 1024 * 1024;
 
     /// <exception cref="IOException"/>
     public static IReadOnlyList<Directory> ReadMetadata(Stream stream)
@@ -44,12 +46,25 @@ public static class X3fMetadataReader
             var version = BinaryPrimitives.ReadUInt32LittleEndian(header.AsSpan(4));
             ReadHeader(reader, stream, header, version, directory);
 
+            var imageRanges = new List<(long Start, long End)>();
+            long totalImageBytes = 0;
             foreach (var (offset, size, type) in ReadDirectory(reader, stream))
             {
                 if (type == "PROP")
+                {
                     ReadProperties(reader, stream, offset, size, directory);
+                }
                 else if (type is "IMAG" or "IMA2")
+                {
+                    // Skip sections that overlap one already read, and bound the total, so that a small file can't make us
+                    // decode the same bytes many times.
+                    var end = offset + size;
+                    if (imageRanges.Exists(r => offset < r.End && r.Start < end) || totalImageBytes + size > MaxTotalImageBytes)
+                        continue;
+                    imageRanges.Add((offset, end));
+                    totalImageBytes += size;
                     directories.AddRange(ReadImage(reader, stream, offset, size, directory));
+                }
             }
         }
         catch (EndOfStreamException ex)
@@ -198,6 +213,8 @@ public static class X3fMetadataReader
         if (entries > MaxProperties || charactersStart + 2 * characters > size)
             return;
 
+        // The total number of characters that may be scanned for the strings of all properties
+        var budget = 2 * characters + 1024;
         for (var i = 0; i < entries; i++)
         {
             long namePosition = BinaryPrimitives.ReadUInt32LittleEndian(data.AsSpan(24 + i * 8));
@@ -205,9 +222,12 @@ public static class X3fMetadataReader
             if (namePosition >= characters || valuePosition >= characters)
                 return;
 
-            SetProperty(directory,
-                ReadString(data, charactersStart, characters, namePosition),
-                ReadString(data, charactersStart, characters, valuePosition));
+            var name = ReadString(data, charactersStart, characters, namePosition, ref budget);
+            var value = ReadString(data, charactersStart, characters, valuePosition, ref budget);
+            if (budget < 0)
+                return;
+
+            SetProperty(directory, name, value);
         }
     }
 
@@ -302,11 +322,17 @@ public static class X3fMetadataReader
         }
     }
 
-    private static string ReadString(byte[] data, long charactersStart, long characters, long position)
+    private static string ReadString(byte[] data, long charactersStart, long characters, long position, ref long budget)
     {
         var end = position;
-        while (end < characters && BinaryPrimitives.ReadUInt16LittleEndian(data.AsSpan((int)(charactersStart + 2 * end))) != 0)
+        while (end < characters && budget >= 0 && BinaryPrimitives.ReadUInt16LittleEndian(data.AsSpan((int)(charactersStart + 2 * end))) != 0)
+        {
             end++;
+            budget--;
+        }
+
+        if (budget < 0)
+            return "";
 
         return Encoding.Unicode.GetString(data, (int)(charactersStart + 2 * position), (int)(2 * (end - position)));
     }
@@ -325,7 +351,7 @@ public static class X3fMetadataReader
             return [];
 
         var data = reader.GetBytes((int)(size - ImageSectionHeaderSize));
-        if (data[0] != 0xFF || data[1] != 0xD8 || data[2] != 0xFF || data[3] != 0xE1)
+        if (!HasExif(data))
         {
             if (!directory.ContainsTag(X3fDirectory.TagPreviewImage))
                 directory.Set(X3fDirectory.TagPreviewImage, data);
@@ -344,5 +370,38 @@ public static class X3fMetadataReader
             // The JPEG is cut off, no Exif data.
             return [];
         }
+    }
+
+    // Whether an APP1 segment with the Exif preamble comes before the image data (it may follow APP0/JFIF, and an APP1 may hold XMP).
+    private static bool HasExif(byte[] data)
+    {
+        if (data.Length < 4 || data[0] != 0xFF || data[1] != 0xD8)
+            return false;
+
+        var position = 2;
+        while (position + 4 <= data.Length)
+        {
+            if (data[position] != 0xFF)
+                return false;
+            var marker = data[position + 1];
+            if (marker == 0xFF)
+            {
+                position++;
+                continue;
+            }
+
+            // SOS, EOI, or a marker without a length
+            if (marker is 0xDA or 0xD9 or 0x00 or 0x01 or (>= 0xD0 and <= 0xD8))
+                return false;
+
+            var length = BinaryPrimitives.ReadUInt16BigEndian(data.AsSpan(position + 2));
+            if (length < 2)
+                return false;
+            if (marker == 0xE1 && ExifReader.StartsWithJpegExifPreamble(data.AsSpan(position + 4, Math.Min(length - 2, data.Length - position - 4))))
+                return true;
+            position += 2 + length;
+        }
+
+        return false;
     }
 }
