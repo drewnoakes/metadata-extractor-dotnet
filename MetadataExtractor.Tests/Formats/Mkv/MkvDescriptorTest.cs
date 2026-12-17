@@ -6,7 +6,7 @@ namespace MetadataExtractor.Formats.Mkv;
 
 public sealed class MkvDescriptorTest
 {
-    [Theory]
+    [Theory, UseCulture("en-GB")]
     [CombinatorialData]
     public void DerivesDurationWithNonDefaultScaleRegardlessOfFieldOrder(bool scaleFirst)
     {
