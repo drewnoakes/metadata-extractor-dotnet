@@ -234,6 +234,50 @@ public sealed class X3fReaderTest
     }
 
     [Fact]
+    public void RejectedRawSectionsDoNotUseUpTheBudget()
+    {
+        var exif = Concat(Ascii("Exif\0\0"), Tiff("SIGMA Photo"));
+        var jpeg = Concat([0xFF, 0xD8, 0xFF, 0xE1], UInt16Be(exif.Length + 2), exif, [0xFF, 0xD9], new byte[3 * 1024 * 1024]);
+        var jpegSection = Concat(Ascii("SECi"), [0, 0, 2, 0, 2, 0, 0, 0, 0x12, 0, 0, 0], new byte[12], jpeg);
+
+        // Two raw (format 3) sections of 15 MiB, which leave too little of the total that is read for the JPEG that follows
+        var rawSection = Concat(Ascii("SECi"), [0, 0, 2, 0, 1, 0, 0, 0, 3, 0, 0, 0], new byte[12], new byte[15 * 1024 * 1024 - 28]);
+        var header = Concat(Ascii("FOVb"), UInt32Le(0x00020000), new byte[16], UInt32Le(0), UInt32Le(2640), UInt32Le(1760), UInt32Le(0), UInt32Le(0));
+        var sections = new[] { rawSection, rawSection, jpegSection };
+        var entries = new List<byte[]>();
+        var offset = (uint)header.Length;
+        foreach (var section in sections)
+        {
+            entries.Add(Concat(UInt32Le(offset), UInt32Le((uint)section.Length), Ascii("IMAG")));
+            offset += (uint)section.Length;
+        }
+
+        var body = Concat(sections);
+        var directorySection = Concat(Ascii("SECd"), UInt32Le(0x00020000), UInt32Le((uint)sections.Length), Concat(entries.ToArray()));
+        var x3f = Concat(header, body, directorySection, UInt32Le(offset));
+
+        var directories = Read(x3f, FileType.X3f);
+
+        Assert.Equal("SIGMA Photo", Assert.Single(directories.OfType<ExifIfd0Directory>()).GetString(ExifDirectoryBase.TagSoftware));
+    }
+
+    [Fact]
+    public void ReadsAFileThatStartsAfterTheInitialStreamPosition()
+    {
+        var exif = Concat(Ascii("Exif\0\0"), Tiff("SIGMA Photo"));
+        var jpeg = Concat([0xFF, 0xD8, 0xFF, 0xE1], UInt16Be(exif.Length + 2), exif, [0xFF, 0xD9]);
+        var prefix = Ascii("not part of the file, ignored by the caller");
+        using var stream = new MemoryStream(Concat(prefix, X3fWithImages(jpeg, 1)));
+        stream.Position = prefix.Length;
+
+        var directories = ImageMetadataReader.ReadMetadata(stream);
+
+        var directory = Assert.Single(directories.OfType<X3fDirectory>());
+        Assert.Equal(2640, directory.GetInt32(X3fDirectory.TagImageWidth));
+        Assert.Equal("SIGMA Photo", Assert.Single(directories.OfType<ExifIfd0Directory>()).GetString(ExifDirectoryBase.TagSoftware));
+    }
+
+    [Fact]
     public void RepeatedLongPropertyStringsDoNotThrow()
     {
         // 1000 properties that all point into the same long, unterminated string

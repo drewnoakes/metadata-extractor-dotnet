@@ -35,8 +35,9 @@ public static class X3fMetadataReader
         {
             var reader = new SequentialStreamReader(stream, isMotorolaByteOrder: false);
 
-            stream.Position = 0;
-            if (stream.Length < 40)
+            // Offsets in the file are relative to where it starts in the stream
+            var origin = stream.Position;
+            if (stream.Length - origin < 40)
                 return directories;
 
             var header = reader.GetBytes(40);
@@ -44,11 +45,11 @@ public static class X3fMetadataReader
                 return directories;
 
             var version = BinaryPrimitives.ReadUInt32LittleEndian(header.AsSpan(4));
-            ReadHeader(reader, stream, header, version, directory);
+            ReadHeader(reader, stream, origin, header, version, directory);
 
             var ranges = new List<(long Start, long End)>();
             long totalBytes = 0;
-            foreach (var (offset, size, type) in ReadDirectory(reader, stream))
+            foreach (var (offset, size, type) in ReadDirectory(reader, stream, origin))
             {
                 if (type is not ("PROP" or "IMAG" or "IMA2"))
                     continue;
@@ -56,15 +57,23 @@ public static class X3fMetadataReader
                 // Skip sections that overlap one already read, and bound the total, so that a small file can't make us
                 // parse the same bytes many times.
                 var end = offset + size;
-                if (ranges.Exists(r => offset < r.End && r.Start < end) || totalBytes + size > MaxTotalBytes)
+                if (ranges.Exists(r => offset < r.End && r.Start < end))
+                    continue;
+
+                // Sections that will be rejected anyway must not use up the budget meant for the ones that are read
+                var isProperties = type == "PROP";
+                if (isProperties ? !IsReadableProperties(size) : !IsJpegImage(reader, stream, origin, offset, size))
+                    continue;
+
+                if (totalBytes + size > MaxTotalBytes)
                     continue;
                 ranges.Add((offset, end));
                 totalBytes += size;
 
-                if (type == "PROP")
-                    ReadProperties(reader, stream, offset, size, directory);
+                if (isProperties)
+                    ReadProperties(reader, stream, origin, offset, size, directory);
                 else
-                    directories.AddRange(ReadImage(reader, stream, offset, size, directory));
+                    directories.AddRange(ReadImage(reader, stream, origin, offset, size, directory));
             }
         }
         catch (Exception ex) when (ex is EndOfStreamException or ArgumentException or OverflowException or IndexOutOfRangeException or InvalidDataException)
@@ -75,7 +84,7 @@ public static class X3fMetadataReader
         return directories;
     }
 
-    private static void ReadHeader(SequentialStreamReader reader, Stream stream, byte[] fixedHeader, uint version, X3fDirectory directory)
+    private static void ReadHeader(SequentialStreamReader reader, Stream stream, long origin, byte[] fixedHeader, uint version, X3fDirectory directory)
     {
         var major = version >> 16;
         var minor = version & 0xFFFF;
@@ -86,7 +95,7 @@ public static class X3fMetadataReader
         var isVersion4 = major >= 4;
         var hasExtended = !isVersion4 && version > 0x00020000;
         var headerLength = isVersion4 ? 0x300 : version > 0x00020002 ? 104 : hasExtended ? 72 : 40;
-        var length = (int)Math.Min(stream.Length, headerLength + (hasExtended ? 160 : 0));
+        var length = (int)Math.Min(stream.Length - origin, headerLength + (hasExtended ? 160 : 0));
         var header = new byte[length];
         Buffer.BlockCopy(fixedHeader, 0, header, 0, fixedHeader.Length);
         if (length > fixedHeader.Length)
@@ -165,18 +174,19 @@ public static class X3fMetadataReader
             directory.Set(tag, value);
     }
 
-    private static List<(long Offset, long Size, string Type)> ReadDirectory(SequentialStreamReader reader, Stream stream)
+    private static List<(long Offset, long Size, string Type)> ReadDirectory(SequentialStreamReader reader, Stream stream, long origin)
     {
         var entries = new List<(long, long, string)>();
-        if (stream.Length < 24)
+        var length = stream.Length - origin;
+        if (length < 24)
             return entries;
 
         stream.Position = stream.Length - 4;
         long position = reader.GetUInt32();
-        if (position + 12 > stream.Length)
+        if (position + 12 > length)
             return entries;
 
-        stream.Position = position;
+        stream.Position = origin + position;
         var buffer = reader.GetBytes(12);
         if (Encoding.ASCII.GetString(buffer, 0, 4) != "SECd")
             return entries;
@@ -190,19 +200,21 @@ public static class X3fMetadataReader
             buffer = reader.GetBytes(12);
             long offset = BinaryPrimitives.ReadUInt32LittleEndian(buffer);
             long size = BinaryPrimitives.ReadUInt32LittleEndian(buffer.AsSpan(4));
-            if (offset + size <= stream.Length)
+            if (offset + size <= length)
                 entries.Add((offset, size, Encoding.ASCII.GetString(buffer, 8, 4)));
         }
 
         return entries;
     }
 
-    private static void ReadProperties(SequentialStreamReader reader, Stream stream, long offset, long size, X3fDirectory directory)
+    private static bool IsReadableProperties(long size) => size >= 24 && size <= MaxPropertiesBytes;
+
+    private static void ReadProperties(SequentialStreamReader reader, Stream stream, long origin, long offset, long size, X3fDirectory directory)
     {
-        if (size < 24 || size > MaxPropertiesBytes)
+        if (!IsReadableProperties(size))
             return;
 
-        stream.Position = offset;
+        stream.Position = origin + offset;
         var data = reader.GetBytes((int)size);
         if (Encoding.ASCII.GetString(data, 0, 4) != "SECp" || BinaryPrimitives.ReadUInt32LittleEndian(data.AsSpan(12)) != 0)
             return;
@@ -340,16 +352,12 @@ public static class X3fMetadataReader
     // The JPEG compressed image of an IMAG or IMA2 section (version 2.0, type 2, format 18), like ExifTool.
     // One that has Exif data (all models but the SD9 and SD10) is the JpgFromRaw: its Exif directories are added, but not the
     // JPEG directory, because the size of the JPEG is the size of the preview, not of the image.
-    private static IEnumerable<Directory> ReadImage(SequentialStreamReader reader, Stream stream, long offset, long size, X3fDirectory directory)
+    private static IEnumerable<Directory> ReadImage(SequentialStreamReader reader, Stream stream, long origin, long offset, long size, X3fDirectory directory)
     {
-        if (size <= ImageSectionHeaderSize + 3 || size - ImageSectionHeaderSize > MaxImageBytes)
+        if (!IsJpegImage(reader, stream, origin, offset, size))
             return [];
 
-        stream.Position = offset;
-        var sectionHeader = reader.GetBytes(ImageSectionHeaderSize);
-        if (!sectionHeader.AsSpan(0, _jpegImageHeader.Length).SequenceEqual(_jpegImageHeader))
-            return [];
-
+        stream.Position = origin + offset + ImageSectionHeaderSize;
         var data = reader.GetBytes((int)(size - ImageSectionHeaderSize));
         if (!HasExif(data))
         {
@@ -370,6 +378,16 @@ public static class X3fMetadataReader
             // The JPEG is cut off, no Exif data.
             return [];
         }
+    }
+
+    private static bool IsJpegImage(SequentialStreamReader reader, Stream stream, long origin, long offset, long size)
+    {
+        if (size <= ImageSectionHeaderSize + 3 || size - ImageSectionHeaderSize > MaxImageBytes)
+            return false;
+
+        stream.Position = origin + offset;
+        var sectionHeader = reader.GetBytes(ImageSectionHeaderSize);
+        return sectionHeader.AsSpan(0, _jpegImageHeader.Length).SequenceEqual(_jpegImageHeader);
     }
 
     // Whether an APP1 segment with the Exif preamble comes before the image data (it may follow APP0/JFIF, and an APP1 may hold XMP).
