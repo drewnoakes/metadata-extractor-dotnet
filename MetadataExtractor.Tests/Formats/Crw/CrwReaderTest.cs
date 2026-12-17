@@ -80,6 +80,28 @@ public sealed class CrwReaderTest
     }
 
     [Fact]
+    public void ReadsCrwInlineScalars()
+    {
+        // Inline records are padded to 8 bytes, but the scalars are only 2 or 4 bytes wide.
+        byte[] Inline(int tag, byte[] value) => Concat(UInt16Le(tag), value, new byte[8 - value.Length]);
+        var heap = CrwHeap([],
+            Inline(0x501C, UInt16Le(100)),
+            Inline(0x50AE, UInt16Le(5200)),
+            Inline(0x50B4, UInt16Le(1)),
+            Inline(0x5817, UInt32Le(1161602)),
+            Inline(0x5834, UInt32Le(0x80000170)));
+        var crw = Concat(Ascii("II"), UInt32Le(26), Ascii("HEAPCCDR"), new byte[12], heap);
+
+        var directory = Assert.Single(Read(crw, FileType.Crw).OfType<CrwDirectory>());
+
+        Assert.Equal(100, directory.GetInt32(CrwDirectory.TagBaseIso));
+        Assert.Equal(5200, directory.GetInt32(CrwDirectory.TagColorTemperature));
+        Assert.Equal(1, directory.GetInt32(CrwDirectory.TagColorSpace));
+        Assert.Equal("116-1602", directory.GetString(CrwDirectory.TagFileNumber));
+        Assert.Equal(0x80000170u, directory.GetObject(CrwDirectory.TagModelId));
+    }
+
+    [Fact]
     public async Task ReadsCrwWithRepeatedChildHeapReferences()
     {
         // Every level references the heap of the level below 500 times, which is more than 10^13 visits unless heaps are only read once.

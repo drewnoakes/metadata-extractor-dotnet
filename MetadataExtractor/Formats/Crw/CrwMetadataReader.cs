@@ -46,7 +46,7 @@ public static class CrwMetadataReader
     private const int MaxRecords = 500;
     private const int MaxTotalRecords = 5000; // over all heaps of the file
 
-    private readonly record struct Record(long Position, long Size);
+    private readonly record struct Record(long Position, long Size, bool Inline = false);
 
     // Child heaps may be referenced repeatedly, so the traversal is bounded by the heaps already visited and a budget of records for the whole file.
     private sealed class HeapWalk
@@ -211,9 +211,12 @@ public static class CrwMetadataReader
 
     private static byte[]? ReadRecord(IndexedReader reader, Dictionary<ushort, Record> records, ushort tag, int maxSize)
     {
-        if (!records.TryGetValue(tag, out var record) || record.Size > maxSize)
+        if (!records.TryGetValue(tag, out var record))
             return null;
-        return reader.GetBytes((int)record.Position, (int)record.Size);
+
+        // Inline records are padded to 8 bytes, so only the logical width of the value is used.
+        var size = record.Inline ? Math.Min(record.Size, maxSize) : record.Size;
+        return size > maxSize ? null : reader.GetBytes((int)record.Position, (int)size);
     }
 
     // Finds the records of all heaps. The first record found for a tag is used.
@@ -253,7 +256,7 @@ public static class CrwMetadataReader
             if ((rawTag & 0xC000) != 0)
             {
                 // The data is stored inside the table entry, after the tag.
-                TryAdd(walk.Records, key, new Record(entry + 2, 8));
+                TryAdd(walk.Records, key, new Record(entry + 2, 8, true));
                 continue;
             }
 
