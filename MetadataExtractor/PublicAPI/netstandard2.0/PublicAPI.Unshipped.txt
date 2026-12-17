@@ -557,3 +557,16 @@ const MetadataExtractor.Formats.Crw.CrwDirectory.TagUserComment = 4 -> int
 override MetadataExtractor.Formats.Crw.CrwDescriptor.GetDescription(int tagType) -> string?
 override MetadataExtractor.Formats.Crw.CrwDirectory.Name.get -> string!
 static MetadataExtractor.Formats.Crw.CrwMetadataReader.ReadMetadata(System.IO.Stream! stream) -> System.Collections.Generic.IReadOnlyList<MetadataExtractor.Directory!>!
+MetadataExtractor.Formats.Asf.AsfDirectory
+MetadataExtractor.Formats.Asf.AsfDirectory.AsfDirectory() -> void
+MetadataExtractor.Formats.Asf.AsfMetadataReader
+MetadataExtractor.Util.FileType.Asf = 39 -> MetadataExtractor.Util.FileType
+const MetadataExtractor.Formats.Asf.AsfDirectory.TagAuthor = 3 -> int
+const MetadataExtractor.Formats.Asf.AsfDirectory.TagCopyright = 4 -> int
+const MetadataExtractor.Formats.Asf.AsfDirectory.TagCreationDate = 1 -> int
+const MetadataExtractor.Formats.Asf.AsfDirectory.TagDescription = 5 -> int
+const MetadataExtractor.Formats.Asf.AsfDirectory.TagImageHeight = 7 -> int
+const MetadataExtractor.Formats.Asf.AsfDirectory.TagImageWidth = 6 -> int
+const MetadataExtractor.Formats.Asf.AsfDirectory.TagTitle = 2 -> int
+override MetadataExtractor.Formats.Asf.AsfDirectory.Name.get -> string!
+static MetadataExtractor.Formats.Asf.AsfMetadataReader.ReadMetadata(System.IO.Stream! stream) -> System.Collections.Generic.IReadOnlyList<MetadataExtractor.Directory!>!
