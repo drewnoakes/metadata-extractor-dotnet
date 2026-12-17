@@ -64,15 +64,19 @@ public static class CrwMetadataReader
 
         try
         {
-            var reader = new IndexedSeekingReader(stream, isMotorolaByteOrder: false);
+            var reader = new IndexedSeekingReader(stream, (int)stream.Position, isMotorolaByteOrder: false);
             var records = ReadRecords(reader);
+            var model = "";
 
             if (ReadRecord(reader, records, TagMakeModel, 1024) is { } makeModel)
             {
                 var parts = Encoding.ASCII.GetString(makeModel).Split('\0');
                 SetText(directory, CrwDirectory.TagMake, parts[0]);
                 if (parts.Length > 1)
-                    SetText(directory, CrwDirectory.TagModel, parts[1]);
+                {
+                    model = parts[1];
+                    SetText(directory, CrwDirectory.TagModel, model);
+                }
 
                 if (ReadRecord(reader, records, TagSerialNumber, 8) is { Length: >= 4 } serial
                     && FormatSerialNumber(parts, BinaryPrimitives.ReadUInt32LittleEndian(serial)) is { } serialNumber)
@@ -84,11 +88,12 @@ public static class CrwMetadataReader
             if (ReadRecord(reader, records, KeyUserComment, 256) is { } comment)
                 SetText(directory, CrwDirectory.TagUserComment, Encoding.ASCII.GetString(comment).Split('\0')[0]);
 
+            // The time is the local time of the camera. Only the time zone information says whether it is known to be UTC, so no kind is claimed.
             if (ReadRecord(reader, records, TagTimeStamp, 12) is { Length: >= 4 } timeStamp)
             {
                 var seconds = BinaryPrimitives.ReadUInt32LittleEndian(timeStamp);
                 if (seconds > 0)
-                    directory.Set(CrwDirectory.TagDateTimeOriginal, new DateTime(1970, 1, 1, 0, 0, 0, DateTimeKind.Utc).AddSeconds(seconds));
+                    directory.Set(CrwDirectory.TagDateTimeOriginal, new DateTime(1970, 1, 1, 0, 0, 0, DateTimeKind.Unspecified).AddSeconds(seconds));
             }
 
             if (ReadRecord(reader, records, TagImageInfo, 28) is { Length: >= 8 } info)
@@ -133,7 +138,8 @@ public static class CrwMetadataReader
                 directory.Set(CrwDirectory.TagRawJpgHeight, rawJpg[4]);
             }
 
-            makernote = ReadCanonMakernote(reader, records);
+            makernote = ReadCanonMakernote(reader, records, out var focalUnits);
+            ReadFocalLength(reader, records, directory, model, focalUnits);
 
             if (records.TryGetValue(TagThumbnail, out var thumbnail) && thumbnail.Size > 0)
             {
@@ -172,19 +178,54 @@ public static class CrwMetadataReader
         return values;
     }
 
+    // The record has four words: the focal type, the focal length in focal units, and the size of the focal plane in 1/1000 inch.
+    private static void ReadFocalLength(IndexedReader reader, Dictionary<ushort, Record> records, CrwDirectory directory, string model, int focalUnits)
+    {
+        if (ReadUInt16Array(reader, records, TagFocalLength, 16) is not { Length: >= 2 } words)
+            return;
+
+        if (words[0] != 0)
+            directory.Set(CrwDirectory.TagFocalType, (int)words[0]);
+
+        if (words[1] != 0)
+            directory.Set(CrwDirectory.TagFocalLength, words[1] / (double)(focalUnits == 0 ? 1 : focalUnits));
+
+        // The focal plane sizes are only valid for some models.
+        if (words.Length >= 4 && IsFocalPlaneSizeValid(model))
+        {
+            if (words[2] >= 40)
+                directory.Set(CrwDirectory.TagFocalPlaneXSize, words[2] * 25.4 / 1000);
+            if (words[3] >= 40)
+                directory.Set(CrwDirectory.TagFocalPlaneYSize, words[3] * 25.4 / 1000);
+        }
+    }
+
+    private static bool IsFocalPlaneSizeValid(string model)
+    {
+        return !model.Contains("EOS")
+            || Regex.IsMatch(model, @"\b(1DS?|5D|D30|D60|10D|20D|30D|K236)$")
+            || Regex.IsMatch(model, @"\b((300D|350D|400D) DIGITAL|REBEL( XTi?)?|Kiss Digital( [NX])?)$");
+    }
+
     // These records are the arrays that Canon cameras also write into the Exif makernote, so the makernote directory decodes them.
-    private static CanonMakernoteDirectory? ReadCanonMakernote(IndexedReader reader, Dictionary<ushort, Record> records)
+    private static CanonMakernoteDirectory? ReadCanonMakernote(IndexedReader reader, Dictionary<ushort, Record> records, out int focalUnits)
     {
         const int cameraSettingsArray = 0x0001;
-        const int focalLengthArray = 0x0002;
         const int shotInfoArray = 0x0004;
         const int afInfoArray = 0x0012;
 
+        focalUnits = 1;
         var makernote = new CanonMakernoteDirectory();
-        foreach (var (recordTag, makernoteTag) in new[] { (TagCameraSettings, cameraSettingsArray), (TagFocalLength, focalLengthArray), (TagShotInfo, shotInfoArray), (TagAfInfo, afInfoArray) })
+        foreach (var (recordTag, makernoteTag) in new[] { (TagCameraSettings, cameraSettingsArray), (TagShotInfo, shotInfoArray), (TagAfInfo, afInfoArray) })
         {
-            if (ReadUInt16Array(reader, records, recordTag, 4096) is { Length: >= 2 } array)
-                makernote.Set(makernoteTag, array);
+            if (ReadUInt16Array(reader, records, recordTag, 4096) is not { Length: >= 2 } array)
+                continue;
+
+            makernote.Set(makernoteTag, array);
+
+            // The focal length is in focal units, which the camera settings give per mm.
+            if (recordTag == TagCameraSettings && array.Length > 25)
+                focalUnits = array[25];
         }
 
         return makernote.TagCount == 0 ? null : makernote;
@@ -253,7 +294,11 @@ public static class CrwMetadataReader
             var rawTag = reader.GetUInt16((int)entry);
             var tag = (ushort)(rawTag & 0x3FFF);
             var key = tag == TagDescriptionOrComment && parentTag != TagImageDescription ? KeyUserComment : tag;
-            if ((rawTag & 0xC000) != 0)
+            var storage = rawTag & 0xC000;
+            if (storage is 0x8000 or 0xC000)
+                continue; // reserved storage types
+
+            if (storage == 0x4000)
             {
                 // The data is stored inside the table entry, after the tag.
                 TryAdd(walk.Records, key, new Record(entry + 2, 8, true));

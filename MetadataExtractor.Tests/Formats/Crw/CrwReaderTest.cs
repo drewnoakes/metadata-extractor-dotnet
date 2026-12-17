@@ -59,7 +59,69 @@ public sealed class CrwReaderTest
         Assert.Equal("Canon", directory.GetString(CrwDirectory.TagMake));
         Assert.Equal("Canon EOS D60", directory.GetString(CrwDirectory.TagModel));
         Assert.Equal("0001234567", directory.GetString(CrwDirectory.TagSerialNumber));
-        Assert.Equal(new DateTime(2005, 7, 18, 14, 30, 45, DateTimeKind.Utc), directory.GetObject(CrwDirectory.TagDateTimeOriginal));
+        // The time zone is not known, so the kind must not claim UTC.
+        var dateTime = Assert.IsType<DateTime>(directory.GetObject(CrwDirectory.TagDateTimeOriginal));
+        Assert.Equal(new DateTime(2005, 7, 18, 14, 30, 45), dateTime);
+        Assert.Equal(DateTimeKind.Unspecified, dateTime.Kind);
+    }
+
+    [Fact]
+    public void ReadsCrwThatStartsAfterAPrefix()
+    {
+        var heap = CrwHeap([], Concat(UInt16Le(0x4805), Ascii("inline\0\0")));
+        var crw = Concat(Ascii("II"), UInt32Le(26), Ascii("HEAPCCDR"), new byte[12], heap);
+
+        using var stream = new MemoryStream(Concat(new byte[100], crw));
+        stream.Position = 100;
+        var directory = Assert.Single(CrwMetadataReader.ReadMetadata(stream).OfType<CrwDirectory>());
+
+        Assert.Equal("inline", directory.GetString(CrwDirectory.TagUserComment));
+    }
+
+    [Fact]
+    public void IgnoresRecordsWithReservedStorageTypes()
+    {
+        // 0x9817 and 0xD817 use the reserved storage types, so only the valid 0x1817 record gives the file number.
+        var data = UInt32Le(1161602);
+        var heap = CrwHeap(data,
+            Concat(UInt16Le(0x9817), UInt32Le(1), UInt32Le(2)),
+            Concat(UInt16Le(0xD817), UInt32Le(3), UInt32Le(4)),
+            CrwEntry(0x1817, 4, 0));
+        var crw = Concat(Ascii("II"), UInt32Le(26), Ascii("HEAPCCDR"), new byte[12], heap);
+
+        var directory = Assert.Single(Read(crw, FileType.Crw).OfType<CrwDirectory>());
+
+        Assert.Equal("116-1602", directory.GetString(CrwDirectory.TagFileNumber));
+    }
+
+    [Fact]
+    public void ReadsFocalLengthRecord()
+    {
+        var makeModel = Ascii("Canon\0Canon EOS 20D\0");
+        var data = new List<byte>();
+        var entries = new List<byte[]>();
+        void AddRecord(int tag, byte[] bytes)
+        {
+            entries.Add(CrwEntry(tag, bytes.Length, data.Count));
+            data.AddRange(bytes);
+        }
+
+        AddRecord(0x080A, makeModel);
+        // The camera settings hold the focal units per mm at index 25 (index 0 is the size of the array).
+        var settings = new ushort[27];
+        settings[0] = 54;
+        settings[25] = 8;
+        AddRecord(0x102D, settings.SelectMany(v => UInt16Le(v)).ToArray());
+        // Zoom lens, 400 units of 1/8 mm, and a focal plane of 0.88 x 0.59 inch.
+        AddRecord(0x1029, Concat(UInt16Le(2), UInt16Le(400), UInt16Le(880), UInt16Le(590)));
+        var crw = Concat(Ascii("II"), UInt32Le(26), Ascii("HEAPCCDR"), new byte[12], CrwHeap(data.ToArray(), entries.ToArray()));
+
+        var directory = Assert.Single(Read(crw, FileType.Crw).OfType<CrwDirectory>());
+
+        Assert.Equal("Zoom", directory.GetDescription(CrwDirectory.TagFocalType));
+        Assert.Equal("50 mm", directory.GetDescription(CrwDirectory.TagFocalLength));
+        Assert.Equal("22.35 mm", directory.GetDescription(CrwDirectory.TagFocalPlaneXSize));
+        Assert.Equal("14.99 mm", directory.GetDescription(CrwDirectory.TagFocalPlaneYSize));
     }
 
     private static byte[] CrwEntry(int tag, int size, int offset) => Concat(UInt16Le(tag), UInt32Le((uint)size), UInt32Le((uint)offset));

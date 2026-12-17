@@ -32,6 +32,10 @@ public sealed class CrwDirectory : Directory
     public const int TagRawJpgSize = 25;
     public const int TagRawJpgWidth = 26;
     public const int TagRawJpgHeight = 27;
+    public const int TagFocalType = 28;
+    public const int TagFocalLength = 29;
+    public const int TagFocalPlaneXSize = 30;
+    public const int TagFocalPlaneYSize = 31;
 
     private static readonly Dictionary<int, string> _tagNameMap = new()
     {
@@ -62,6 +66,10 @@ public sealed class CrwDirectory : Directory
         { TagRawJpgSize, "Raw Jpg Size" },
         { TagRawJpgWidth, "Raw Jpg Width" },
         { TagRawJpgHeight, "Raw Jpg Height" },
+        { TagFocalType, "Focal Type" },
+        { TagFocalLength, "Focal Length" },
+        { TagFocalPlaneXSize, "Focal Plane X Size" },
+        { TagFocalPlaneYSize, "Focal Plane Y Size" },
     };
 
     public CrwDirectory() : base(_tagNameMap)

@@ -16,6 +16,9 @@ public sealed class CrwDescriptor(CrwDirectory directory) : TagDescriptor<CrwDir
             CrwDirectory.TagColorSpace => Directory.TryGetInt32(tagType, out var space) && space == 0xFFFF ? "Uncalibrated" : GetIndexedDescription(tagType, 1, "sRGB", "Adobe RGB"),
             CrwDirectory.TagRawJpgQuality => GetIndexedDescription(tagType, 1, "Economy", "Normal", "Fine", null, "Superfine"),
             CrwDirectory.TagRawJpgSize => GetIndexedDescription(tagType, "Large", "Medium", "Small"),
+            CrwDirectory.TagFocalType => GetIndexedDescription(tagType, 1, "Fixed", "Zoom"),
+            CrwDirectory.TagFocalLength => Directory.TryGetDouble(tagType, out var focalLength) ? focalLength.ToString("0.##", CultureInfo.InvariantCulture) + " mm" : base.GetDescription(tagType),
+            CrwDirectory.TagFocalPlaneXSize or CrwDirectory.TagFocalPlaneYSize => Directory.TryGetDouble(tagType, out var size) ? size.ToString("0.00", CultureInfo.InvariantCulture) + " mm" : base.GetDescription(tagType),
             _ => base.GetDescription(tagType),
         };
     }
