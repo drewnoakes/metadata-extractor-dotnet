@@ -98,8 +98,13 @@ public static class CrwMetadataReader
 
             if (ReadRecord(reader, records, TagImageInfo, 28) is { Length: >= 8 } info)
             {
-                directory.Set(CrwDirectory.TagImageWidth, (int)BinaryPrimitives.ReadUInt32LittleEndian(info));
-                directory.Set(CrwDirectory.TagImageHeight, (int)BinaryPrimitives.ReadUInt32LittleEndian(info.AsSpan(4)));
+                var width = BinaryPrimitives.ReadUInt32LittleEndian(info);
+                var height = BinaryPrimitives.ReadUInt32LittleEndian(info.AsSpan(4));
+                if (width <= int.MaxValue && height <= int.MaxValue)
+                {
+                    directory.Set(CrwDirectory.TagImageWidth, (int)width);
+                    directory.Set(CrwDirectory.TagImageHeight, (int)height);
+                }
             }
 
             SetRecordText(reader, records, directory, CrwDirectory.TagOwnerName, TagOwnerName, 32);
@@ -153,7 +158,7 @@ public static class CrwMetadataReader
                 directory.Set(CrwDirectory.TagJpgFromRawLength, jpg.Size);
             }
         }
-        catch (Exception ex) when (ex is IOException or InvalidDataException)
+        catch (Exception ex) when (ex is IOException or InvalidDataException or ArgumentOutOfRangeException)
         {
             directory.AddError("Unable to read the CIFF records: " + ex.Message);
         }
@@ -288,7 +293,7 @@ public static class CrwMetadataReader
         {
             walk.RecordsLeft--;
             var entry = tablePosition + 2 + i * 10L;
-            if (entry + 10 > start + length)
+            if (entry + 10 > start + length - 4)
                 return;
 
             var rawTag = reader.GetUInt16((int)entry);
