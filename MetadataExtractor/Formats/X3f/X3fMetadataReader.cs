@@ -316,7 +316,7 @@ public static class X3fMetadataReader
     // JPEG directory, because the size of the JPEG is the size of the preview, not of the image.
     private static IEnumerable<Directory> ReadImage(SequentialStreamReader reader, Stream stream, long offset, long size, X3fDirectory directory)
     {
-        if (size <= ImageSectionHeaderSize + 2 || size - ImageSectionHeaderSize > MaxImageBytes)
+        if (size <= ImageSectionHeaderSize + 3 || size - ImageSectionHeaderSize > MaxImageBytes)
             return [];
 
         stream.Position = offset;
@@ -339,7 +339,7 @@ public static class X3fMetadataReader
         {
             return JpegMetadataReader.ReadMetadata(new MemoryStream(data)).Where(d => d is not JpegDirectory).ToList();
         }
-        catch (Exception ex) when (ex is ImageProcessingException or MetadataException or NotSupportedException or OverflowException or ArgumentException or IndexOutOfRangeException or EndOfStreamException)
+        catch (Exception ex) when (ex is ImageProcessingException or MetadataException or NotSupportedException or OverflowException or ArgumentException or IndexOutOfRangeException or IOException)
         {
             // The JPEG is cut off, no Exif data.
             return [];

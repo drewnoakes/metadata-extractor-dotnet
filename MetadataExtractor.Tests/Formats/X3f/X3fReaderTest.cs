@@ -162,4 +162,24 @@ public sealed class X3fReaderTest
 
         Assert.NotEmpty(Read(bytes, type));
     }
+
+    [Theory]
+    [InlineData(new byte[] { 0xFF, 0xD8, 0xFF })]
+    [InlineData(new byte[] { 0xFF, 0xD8, 0xFF, 0xE1, 0x00, 0x10 })]
+    public void DamagedEmbeddedJpegDoesNotAbortExtraction(byte[] jpeg)
+    {
+        var image = Concat(Ascii("SECi"), [0, 0, 2, 0, 2, 0, 0, 0, 0x12, 0, 0, 0], new byte[12], jpeg);
+        var header = Concat(Ascii("FOVb"), UInt32Le(0x00020000), new byte[16], UInt32Le(0), UInt32Le(2640), UInt32Le(1760), UInt32Le(0), UInt32Le(0));
+        var imageOffset = (uint)header.Length;
+        var directoryOffset = imageOffset + (uint)image.Length;
+        var directorySection = Concat(
+            Ascii("SECd"), UInt32Le(0x00020000), UInt32Le(1),
+            UInt32Le(imageOffset), UInt32Le((uint)image.Length), Ascii("IMAG"));
+        var x3f = Concat(header, image, directorySection, UInt32Le(directoryOffset));
+
+        var directories = Read(x3f, FileType.X3f);
+
+        Assert.Single(directories.OfType<X3fDirectory>());
+        Assert.Empty(directories.OfType<ExifIfd0Directory>());
+    }
 }
