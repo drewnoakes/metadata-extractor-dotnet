@@ -35,4 +35,17 @@ public sealed class CanonMakernoteDescriptorTest
         directory.Set(CanonMakernoteDirectory.FocalLength.TagFlashBias, 0x0040);
         Assert.Equal("2.0 EV", descriptor.GetDescription(CanonMakernoteDirectory.FocalLength.TagFlashBias));
     }
+
+    [Fact]
+    public void GetModelIdDescription()
+    {
+        var directory = new CanonMakernoteDirectory();
+        var descriptor = new CanonMakernoteDescriptor(directory);
+
+        directory.Set(CanonMakernoteDirectory.TagModelId, 0x80000170u);
+        Assert.Equal("EOS Digital Rebel / 300D / Kiss Digital", descriptor.GetDescription(CanonMakernoteDirectory.TagModelId));
+
+        directory.Set(CanonMakernoteDirectory.TagModelId, 0x12345678u);
+        Assert.Equal("Unknown (0x12345678)", descriptor.GetDescription(CanonMakernoteDirectory.TagModelId));
+    }
 }
