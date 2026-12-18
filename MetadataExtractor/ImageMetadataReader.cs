@@ -22,6 +22,7 @@ using MetadataExtractor.Formats.Tga;
 using MetadataExtractor.Formats.Tiff;
 using MetadataExtractor.Formats.Wav;
 using MetadataExtractor.Formats.WebP;
+using MetadataExtractor.Formats.X3f;
 
 // ReSharper disable RedundantCaseLabel
 
@@ -110,6 +111,7 @@ public static class ImageMetadataReader
             FileType.Wav       => WavMetadataReader.ReadMetadata(stream),
             FileType.WebM      => EbmlMetadataReader.ReadMetadata(stream),
             FileType.WebP      => WebPMetadataReader.ReadMetadata(stream),
+            FileType.X3f       => X3fMetadataReader.ReadMetadata(stream),
 
             FileType.Unknown   => throw new ImageProcessingException("File format could not be determined"),
             _                  => Enumerable.Empty<Directory>()

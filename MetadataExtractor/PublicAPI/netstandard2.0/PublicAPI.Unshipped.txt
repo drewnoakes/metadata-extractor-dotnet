@@ -535,3 +535,75 @@ const MetadataExtractor.Formats.Asf.AsfDirectory.TagImageWidth = 6 -> int
 const MetadataExtractor.Formats.Asf.AsfDirectory.TagTitle = 2 -> int
 override MetadataExtractor.Formats.Asf.AsfDirectory.Name.get -> string!
 static MetadataExtractor.Formats.Asf.AsfMetadataReader.ReadMetadata(System.IO.Stream! stream) -> System.Collections.Generic.IReadOnlyList<MetadataExtractor.Directory!>!
+MetadataExtractor.Formats.X3f.X3fDirectory
+MetadataExtractor.Formats.X3f.X3fDirectory.X3fDirectory() -> void
+MetadataExtractor.Formats.X3f.X3fMetadataReader
+MetadataExtractor.Util.FileType.X3f = 40 -> MetadataExtractor.Util.FileType
+const MetadataExtractor.Formats.X3f.X3fDirectory.TagDateTimeOriginal = 8 -> int
+const MetadataExtractor.Formats.X3f.X3fDirectory.TagFirmwareVersion = 7 -> int
+const MetadataExtractor.Formats.X3f.X3fDirectory.TagImageHeight = 3 -> int
+const MetadataExtractor.Formats.X3f.X3fDirectory.TagImageUniqueId = 1 -> int
+const MetadataExtractor.Formats.X3f.X3fDirectory.TagImageWidth = 2 -> int
+const MetadataExtractor.Formats.X3f.X3fDirectory.TagMake = 4 -> int
+const MetadataExtractor.Formats.X3f.X3fDirectory.TagModel = 5 -> int
+const MetadataExtractor.Formats.X3f.X3fDirectory.TagSerialNumber = 6 -> int
+override MetadataExtractor.Formats.X3f.X3fDirectory.Name.get -> string!
+static MetadataExtractor.Formats.X3f.X3fMetadataReader.ReadMetadata(System.IO.Stream! stream) -> System.Collections.Generic.IReadOnlyList<MetadataExtractor.Directory!>!
+MetadataExtractor.Formats.X3f.X3fDescriptor
+MetadataExtractor.Formats.X3f.X3fDescriptor.X3fDescriptor(MetadataExtractor.Formats.X3f.X3fDirectory! directory) -> void
+const MetadataExtractor.Formats.X3f.X3fDirectory.TagAFArea = 25 -> int
+const MetadataExtractor.Formats.X3f.X3fDirectory.TagAFInFocus = 26 -> int
+const MetadataExtractor.Formats.X3f.X3fDirectory.TagApertureDisplayed = 28 -> int
+const MetadataExtractor.Formats.X3f.X3fDirectory.TagBlueAdjust = 22 -> int
+const MetadataExtractor.Formats.X3f.X3fDirectory.TagBracketShot = 30 -> int
+const MetadataExtractor.Formats.X3f.X3fDirectory.TagBurstShot = 31 -> int
+const MetadataExtractor.Formats.X3f.X3fDirectory.TagCameraName = 32 -> int
+const MetadataExtractor.Formats.X3f.X3fDirectory.TagColorSpace = 33 -> int
+const MetadataExtractor.Formats.X3f.X3fDirectory.TagContrast = 15 -> int
+const MetadataExtractor.Formats.X3f.X3fDirectory.TagDriveMode = 34 -> int
+const MetadataExtractor.Formats.X3f.X3fDirectory.TagEvalState = 35 -> int
+const MetadataExtractor.Formats.X3f.X3fDirectory.TagExposureAdjust = 14 -> int
+const MetadataExtractor.Formats.X3f.X3fDirectory.TagExposureCompensation = 36 -> int
+const MetadataExtractor.Formats.X3f.X3fDirectory.TagExposureProgram = 54 -> int
+const MetadataExtractor.Formats.X3f.X3fDirectory.TagExposureTime = 58 -> int
+const MetadataExtractor.Formats.X3f.X3fDirectory.TagFNumber = 29 -> int
+const MetadataExtractor.Formats.X3f.X3fDirectory.TagFileVersion = 9 -> int
+const MetadataExtractor.Formats.X3f.X3fDirectory.TagFlashExpComp = 40 -> int
+const MetadataExtractor.Formats.X3f.X3fDirectory.TagFlashMode = 39 -> int
+const MetadataExtractor.Formats.X3f.X3fDirectory.TagFlashPower = 41 -> int
+const MetadataExtractor.Formats.X3f.X3fDirectory.TagFlashTtlMode = 42 -> int
+const MetadataExtractor.Formats.X3f.X3fDirectory.TagFlashType = 43 -> int
+const MetadataExtractor.Formats.X3f.X3fDirectory.TagFocalLength = 44 -> int
+const MetadataExtractor.Formats.X3f.X3fDirectory.TagFocalLengthIn35mmFormat = 45 -> int
+const MetadataExtractor.Formats.X3f.X3fDirectory.TagFocus = 46 -> int
+const MetadataExtractor.Formats.X3f.X3fDirectory.TagFocusMode = 27 -> int
+const MetadataExtractor.Formats.X3f.X3fDirectory.TagGreenAdjust = 21 -> int
+const MetadataExtractor.Formats.X3f.X3fDirectory.TagHighlight = 17 -> int
+const MetadataExtractor.Formats.X3f.X3fDirectory.TagImageBoardId = 49 -> int
+const MetadataExtractor.Formats.X3f.X3fDirectory.TagImagerBoardId = 47 -> int
+const MetadataExtractor.Formats.X3f.X3fDirectory.TagIntegrationTime = 38 -> int
+const MetadataExtractor.Formats.X3f.X3fDirectory.TagIso = 50 -> int
+const MetadataExtractor.Formats.X3f.X3fDirectory.TagLensApertureRange = 51 -> int
+const MetadataExtractor.Formats.X3f.X3fDirectory.TagLensFocalRange = 52 -> int
+const MetadataExtractor.Formats.X3f.X3fDirectory.TagLensType = 53 -> int
+const MetadataExtractor.Formats.X3f.X3fDirectory.TagMarkBits = 10 -> int
+const MetadataExtractor.Formats.X3f.X3fDirectory.TagMeteringMode = 24 -> int
+const MetadataExtractor.Formats.X3f.X3fDirectory.TagNetExposureCompensation = 37 -> int
+const MetadataExtractor.Formats.X3f.X3fDirectory.TagQuality = 55 -> int
+const MetadataExtractor.Formats.X3f.X3fDirectory.TagRedAdjust = 20 -> int
+const MetadataExtractor.Formats.X3f.X3fDirectory.TagRotation = 11 -> int
+const MetadataExtractor.Formats.X3f.X3fDirectory.TagSaturation = 18 -> int
+const MetadataExtractor.Formats.X3f.X3fDirectory.TagSceneCaptureType = 13 -> int
+const MetadataExtractor.Formats.X3f.X3fDirectory.TagSensorId = 56 -> int
+const MetadataExtractor.Formats.X3f.X3fDirectory.TagSensorTemperature = 48 -> int
+const MetadataExtractor.Formats.X3f.X3fDirectory.TagShadow = 16 -> int
+const MetadataExtractor.Formats.X3f.X3fDirectory.TagSharpness = 19 -> int
+const MetadataExtractor.Formats.X3f.X3fDirectory.TagShutterSpeedDisplayed = 57 -> int
+const MetadataExtractor.Formats.X3f.X3fDirectory.TagVersionBf = 59 -> int
+const MetadataExtractor.Formats.X3f.X3fDirectory.TagWhiteBalance = 12 -> int
+const MetadataExtractor.Formats.X3f.X3fDirectory.TagX3FillLight = 23 -> int
+override MetadataExtractor.Formats.X3f.X3fDescriptor.GetDescription(int tagType) -> string?
+const MetadataExtractor.Formats.X3f.X3fDirectory.TagJpgFromRaw = 61 -> int
+const MetadataExtractor.Formats.X3f.X3fDirectory.TagPreviewImage = 60 -> int
+const MetadataExtractor.Formats.X3f.X3fDirectory.TagHeaderSceneCaptureType = 63 -> int
+const MetadataExtractor.Formats.X3f.X3fDirectory.TagHeaderWhiteBalance = 62 -> int
