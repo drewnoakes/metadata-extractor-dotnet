@@ -47,6 +47,14 @@ public static class X3fMetadataReader
             var version = BinaryPrimitives.ReadUInt32LittleEndian(header.AsSpan(4));
             ReadHeader(reader, stream, origin, header, version, directory);
 
+            // The values of the header, which the values of the properties are compared with however many tables there are
+            var headerValues = new Dictionary<int, string>();
+            foreach (var tag in (int[])[X3fDirectory.TagWhiteBalance, X3fDirectory.TagSceneCaptureType])
+            {
+                if (directory.GetString(tag) is { } headerValue)
+                    headerValues[tag] = headerValue;
+            }
+
             var ranges = new List<(long Start, long End)>();
             long totalBytes = 0;
             foreach (var (offset, size, type) in ReadDirectory(reader, stream, origin))
@@ -71,12 +79,12 @@ public static class X3fMetadataReader
                 totalBytes += size;
 
                 if (isProperties)
-                    ReadProperties(reader, stream, origin, offset, size, directory);
+                    ReadProperties(reader, stream, origin, offset, size, directory, headerValues);
                 else
                     directories.AddRange(ReadImage(reader, stream, origin, offset, size, directory));
             }
         }
-        catch (Exception ex) when (ex is EndOfStreamException or ArgumentException or OverflowException or IndexOutOfRangeException or InvalidDataException)
+        catch (Exception ex) when (ex is EndOfStreamException or ArgumentException or OverflowException or IndexOutOfRangeException or InvalidDataException or IOException or NotSupportedException)
         {
             directory.AddError("Unable to read the X3F file: " + ex.Message);
         }
@@ -209,7 +217,7 @@ public static class X3fMetadataReader
 
     private static bool IsReadableProperties(long size) => size >= 24 && size <= MaxPropertiesBytes;
 
-    private static void ReadProperties(SequentialStreamReader reader, Stream stream, long origin, long offset, long size, X3fDirectory directory)
+    private static void ReadProperties(SequentialStreamReader reader, Stream stream, long origin, long offset, long size, X3fDirectory directory, Dictionary<int, string> headerValues)
     {
         if (!IsReadableProperties(size))
             return;
@@ -239,7 +247,7 @@ public static class X3fMetadataReader
             if (budget < 0)
                 return;
 
-            SetProperty(directory, name, value);
+            SetProperty(directory, name, value, headerValues);
         }
     }
 
@@ -293,7 +301,7 @@ public static class X3fMetadataReader
         { "SHUTTER", (X3fDirectory.TagExposureTime, 1) },
     };
 
-    private static void SetProperty(X3fDirectory directory, string name, string value)
+    private static void SetProperty(X3fDirectory directory, string name, string value, Dictionary<int, string> headerValues)
     {
         if (value.Length == 0)
             return;
@@ -309,8 +317,13 @@ public static class X3fMetadataReader
                 X3fDirectory.TagSceneCaptureType => X3fDirectory.TagHeaderSceneCaptureType,
                 _ => 0
             };
-            if (headerTag != 0 && directory.GetString(textTag) is { } headerValue && headerValue != value)
-                directory.Set(headerTag, headerValue);
+            if (headerTag != 0 && headerValues.TryGetValue(textTag, out var headerValue))
+            {
+                if (headerValue != value)
+                    directory.Set(headerTag, headerValue);
+                else
+                    directory.RemoveTag(headerTag);
+            }
             directory.Set(textTag, value);
         }
         else if (_numericProperties.TryGetValue(name, out var numeric))

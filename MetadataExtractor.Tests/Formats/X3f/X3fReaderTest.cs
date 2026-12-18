@@ -315,6 +315,38 @@ public sealed class X3fReaderTest
     }
 
     [Fact]
+    public void MultiplePropertyTablesKeepTheOriginalHeaderWhiteBalance()
+    {
+        static byte[] Prop(string value)
+        {
+            var characters = "WB_DESC\0" + value + "\0";
+            return Concat(
+                Ascii("SECp"), UInt32Le(0x00020000), UInt32Le(1), UInt32Le(0), UInt32Le(0), UInt32Le((uint)characters.Length),
+                UInt32Le(0), UInt32Le(8), Encoding.Unicode.GetBytes(characters));
+        }
+
+        var first = Prop("Cloudy");
+        var second = Prop("Shade");
+        var header = Concat(
+            Ascii("FOVb"), UInt32Le(0x00020001), new byte[16], UInt32Le(0), UInt32Le(2268), UInt32Le(1512), UInt32Le(0),
+            Concat(Ascii("Sunlight"), new byte[24]), new byte[32], new byte[128]);
+        var firstOffset = (uint)header.Length;
+        var secondOffset = firstOffset + (uint)first.Length;
+        var directoryOffset = secondOffset + (uint)second.Length;
+        var x3f = Concat(
+            header, first, second,
+            Ascii("SECd"), UInt32Le(0x00020000), UInt32Le(2),
+            UInt32Le(firstOffset), UInt32Le((uint)first.Length), Ascii("PROP"),
+            UInt32Le(secondOffset), UInt32Le((uint)second.Length), Ascii("PROP"),
+            UInt32Le(directoryOffset));
+
+        var directory = Assert.Single(Read(x3f, FileType.X3f).OfType<X3fDirectory>());
+
+        Assert.Equal("Shade", directory.GetString(X3fDirectory.TagWhiteBalance));
+        Assert.Equal("Sunlight", directory.GetString(X3fDirectory.TagHeaderWhiteBalance));
+    }
+
+    [Fact]
     public void TruncatedExtendedHeaderKeepsEarlierTags()
     {
         // Truncated right after the fixed header of a version 2.1 file
