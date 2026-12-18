@@ -26,8 +26,12 @@ public static class X3fMetadataReader
     private const long MaxTotalBytes = 32L * 1024 * 1024;
 
     /// <exception cref="IOException"/>
+    /// <exception cref="ArgumentException">Stream does not support seeking.</exception>
     public static IReadOnlyList<Directory> ReadMetadata(Stream stream)
     {
+        if (!stream.CanSeek)
+            throw new ArgumentException("Must support seek", nameof(stream));
+
         var directory = new X3fDirectory();
         var directories = new List<Directory> { directory };
 
@@ -84,7 +88,7 @@ public static class X3fMetadataReader
                     directories.AddRange(ReadImage(reader, stream, origin, offset, size, directory));
             }
         }
-        catch (Exception ex) when (ex is EndOfStreamException or ArgumentException or OverflowException or IndexOutOfRangeException or InvalidDataException or IOException or NotSupportedException)
+        catch (Exception ex) when (ex is EndOfStreamException or ArgumentException or OverflowException or IndexOutOfRangeException or InvalidDataException or IOException)
         {
             directory.AddError("Unable to read the X3F file: " + ex.Message);
         }
