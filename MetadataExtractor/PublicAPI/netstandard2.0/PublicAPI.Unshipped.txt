@@ -558,6 +558,14 @@ const MetadataExtractor.Formats.Crw.CrwDirectory.TagThumbnailFileName = 17 -> in
 const MetadataExtractor.Formats.Crw.CrwDirectory.TagThumbnailLength = 9 -> int
 const MetadataExtractor.Formats.Crw.CrwDirectory.TagThumbnailOffset = 8 -> int
 const MetadataExtractor.Formats.Crw.CrwDirectory.TagUserComment = 4 -> int
+MetadataExtractor.Formats.Crw.CrwDescriptor.GetColorSpaceDescription() -> string?
+MetadataExtractor.Formats.Crw.CrwDescriptor.GetFocalLengthDescription() -> string?
+MetadataExtractor.Formats.Crw.CrwDescriptor.GetFocalPlaneXSizeDescription() -> string?
+MetadataExtractor.Formats.Crw.CrwDescriptor.GetFocalPlaneYSizeDescription() -> string?
+MetadataExtractor.Formats.Crw.CrwDescriptor.GetFocalTypeDescription() -> string?
+MetadataExtractor.Formats.Crw.CrwDescriptor.GetModelIdDescription() -> string?
+MetadataExtractor.Formats.Crw.CrwDescriptor.GetRawJpgQualityDescription() -> string?
+MetadataExtractor.Formats.Crw.CrwDescriptor.GetRawJpgSizeDescription() -> string?
 override MetadataExtractor.Formats.Crw.CrwDescriptor.GetDescription(int tagType) -> string?
 override MetadataExtractor.Formats.Crw.CrwDirectory.Name.get -> string!
 static MetadataExtractor.Formats.Crw.CrwMetadataReader.ReadMetadata(System.IO.Stream! stream) -> System.Collections.Generic.IReadOnlyList<MetadataExtractor.Directory!>!

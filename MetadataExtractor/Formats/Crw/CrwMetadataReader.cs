@@ -17,31 +17,32 @@ namespace MetadataExtractor.Formats.Crw;
 /// </remarks>
 public static class CrwMetadataReader
 {
-    private const ushort TagMakeModel = 0x080A;
-    private const ushort TagTimeStamp = 0x180E;
-    private const ushort TagImageInfo = 0x1810;
-    private const ushort TagSerialNumber = 0x180B;
-    private const ushort TagImageDescription = 0x2804; // the heap with the file description
-    private const ushort TagDescriptionOrComment = 0x0805; // the file description in the image description heap, otherwise the user comment
-    private const ushort KeyUserComment = 0x4805; // not a CIFF tag (they have 14 bits), used for the user comment
-    private const ushort TagFirmwareVersion = 0x080B;
-    private const ushort TagRomOperationMode = 0x080D;
-    private const ushort TagOwnerName = 0x0810;
-    private const ushort TagImageType = 0x0815;
-    private const ushort TagOriginalFileName = 0x0816;
-    private const ushort TagThumbnailFileName = 0x0817;
-    private const ushort TagBaseIso = 0x101C;
-    private const ushort TagFocalLength = 0x1029; // Canon makernote arrays of 16 bit values, with the same layout as in Exif makernotes
-    private const ushort TagShotInfo = 0x102A;
-    private const ushort TagCameraSettings = 0x102D;
-    private const ushort TagAfInfo = 0x1038;
-    private const ushort TagColorTemperature = 0x10AE;
-    private const ushort TagColorSpace = 0x10B4;
-    private const ushort TagRawJpgInfo = 0x10B5;
-    private const ushort TagFileNumber = 0x1817;
-    private const ushort TagModelId = 0x1834;
-    private const ushort TagJpgFromRaw = 0x2007;
-    private const ushort TagThumbnail = 0x2008;
+    // CIFF record IDs (the keys of the record tables in the file). These are not CrwDirectory tags, which are numbered sequentially.
+    private const ushort RecordMakeModel = 0x080A;
+    private const ushort RecordTimeStamp = 0x180E;
+    private const ushort RecordImageInfo = 0x1810;
+    private const ushort RecordSerialNumber = 0x180B;
+    private const ushort RecordImageDescription = 0x2804; // the heap with the file description
+    private const ushort RecordDescriptionOrComment = 0x0805; // the file description in the image description heap, otherwise the user comment
+    private const ushort RecordUserComment = 0x4805; // not a CIFF tag (they have 14 bits), used for the user comment
+    private const ushort RecordFirmwareVersion = 0x080B;
+    private const ushort RecordRomOperationMode = 0x080D;
+    private const ushort RecordOwnerName = 0x0810;
+    private const ushort RecordImageType = 0x0815;
+    private const ushort RecordOriginalFileName = 0x0816;
+    private const ushort RecordThumbnailFileName = 0x0817;
+    private const ushort RecordBaseIso = 0x101C;
+    private const ushort RecordFocalLength = 0x1029; // Canon makernote arrays of 16 bit values, with the same layout as in Exif makernotes
+    private const ushort RecordShotInfo = 0x102A;
+    private const ushort RecordCameraSettings = 0x102D;
+    private const ushort RecordAfInfo = 0x1038;
+    private const ushort RecordColorTemperature = 0x10AE;
+    private const ushort RecordColorSpace = 0x10B4;
+    private const ushort RecordRawJpgInfo = 0x10B5;
+    private const ushort RecordFileNumber = 0x1817;
+    private const ushort RecordModelId = 0x1834;
+    private const ushort RecordJpgFromRaw = 0x2007;
+    private const ushort RecordThumbnail = 0x2008;
     private const int MaxDepth = 5;
     private const int MaxRecords = 500;
     private const int MaxTotalRecords = 5000; // over all heaps of the file
@@ -68,7 +69,7 @@ public static class CrwMetadataReader
             var records = ReadRecords(reader);
             var model = "";
 
-            if (ReadRecord(reader, records, TagMakeModel, 1024) is { } makeModel)
+            if (ReadRecord(reader, records, RecordMakeModel, 1024) is { } makeModel)
             {
                 var parts = Encoding.ASCII.GetString(makeModel).Split('\0');
                 SetText(directory, CrwDirectory.TagMake, parts[0]);
@@ -78,25 +79,25 @@ public static class CrwMetadataReader
                     SetText(directory, CrwDirectory.TagModel, model);
                 }
 
-                if (ReadRecord(reader, records, TagSerialNumber, 8) is { Length: >= 4 } serial
+                if (ReadRecord(reader, records, RecordSerialNumber, 8) is { Length: >= 4 } serial
                     && FormatSerialNumber(parts, BinaryPrimitives.ReadUInt32LittleEndian(serial)) is { } serialNumber)
                 {
                     directory.Set(CrwDirectory.TagSerialNumber, serialNumber);
                 }
             }
 
-            if (ReadRecord(reader, records, KeyUserComment, 256) is { } comment)
+            if (ReadRecord(reader, records, RecordUserComment, 256) is { } comment)
                 SetText(directory, CrwDirectory.TagUserComment, Encoding.ASCII.GetString(comment).Split('\0')[0]);
 
             // The time is the local time of the camera. Only the time zone information says whether it is known to be UTC, so no kind is claimed.
-            if (ReadRecord(reader, records, TagTimeStamp, 12) is { Length: >= 4 } timeStamp)
+            if (ReadRecord(reader, records, RecordTimeStamp, 12) is { Length: >= 4 } timeStamp)
             {
                 var seconds = BinaryPrimitives.ReadUInt32LittleEndian(timeStamp);
                 if (seconds > 0)
                     directory.Set(CrwDirectory.TagDateTimeOriginal, new DateTime(1970, 1, 1, 0, 0, 0, DateTimeKind.Unspecified).AddSeconds(seconds));
             }
 
-            if (ReadRecord(reader, records, TagImageInfo, 28) is { Length: >= 8 } info)
+            if (ReadRecord(reader, records, RecordImageInfo, 28) is { Length: >= 8 } info)
             {
                 var width = BinaryPrimitives.ReadUInt32LittleEndian(info);
                 var height = BinaryPrimitives.ReadUInt32LittleEndian(info.AsSpan(4));
@@ -107,35 +108,35 @@ public static class CrwMetadataReader
                 }
             }
 
-            SetRecordText(reader, records, directory, CrwDirectory.TagOwnerName, TagOwnerName, 32);
-            SetRecordText(reader, records, directory, CrwDirectory.TagFirmwareVersion, TagFirmwareVersion, 32);
-            SetRecordText(reader, records, directory, CrwDirectory.TagRomOperationMode, TagRomOperationMode, 8);
-            SetRecordText(reader, records, directory, CrwDirectory.TagImageType, TagImageType, 32);
-            SetRecordText(reader, records, directory, CrwDirectory.TagOriginalFileName, TagOriginalFileName, 32);
-            SetRecordText(reader, records, directory, CrwDirectory.TagThumbnailFileName, TagThumbnailFileName, 32);
-            SetRecordText(reader, records, directory, CrwDirectory.TagFileDescription, TagDescriptionOrComment, 32);
+            SetRecordText(reader, records, directory, CrwDirectory.TagOwnerName, RecordOwnerName, 32);
+            SetRecordText(reader, records, directory, CrwDirectory.TagFirmwareVersion, RecordFirmwareVersion, 32);
+            SetRecordText(reader, records, directory, CrwDirectory.TagRomOperationMode, RecordRomOperationMode, 8);
+            SetRecordText(reader, records, directory, CrwDirectory.TagImageType, RecordImageType, 32);
+            SetRecordText(reader, records, directory, CrwDirectory.TagOriginalFileName, RecordOriginalFileName, 32);
+            SetRecordText(reader, records, directory, CrwDirectory.TagThumbnailFileName, RecordThumbnailFileName, 32);
+            SetRecordText(reader, records, directory, CrwDirectory.TagFileDescription, RecordDescriptionOrComment, 32);
 
-            if (ReadRecord(reader, records, TagFileNumber, 4) is { Length: 4 } fileNumber)
+            if (ReadRecord(reader, records, RecordFileNumber, 4) is { Length: 4 } fileNumber)
             {
                 // The last four digits are the image number, the digits before it the directory number.
                 var digits = BinaryPrimitives.ReadUInt32LittleEndian(fileNumber).ToString(CultureInfo.InvariantCulture);
                 directory.Set(CrwDirectory.TagFileNumber, digits.Length > 4 ? digits.Insert(digits.Length - 4, "-") : digits);
             }
 
-            if (ReadRecord(reader, records, TagModelId, 4) is { Length: 4 } modelId)
+            if (ReadRecord(reader, records, RecordModelId, 4) is { Length: 4 } modelId)
                 directory.Set(CrwDirectory.TagModelId, BinaryPrimitives.ReadUInt32LittleEndian(modelId));
 
-            if (ReadUInt16Array(reader, records, TagBaseIso, 2) is { Length: 1 } baseIso)
+            if (ReadUInt16Array(reader, records, RecordBaseIso, 2) is { Length: 1 } baseIso)
                 directory.Set(CrwDirectory.TagBaseIso, baseIso[0]);
 
-            if (ReadUInt16Array(reader, records, TagColorTemperature, 2) is { Length: 1 } colorTemperature)
+            if (ReadUInt16Array(reader, records, RecordColorTemperature, 2) is { Length: 1 } colorTemperature)
                 directory.Set(CrwDirectory.TagColorTemperature, colorTemperature[0]);
 
-            if (ReadUInt16Array(reader, records, TagColorSpace, 2) is { Length: 1 } colorSpace)
+            if (ReadUInt16Array(reader, records, RecordColorSpace, 2) is { Length: 1 } colorSpace)
                 directory.Set(CrwDirectory.TagColorSpace, colorSpace[0]);
 
             // The first value is the size of the record.
-            if (ReadUInt16Array(reader, records, TagRawJpgInfo, 16) is { Length: >= 5 } rawJpg)
+            if (ReadUInt16Array(reader, records, RecordRawJpgInfo, 16) is { Length: >= 5 } rawJpg)
             {
                 directory.Set(CrwDirectory.TagRawJpgQuality, rawJpg[1]);
                 directory.Set(CrwDirectory.TagRawJpgSize, rawJpg[2]);
@@ -146,13 +147,13 @@ public static class CrwMetadataReader
             makernote = ReadCanonMakernote(reader, records, out var focalUnits);
             ReadFocalLength(reader, records, directory, model, focalUnits);
 
-            if (records.TryGetValue(TagThumbnail, out var thumbnail) && thumbnail.Size > 0)
+            if (records.TryGetValue(RecordThumbnail, out var thumbnail) && thumbnail.Size > 0)
             {
                 directory.Set(CrwDirectory.TagThumbnailOffset, thumbnail.Position);
                 directory.Set(CrwDirectory.TagThumbnailLength, thumbnail.Size);
             }
 
-            if (records.TryGetValue(TagJpgFromRaw, out var jpg) && jpg.Size > 0)
+            if (records.TryGetValue(RecordJpgFromRaw, out var jpg) && jpg.Size > 0)
             {
                 directory.Set(CrwDirectory.TagJpgFromRawOffset, jpg.Position);
                 directory.Set(CrwDirectory.TagJpgFromRawLength, jpg.Size);
@@ -186,7 +187,7 @@ public static class CrwMetadataReader
     // The record has four words: the focal type, the focal length in focal units, and the size of the focal plane in 1/1000 inch.
     private static void ReadFocalLength(IndexedReader reader, Dictionary<ushort, Record> records, CrwDirectory directory, string model, int focalUnits)
     {
-        if (ReadUInt16Array(reader, records, TagFocalLength, 16) is not { Length: >= 2 } words)
+        if (ReadUInt16Array(reader, records, RecordFocalLength, 16) is not { Length: >= 2 } words)
             return;
 
         if (words[0] != 0)
@@ -221,7 +222,7 @@ public static class CrwMetadataReader
 
         focalUnits = 1;
         var makernote = new CanonMakernoteDirectory();
-        foreach (var (recordTag, makernoteTag) in new[] { (TagCameraSettings, cameraSettingsArray), (TagShotInfo, shotInfoArray), (TagAfInfo, afInfoArray) })
+        foreach (var (recordTag, makernoteTag) in new[] { (RecordCameraSettings, cameraSettingsArray), (RecordShotInfo, shotInfoArray), (RecordAfInfo, afInfoArray) })
         {
             if (ReadUInt16Array(reader, records, recordTag, 4096) is not { Length: >= 2 } array)
                 continue;
@@ -229,7 +230,7 @@ public static class CrwMetadataReader
             makernote.Set(makernoteTag, array);
 
             // The focal length is in focal units, which the camera settings give per mm.
-            if (recordTag == TagCameraSettings && array.Length > 25)
+            if (recordTag == RecordCameraSettings && array.Length > 25)
                 focalUnits = array[25];
         }
 
@@ -298,7 +299,7 @@ public static class CrwMetadataReader
 
             var rawTag = reader.GetUInt16((int)entry);
             var tag = (ushort)(rawTag & 0x3FFF);
-            var key = tag == TagDescriptionOrComment && parentTag != TagImageDescription ? KeyUserComment : tag;
+            var key = tag == RecordDescriptionOrComment && parentTag != RecordImageDescription ? RecordUserComment : tag;
             var storage = rawTag & 0xC000;
             if (storage is 0x8000 or 0xC000)
                 continue; // reserved storage types
