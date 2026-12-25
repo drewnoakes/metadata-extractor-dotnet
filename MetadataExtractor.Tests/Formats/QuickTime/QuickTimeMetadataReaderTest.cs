@@ -5,6 +5,115 @@ namespace MetadataExtractor.Formats.QuickTime;
 public sealed class QuickTimeMetadataReaderTest
 {
     [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    [InlineData(2)]
+    public void ReadsMovieAndTrackHeaders(byte version)
+    {
+        var bytes = Box("moov", Concat(
+            Box("mvhd", MovieHeader(version, created: 3800000000, modified: 3800000060, timeScale: 600, duration: 6300)),
+            Box("trak", Box("tkhd", TrackHeader(version, created: 3800000001, modified: 3800000061, duration: 6000)))));
+
+        var directories = QuickTimeMetadataReader.ReadMetadata(new MemoryStream(bytes));
+
+        var movie = Assert.Single(directories.OfType<QuickTimeMovieHeaderDirectory>());
+        Assert.Equal(new DateTime(2024, 5, 31, 11, 33, 20), movie.GetDateTime(QuickTimeMovieHeaderDirectory.TagCreated));
+        Assert.Equal(new DateTime(2024, 5, 31, 11, 34, 20), movie.GetDateTime(QuickTimeMovieHeaderDirectory.TagModified));
+        Assert.Equal(600, movie.GetInt32(QuickTimeMovieHeaderDirectory.TagTimeScale));
+        Assert.Equal(TimeSpan.FromSeconds(10.5), movie.GetObject(QuickTimeMovieHeaderDirectory.TagDuration));
+        Assert.Equal(1m, movie.GetObject(QuickTimeMovieHeaderDirectory.TagPreferredRate));
+        Assert.Equal(3, movie.GetInt32(QuickTimeMovieHeaderDirectory.TagNextTrackId));
+        Assert.False(movie.HasError);
+
+        var track = Assert.Single(directories.OfType<QuickTimeTrackHeaderDirectory>());
+        Assert.Equal(new DateTime(2024, 5, 31, 11, 33, 21), track.GetDateTime(QuickTimeTrackHeaderDirectory.TagCreated));
+        Assert.Equal(new DateTime(2024, 5, 31, 11, 34, 21), track.GetDateTime(QuickTimeTrackHeaderDirectory.TagModified));
+        Assert.Equal(2, track.GetInt32(QuickTimeTrackHeaderDirectory.TagTrackId));
+        Assert.Equal(6000, track.GetInt64(QuickTimeTrackHeaderDirectory.TagDuration));
+        Assert.Equal(64, track.GetInt32(QuickTimeTrackHeaderDirectory.TagWidth));
+        Assert.Equal(48, track.GetInt32(QuickTimeTrackHeaderDirectory.TagHeight));
+        Assert.Equal(-90, track.GetInt32(QuickTimeTrackHeaderDirectory.TagRotation));
+        Assert.False(track.HasError);
+    }
+
+    [Fact]
+    public void ReadsMovieDurationThatNeeds64Bits()
+    {
+        var bytes = Box("moov", Box("mvhd", MovieHeader(1, 0, 0, timeScale: 1000000000, duration: 10000000000)));
+
+        var movie = Assert.Single(QuickTimeMetadataReader.ReadMetadata(new MemoryStream(bytes)).OfType<QuickTimeMovieHeaderDirectory>());
+
+        Assert.Equal(TimeSpan.FromSeconds(10), movie.GetObject(QuickTimeMovieHeaderDirectory.TagDuration));
+    }
+
+    [Fact]
+    public void ReportsHeaderTimesThatAreOutOfRange()
+    {
+        var bytes = Box("moov", Concat(
+            Box("mvhd", MovieHeader(1, ulong.MaxValue, 0, timeScale: 600, duration: ulong.MaxValue)),
+            Box("trak", Box("tkhd", TrackHeader(1, ulong.MaxValue, 0, duration: ulong.MaxValue)))));
+
+        var directories = QuickTimeMetadataReader.ReadMetadata(new MemoryStream(bytes));
+
+        var movie = Assert.Single(directories.OfType<QuickTimeMovieHeaderDirectory>());
+        Assert.False(movie.ContainsTag(QuickTimeMovieHeaderDirectory.TagCreated));
+        Assert.False(movie.ContainsTag(QuickTimeMovieHeaderDirectory.TagDuration));
+        Assert.Equal(["Date for tag \"Created\" is out of range", "Movie duration is unknown or out of range"], movie.Errors);
+        Assert.Equal(3, movie.GetInt32(QuickTimeMovieHeaderDirectory.TagNextTrackId));
+
+        var track = Assert.Single(directories.OfType<QuickTimeTrackHeaderDirectory>());
+        Assert.False(track.ContainsTag(QuickTimeTrackHeaderDirectory.TagCreated));
+        Assert.Equal("Date for tag \"Created\" is out of range", Assert.Single(track.Errors));
+        Assert.Equal(64, track.GetInt32(QuickTimeTrackHeaderDirectory.TagWidth));
+    }
+
+    private static byte[] MovieHeader(byte version, ulong created, ulong modified, uint timeScale, ulong duration)
+    {
+        return Concat(
+            [version, 0, 0, 0],
+            TimeValue(version, created),
+            TimeValue(version, modified),
+            BigEndian(timeScale, 4),
+            TimeValue(version, duration),
+            [0, 1, 0, 0, 1, 0],
+            new byte[10],
+            Matrix(),
+            new byte[24],
+            BigEndian(3, 4));
+    }
+
+    private static byte[] TrackHeader(byte version, ulong created, ulong modified, ulong duration)
+    {
+        return Concat(
+            [version, 0, 0, 3],
+            TimeValue(version, created),
+            TimeValue(version, modified),
+            BigEndian(2, 4),
+            new byte[4],
+            TimeValue(version, duration),
+            new byte[16],
+            Matrix(),
+            BigEndian(64 << 16, 4),
+            BigEndian(48 << 16, 4));
+    }
+
+    // Rotates by 90 degrees
+    private static byte[] Matrix()
+    {
+        return Concat(new byte[4], BigEndian(0x00010000, 4), new byte[4], BigEndian(0xFFFF0000, 4), new byte[16], BigEndian(0x40000000, 4));
+    }
+
+    private static byte[] TimeValue(byte version, ulong value) => BigEndian(value, version == 1 ? 8 : 4);
+
+    private static byte[] BigEndian(ulong value, int length)
+    {
+        var bytes = new byte[length];
+        for (var i = length - 1; i >= 0; i--, value >>= 8)
+            bytes[i] = (byte)value;
+        return bytes;
+    }
+
+    [Theory]
     [CombinatorialData]
     public void ReadsMetadataWithOrWithoutFullBoxPrefix(
         bool inUserData, bool fullBox, bool keyed, bool extended, bool extendedHandler)
