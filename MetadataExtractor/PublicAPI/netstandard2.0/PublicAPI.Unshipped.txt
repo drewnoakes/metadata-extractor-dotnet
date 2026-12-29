@@ -577,8 +577,10 @@ MetadataExtractor.Formats.X3f.X3fDescriptor.GetDriveModeDescription() -> string?
 MetadataExtractor.Formats.X3f.X3fDescriptor.GetFocusDescription() -> string?
 MetadataExtractor.Formats.X3f.X3fDescriptor.GetExposureProgramDescription() -> string?
 MetadataExtractor.Formats.X3f.X3fDescriptor.GetQualityDescription() -> string?
-MetadataExtractor.Formats.X3f.X3fDescriptor.GetPreviewImageDescription() -> string?
-MetadataExtractor.Formats.X3f.X3fDescriptor.GetJpgFromRawDescription() -> string?
+MetadataExtractor.Formats.X3f.X3fDescriptor.GetPreviewImageOffsetDescription() -> string?
+MetadataExtractor.Formats.X3f.X3fDescriptor.GetPreviewImageLengthDescription() -> string?
+MetadataExtractor.Formats.X3f.X3fDescriptor.GetJpgFromRawOffsetDescription() -> string?
+MetadataExtractor.Formats.X3f.X3fDescriptor.GetJpgFromRawLengthDescription() -> string?
 const MetadataExtractor.Formats.X3f.X3fDirectory.TagAFArea = 25 -> int
 const MetadataExtractor.Formats.X3f.X3fDirectory.TagAFInFocus = 26 -> int
 const MetadataExtractor.Formats.X3f.X3fDirectory.TagApertureDisplayed = 28 -> int
@@ -631,7 +633,9 @@ const MetadataExtractor.Formats.X3f.X3fDirectory.TagVersionBf = 59 -> int
 const MetadataExtractor.Formats.X3f.X3fDirectory.TagWhiteBalance = 12 -> int
 const MetadataExtractor.Formats.X3f.X3fDirectory.TagX3FillLight = 23 -> int
 override MetadataExtractor.Formats.X3f.X3fDescriptor.GetDescription(int tagType) -> string?
-const MetadataExtractor.Formats.X3f.X3fDirectory.TagJpgFromRaw = 61 -> int
-const MetadataExtractor.Formats.X3f.X3fDirectory.TagPreviewImage = 60 -> int
+const MetadataExtractor.Formats.X3f.X3fDirectory.TagJpgFromRawOffset = 61 -> int
+const MetadataExtractor.Formats.X3f.X3fDirectory.TagJpgFromRawLength = 65 -> int
+const MetadataExtractor.Formats.X3f.X3fDirectory.TagPreviewImageOffset = 60 -> int
+const MetadataExtractor.Formats.X3f.X3fDirectory.TagPreviewImageLength = 64 -> int
 const MetadataExtractor.Formats.X3f.X3fDirectory.TagHeaderSceneCaptureType = 63 -> int
 const MetadataExtractor.Formats.X3f.X3fDirectory.TagHeaderWhiteBalance = 62 -> int

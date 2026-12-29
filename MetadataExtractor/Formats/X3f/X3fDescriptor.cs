@@ -38,8 +38,10 @@ public sealed class X3fDescriptor(X3fDirectory directory) : TagDescriptor<X3fDir
             TagFocus => GetFocusDescription(),
             TagExposureProgram => GetExposureProgramDescription(),
             TagQuality => GetQualityDescription(),
-            TagPreviewImage => GetPreviewImageDescription(),
-            TagJpgFromRaw => GetJpgFromRawDescription(),
+            TagPreviewImageOffset => GetPreviewImageOffsetDescription(),
+            TagPreviewImageLength => GetPreviewImageLengthDescription(),
+            TagJpgFromRawOffset => GetJpgFromRawOffsetDescription(),
+            TagJpgFromRawLength => GetJpgFromRawLengthDescription(),
             _ => base.GetDescription(tagType)
         };
     }
@@ -112,9 +114,16 @@ public sealed class X3fDescriptor(X3fDirectory directory) : TagDescriptor<X3fDir
     public string? GetQualityDescription()
         => Lookup(TagQuality, ("LOW", "Low"), ("MED", "Medium"), ("HI", "High"));
 
-    public string? GetPreviewImageDescription() => GetByteLengthDescription(TagPreviewImage);
+    public string? GetPreviewImageOffsetDescription() => GetBytesDescription(TagPreviewImageOffset);
 
-    public string? GetJpgFromRawDescription() => GetByteLengthDescription(TagJpgFromRaw);
+    public string? GetPreviewImageLengthDescription() => GetBytesDescription(TagPreviewImageLength);
+
+    public string? GetJpgFromRawOffsetDescription() => GetBytesDescription(TagJpgFromRawOffset);
+
+    public string? GetJpgFromRawLengthDescription() => GetBytesDescription(TagJpgFromRawLength);
+
+    private string? GetBytesDescription(int tagType)
+        => Directory.GetString(tagType) is { } value ? value + " bytes" : null;
 
     private string? GetFractionDescription(int tagType)
         => TryGetNumber(tagType, out var value) ? PrintFraction(value) : base.GetDescription(tagType);

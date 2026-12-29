@@ -71,11 +71,14 @@ public sealed class X3fDirectory : Directory
     public const int TagExposureTime = 58;
     public const int TagVersionBf = 59;
 
-    // Images
-    public const int TagPreviewImage = 60;
-    public const int TagJpgFromRaw = 61;
     public const int TagHeaderWhiteBalance = 62;
     public const int TagHeaderSceneCaptureType = 63;
+
+    // Where the embedded JPEG images are, relative to the start of the file
+    public const int TagPreviewImageOffset = 60;
+    public const int TagJpgFromRawOffset = 61;
+    public const int TagPreviewImageLength = 64;
+    public const int TagJpgFromRawLength = 65;
 
     private static readonly Dictionary<int, string> _tagNameMap = new()
     {
@@ -138,8 +141,10 @@ public sealed class X3fDirectory : Directory
         { TagShutterSpeedDisplayed, "Shutter Speed Displayed" },
         { TagExposureTime, "Exposure Time" },
         { TagVersionBf, "Version BF" },
-        { TagPreviewImage, "Preview Image" },
-        { TagJpgFromRaw, "Jpg From Raw" },
+        { TagPreviewImageOffset, "Preview Image Offset" },
+        { TagPreviewImageLength, "Preview Image Length" },
+        { TagJpgFromRawOffset, "Jpg From Raw Offset" },
+        { TagJpgFromRawLength, "Jpg From Raw Length" },
         { TagHeaderWhiteBalance, "White Balance (Header)" },
         { TagHeaderSceneCaptureType, "Scene Capture Type (Header)" },
     };

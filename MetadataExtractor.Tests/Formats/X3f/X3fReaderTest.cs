@@ -97,7 +97,9 @@ public sealed class X3fReaderTest
         Assert.Equal(1760, directory.GetInt32(X3fDirectory.TagImageHeight));
         Assert.Equal("SIGMA", directory.GetString(X3fDirectory.TagMake));
         Assert.Equal("SD1", directory.GetString(X3fDirectory.TagModel));
-        Assert.Equal(jpeg.Length, Assert.IsType<byte[]>(directory.GetObject(X3fDirectory.TagJpgFromRaw)).Length);
+        var jpegOffset = directory.GetInt64(X3fDirectory.TagJpgFromRawOffset);
+        Assert.Equal(jpeg.Length, directory.GetInt64(X3fDirectory.TagJpgFromRawLength));
+        Assert.Equal(jpeg, x3f.AsSpan((int)jpegOffset, jpeg.Length).ToArray());
         Assert.Equal("SIGMA Photo", Assert.Single(directories.OfType<ExifIfd0Directory>()).GetString(ExifDirectoryBase.TagSoftware));
     }
 
@@ -206,7 +208,19 @@ public sealed class X3fReaderTest
         var directories = Read(X3fWithImages(jpeg, 1), FileType.X3f);
 
         Assert.Equal("SIGMA Photo", Assert.Single(directories.OfType<ExifIfd0Directory>()).GetString(ExifDirectoryBase.TagSoftware));
-        Assert.True(Assert.Single(directories.OfType<X3fDirectory>()).ContainsTag(X3fDirectory.TagJpgFromRaw));
+        Assert.True(Assert.Single(directories.OfType<X3fDirectory>()).ContainsTag(X3fDirectory.TagJpgFromRawOffset));
+    }
+
+    [Fact]
+    public void ReadsExifOfAJpegLargerThanItIsReasonableToLoad()
+    {
+        var exif = Concat(Ascii("Exif\0\0"), Tiff("SIGMA Photo"));
+        var jpeg = Concat([0xFF, 0xD8, 0xFF, 0xE1], UInt16Be(exif.Length + 2), exif, [0xFF, 0xDA, 0, 2], new byte[20 * 1024 * 1024], [0xFF, 0xD9]);
+
+        var directories = Read(X3fWithImages(jpeg, 1), FileType.X3f);
+
+        Assert.Equal("SIGMA Photo", Assert.Single(directories.OfType<ExifIfd0Directory>()).GetString(ExifDirectoryBase.TagSoftware));
+        Assert.Equal(jpeg.Length, Assert.Single(directories.OfType<X3fDirectory>()).GetInt64(X3fDirectory.TagJpgFromRawLength));
     }
 
     [Fact]
@@ -218,8 +232,8 @@ public sealed class X3fReaderTest
         var directories = Read(X3fWithImages(jpeg, 1), FileType.X3f);
 
         var directory = Assert.Single(directories.OfType<X3fDirectory>());
-        Assert.True(directory.ContainsTag(X3fDirectory.TagPreviewImage));
-        Assert.False(directory.ContainsTag(X3fDirectory.TagJpgFromRaw));
+        Assert.True(directory.ContainsTag(X3fDirectory.TagPreviewImageOffset));
+        Assert.False(directory.ContainsTag(X3fDirectory.TagJpgFromRawOffset));
     }
 
     [Fact]

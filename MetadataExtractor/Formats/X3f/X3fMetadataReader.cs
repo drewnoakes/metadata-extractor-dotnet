@@ -13,17 +13,20 @@ namespace MetadataExtractor.Formats.X3f;
 /// <summary>Reads Sigma and Foveon raw files (X3F, "FOVb").</summary>
 /// <remarks>
 /// Reads the header (unique id, image size, rotation, white balance and the extended adjustments of versions 2.1 and later),
-/// the properties section (camera, exposure and lens settings), the embedded JPEG images and the Exif data of the one that has it, like ExifTool does.
+/// the properties section (camera, exposure and lens settings), where the embedded JPEG images are, and the Exif data of the one that has it, like ExifTool does.
 /// </remarks>
 public static class X3fMetadataReader
 {
     private const int ImageSectionHeaderSize = 28;
     private const int MaxDirectoryEntries = 100;
-    private const int MaxImageBytes = 16 * 1024 * 1024;
     private static readonly byte[] _jpegImageHeader = [(byte)'S', (byte)'E', (byte)'C', (byte)'i', 0, 0, 2, 0, 2, 0, 0, 0, 0x12, 0, 0, 0];
     private const int MaxPropertiesBytes = 1024 * 1024;
     private const int MaxProperties = 1000;
-    private const long MaxTotalBytes = 32L * 1024 * 1024;
+    private const long MaxTotalPropertiesBytes = 32L * 1024 * 1024;
+
+    // The JPEG directory is left out, because the size of the JPEG is the size of the preview, not of the image
+    private static readonly IReadOnlyList<IJpegSegmentMetadataReader> _jpegReaders = JpegMetadataReader.AllReaders.Where(r => r is not JpegReader).ToList();
+    private static readonly HashSet<JpegSegmentType> _jpegSegmentTypes = new(_jpegReaders.SelectMany(r => r.SegmentTypes));
 
     /// <exception cref="IOException"/>
     /// <exception cref="ArgumentException">Stream does not support seeking.</exception>
@@ -60,14 +63,15 @@ public static class X3fMetadataReader
             }
 
             var ranges = new List<(long Start, long End)>();
-            long totalBytes = 0;
+            long totalPropertiesBytes = 0;
             foreach (var (offset, size, type) in ReadDirectory(reader, stream, origin))
             {
                 if (type is not ("PROP" or "IMAG" or "IMA2"))
                     continue;
 
-                // Skip sections that overlap one already read, and bound the total, so that a small file can't make us
-                // parse the same bytes many times.
+                // Skip sections that overlap one already read, so that a small file can't make us parse the same bytes
+                // many times. The properties are read into memory, so their total is bounded too; images are read from the
+                // stream, up to the start of the compressed data.
                 var end = offset + size;
                 if (ranges.Exists(r => offset < r.End && r.Start < end))
                     continue;
@@ -77,10 +81,13 @@ public static class X3fMetadataReader
                 if (isProperties ? !IsReadableProperties(size) : !IsJpegImage(reader, stream, origin, offset, size))
                     continue;
 
-                if (totalBytes + size > MaxTotalBytes)
-                    continue;
+                if (isProperties)
+                {
+                    if (totalPropertiesBytes + size > MaxTotalPropertiesBytes)
+                        continue;
+                    totalPropertiesBytes += size;
+                }
                 ranges.Add((offset, end));
-                totalBytes += size;
 
                 if (isProperties)
                     ReadProperties(reader, stream, origin, offset, size, directory, headerValues);
@@ -369,37 +376,54 @@ public static class X3fMetadataReader
     // The JPEG compressed image of an IMAG or IMA2 section (version 2.0, type 2, format 18), like ExifTool.
     // One that has Exif data (all models but the SD9 and SD10) is the JpgFromRaw: its Exif directories are added, but not the
     // JPEG directory, because the size of the JPEG is the size of the preview, not of the image.
+    // The segments are read from the stream up to the start of the compressed data, so the image itself is not loaded;
+    // where it is in the file is recorded instead.
     private static IEnumerable<Directory> ReadImage(SequentialStreamReader reader, Stream stream, long origin, long offset, long size, X3fDirectory directory)
     {
         if (!IsJpegImage(reader, stream, origin, offset, size))
             return [];
 
-        stream.Position = origin + offset + ImageSectionHeaderSize;
-        var data = reader.GetBytes((int)(size - ImageSectionHeaderSize));
-        if (!HasExif(data))
+        var jpegOffset = offset + ImageSectionHeaderSize;
+        var jpegLength = size - ImageSectionHeaderSize;
+
+        var segments = new List<JpegSegment>();
+        try
         {
-            if (!directory.ContainsTag(X3fDirectory.TagPreviewImage))
-                directory.Set(X3fDirectory.TagPreviewImage, data);
-            return [];
+            var window = new SectionStream(stream, origin + jpegOffset, jpegLength);
+            foreach (var segment in JpegSegmentReader.ReadSegments(new SequentialStreamReader(window), _jpegSegmentTypes))
+                segments.Add(segment);
+        }
+        catch (Exception ex) when (ex is ImageProcessingException or IOException)
+        {
+            // The JPEG is cut off or damaged; use the segments read before that
         }
 
-        if (!directory.ContainsTag(X3fDirectory.TagJpgFromRaw))
-            directory.Set(X3fDirectory.TagJpgFromRaw, data);
+        var hasExif = segments.Exists(s => s.Type == JpegSegmentType.App1 && ExifReader.StartsWithJpegExifPreamble(s.Bytes));
+        var (offsetTag, lengthTag) = hasExif
+            ? (X3fDirectory.TagJpgFromRawOffset, X3fDirectory.TagJpgFromRawLength)
+            : (X3fDirectory.TagPreviewImageOffset, X3fDirectory.TagPreviewImageLength);
+        if (!directory.ContainsTag(offsetTag))
+        {
+            directory.Set(offsetTag, jpegOffset);
+            directory.Set(lengthTag, jpegLength);
+        }
+
+        if (!hasExif)
+            return [];
 
         try
         {
-            return JpegMetadataReader.ReadMetadata(new MemoryStream(data)).Where(d => d is not JpegDirectory).ToList();
+            return JpegMetadataReader.ProcessJpegSegments(_jpegReaders, segments);
         }
         catch (Exception ex) when (ex is ImageProcessingException or MetadataException or NotSupportedException or OverflowException or ArgumentException or IndexOutOfRangeException or IOException)
         {
-            // The JPEG is cut off, no Exif data.
             return [];
         }
     }
 
     private static bool IsJpegImage(SequentialStreamReader reader, Stream stream, long origin, long offset, long size)
     {
-        if (size <= ImageSectionHeaderSize + 3 || size - ImageSectionHeaderSize > MaxImageBytes)
+        if (size <= ImageSectionHeaderSize + 3)
             return false;
 
         stream.Position = origin + offset;
@@ -407,36 +431,47 @@ public static class X3fMetadataReader
         return sectionHeader.AsSpan(0, _jpegImageHeader.Length).SequenceEqual(_jpegImageHeader);
     }
 
-    // Whether an APP1 segment with the Exif preamble comes before the image data (it may follow APP0/JFIF, and an APP1 may hold XMP).
-    private static bool HasExif(byte[] data)
+    // A read-only view of part of a stream, so that a damaged JPEG can't be read beyond its section
+    private sealed class SectionStream(Stream stream, long start, long length) : Stream
     {
-        if (data.Length < 4 || data[0] != 0xFF || data[1] != 0xD8)
-            return false;
+        private long _position;
 
-        var position = 2;
-        while (position + 4 <= data.Length)
+        public override bool CanRead => true;
+        public override bool CanSeek => true;
+        public override bool CanWrite => false;
+        public override long Length => length;
+
+        public override long Position
         {
-            if (data[position] != 0xFF)
-                return false;
-            var marker = data[position + 1];
-            if (marker == 0xFF)
-            {
-                position++;
-                continue;
-            }
-
-            // SOS, EOI, or a marker without a length
-            if (marker is 0xDA or 0xD9 or 0x00 or 0x01 or (>= 0xD0 and <= 0xD8))
-                return false;
-
-            var length = BinaryPrimitives.ReadUInt16BigEndian(data.AsSpan(position + 2));
-            if (length < 2)
-                return false;
-            if (marker == 0xE1 && ExifReader.StartsWithJpegExifPreamble(data.AsSpan(position + 4, Math.Min(length - 2, data.Length - position - 4))))
-                return true;
-            position += 2 + length;
+            get => _position;
+            set => _position = value >= 0 ? value : throw new ArgumentOutOfRangeException(nameof(value));
         }
 
-        return false;
+        public override int Read(byte[] buffer, int offset, int count)
+        {
+            var remaining = length - _position;
+            if (remaining <= 0)
+                return 0;
+
+            stream.Position = start + _position;
+            var read = stream.Read(buffer, offset, (int)Math.Min(count, remaining));
+            _position += read;
+            return read;
+        }
+
+        public override long Seek(long offset, SeekOrigin origin)
+        {
+            Position = origin switch
+            {
+                SeekOrigin.Begin => offset,
+                SeekOrigin.Current => _position + offset,
+                _ => length + offset
+            };
+            return _position;
+        }
+
+        public override void Flush() { }
+        public override void SetLength(long value) => throw new NotSupportedException();
+        public override void Write(byte[] buffer, int offset, int count) => throw new NotSupportedException();
     }
 }
