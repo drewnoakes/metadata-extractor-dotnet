@@ -42,7 +42,8 @@ in another UUID or an arbitrary choice between candidate parents. Nested TIFF
 relationships are retained.
 
 - .NET reads these payloads through the QuickTime reader. CMT roots without an
-  unambiguous Exif parent remain roots; there is no CR3 container directory.
+  unambiguous Exif parent remain roots; they are not attached to `Cr3Directory`,
+  which stores CR3-specific container fields.
   The public `QuickTimeTiffHandler<T>` type and constructor are unchanged.
 - Java uses the separate `imaging/cr3/` reader. Its `Cr3Directory` represents
   the enclosing container and remains the parent when an Exif parent cannot
@@ -56,3 +57,6 @@ relationships are retained.
 
 [ISO base media / MP4](MP4.md) describes the related box format and the different
 Java/.NET package layouts.
+
+[Canon CR3](CR3.md) describes the Canon-specific metadata also read by the .NET
+QuickTime implementation.

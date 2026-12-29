@@ -1,6 +1,11 @@
 ﻿#nullable enable
 abstract MetadataExtractor.IO.IndexedReader.GetBytes(int index, System.Span<byte> bytes) -> void
 abstract MetadataExtractor.IO.SequentialReader.GetBytes(System.Span<byte> bytes) -> void
+const MetadataExtractor.Formats.Cr3.Cr3Directory.TagCompressorVersion = 1 -> int
+const MetadataExtractor.Formats.Cr3.Cr3Directory.TagPreviewHeight = 5 -> int
+const MetadataExtractor.Formats.Cr3.Cr3Directory.TagPreviewWidth = 4 -> int
+const MetadataExtractor.Formats.Cr3.Cr3Directory.TagThumbnailHeight = 3 -> int
+const MetadataExtractor.Formats.Cr3.Cr3Directory.TagThumbnailWidth = 2 -> int
 const MetadataExtractor.Formats.Dng.DngDirectory.TagActiveArea = 50829 -> int
 const MetadataExtractor.Formats.Dng.DngDirectory.TagAnalogBalance = 50727 -> int
 const MetadataExtractor.Formats.Dng.DngDirectory.TagAntiAliasStrength = 50738 -> int
@@ -129,6 +134,15 @@ const MetadataExtractor.Formats.Exif.Makernotes.AppleRunTimeMakernoteDirectory.T
 const MetadataExtractor.Formats.Exif.Makernotes.AppleRunTimeMakernoteDirectory.TagFlags = 1 -> int
 const MetadataExtractor.Formats.Exif.Makernotes.AppleRunTimeMakernoteDirectory.TagScale = 3 -> int
 const MetadataExtractor.Formats.Exif.Makernotes.AppleRunTimeMakernoteDirectory.TagValue = 4 -> int
+const MetadataExtractor.Formats.Exif.Makernotes.CanonMakernoteDirectory.CameraSettings.TagClarity = 49459 -> int
+const MetadataExtractor.Formats.Exif.Makernotes.CanonMakernoteDirectory.CameraSettings.TagFocusBracketing = 49458 -> int
+const MetadataExtractor.Formats.Exif.Makernotes.CanonMakernoteDirectory.CameraSettings.TagHdrPq = 49460 -> int
+const MetadataExtractor.Formats.Exif.Makernotes.CanonMakernoteDirectory.FocalLength.TagFocalType = 49664 -> int
+const MetadataExtractor.Formats.Exif.Makernotes.CanonMakernoteDirectory.TagAfConfigArray = 16424 -> int
+const MetadataExtractor.Formats.Exif.Makernotes.CanonMakernoteDirectory.TagHdrInfoArray = 16421 -> int
+const MetadataExtractor.Formats.Exif.Makernotes.CanonMakernoteDirectory.TagLevelInfoArray = 16473 -> int
+const MetadataExtractor.Formats.Exif.Makernotes.CanonMakernoteDirectory.TagMultiExposureArray = 16417 -> int
+const MetadataExtractor.Formats.Exif.Makernotes.CanonMakernoteDirectory.TagRawBurstModeRoll = 16447 -> int
 const MetadataExtractor.Formats.Exif.Makernotes.FujifilmMakernoteDirectory.TagImageNumber = 5176 -> int
 const MetadataExtractor.Formats.Exif.Makernotes.NikonPictureControl1Directory.TagBrightness = 52 -> int
 const MetadataExtractor.Formats.Exif.Makernotes.NikonPictureControl1Directory.TagContrast = 51 -> int
@@ -358,6 +372,13 @@ override MetadataExtractor.Formats.Dng.DngDescriptor.GetDescription(int tagType)
 override MetadataExtractor.Formats.Dng.DngDirectory.Name.get -> string!
 override MetadataExtractor.Formats.Exif.Makernotes.AppleRunTimeMakernoteDescriptor.GetDescription(int tagType) -> string?
 override MetadataExtractor.Formats.Exif.Makernotes.AppleRunTimeMakernoteDirectory.Name.get -> string!
+MetadataExtractor.Formats.Cr3.Cr3Directory
+MetadataExtractor.Formats.Cr3.Cr3Directory.Cr3Directory() -> void
+MetadataExtractor.Formats.Exif.Makernotes.CanonMakernoteDescriptor.GetClarityDescription() -> string?
+MetadataExtractor.Formats.Exif.Makernotes.CanonMakernoteDescriptor.GetFocalTypeDescription() -> string?
+MetadataExtractor.Formats.Exif.Makernotes.CanonMakernoteDescriptor.GetFocusBracketingDescription() -> string?
+MetadataExtractor.Formats.Exif.Makernotes.CanonMakernoteDescriptor.GetHdrPqDescription() -> string?
+override MetadataExtractor.Formats.Cr3.Cr3Directory.Name.get -> string!
 override MetadataExtractor.Formats.Exif.Makernotes.NikonPictureControl1Descriptor.GetDescription(int tagType) -> string?
 override MetadataExtractor.Formats.Exif.Makernotes.NikonPictureControl1Directory.Name.get -> string!
 override MetadataExtractor.Formats.Exif.Makernotes.NikonPictureControl2Descriptor.GetDescription(int tagType) -> string?

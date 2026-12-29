@@ -1,6 +1,7 @@
 // Copyright (c) Drew Noakes and contributors. All Rights Reserved. Licensed under the Apache License, Version 2.0. See LICENSE in the project root for license information.
 
 using System.Globalization;
+using MetadataExtractor.Formats.Cr3;
 using MetadataExtractor.Formats.Exif;
 using MetadataExtractor.Formats.Exif.Makernotes;
 using MetadataExtractor.Formats.Tiff;
@@ -13,6 +14,8 @@ namespace MetadataExtractor.Formats.QuickTime;
 
 public static class QuickTimeMetadataReader
 {
+    private const int MaxCr3MetadataBytes = 16 * 1024 * 1024;
+
     private static readonly DateTime _epoch = new(1904, 1, 1);
     private static readonly int[] _supportedAtomValueTypes = [1, 13, 14, 23, 27];
     private static readonly string[] _itemListDatePatterns =
@@ -28,6 +31,7 @@ public static class QuickTimeMetadataReader
     {
         var directories = new List<Directory>();
         QuickTimeMetadataHeaderDirectory? metaHeaderDirectory = null;
+        Cr3Directory? cr3Directory = null;
 
         QuickTimeReader.ProcessAtoms(stream, Handler);
 
@@ -47,6 +51,22 @@ public static class QuickTimeMetadataReader
         void AddError(string message)
         {
             GetMetaHeaderDirectory().AddError(message);
+        }
+
+        Cr3Directory GetCr3Directory()
+        {
+            if (cr3Directory is null)
+            {
+                cr3Directory = new Cr3Directory();
+                directories.Add(cr3Directory);
+            }
+
+            return cr3Directory;
+        }
+
+        void AddCr3Error(string message)
+        {
+            GetCr3Directory().AddError(message);
         }
 
         void TrakHandler(AtomCallbackArgs a)
@@ -123,7 +143,7 @@ public static class QuickTimeMetadataReader
             var makernoteDirectories = new List<CanonMakernoteDirectory>();
             var gpsDirectories = new List<GpsDirectory>();
 
-            container.ProcessChildren(UuidHandler, AddError);
+            container.ProcessChildren(UuidHandler, AddCr3Error);
 
             // CMT atoms may arrive out of order. Resolve only unambiguous parents
             // from this UUID, never from another metadata container.
@@ -146,34 +166,129 @@ public static class QuickTimeMetadataReader
                 switch (a.TypeString)
                 {
                     case "CMT1":
-                        ReadTiff(a, ifd0Directories);
+                        ReadCr3Tiff(a, ifd0Directories);
                         break;
                     case "CMT2":
-                        ReadTiff(a, exifDirectories);
+                        ReadCr3Tiff(a, exifDirectories);
                         break;
                     case "CMT3":
-                        ReadTiff(a, makernoteDirectories);
+                        ReadCr3Tiff(a, makernoteDirectories);
                         break;
                     case "CMT4":
-                        ReadTiff(a, gpsDirectories);
+                        ReadCr3Tiff(a, gpsDirectories);
                         break;
+                    case "CNCV":
+                    {
+                        if (a.BytesLeft > MaxCr3MetadataBytes)
+                        {
+                            AddCr3Error("CR3 compressor version exceeds the 16 MiB limit.");
+                            break;
+                        }
+
+                        StringBuilder version = new();
+                        byte[] buffer = new byte[256];
+                        int remaining = (int)a.BytesLeft;
+                        while (remaining > 0)
+                        {
+                            int count = Math.Min(remaining, buffer.Length);
+                            a.Reader.GetBytes(buffer, 0, count);
+                            remaining -= count;
+
+                            int terminator = Array.IndexOf(buffer, (byte)0, 0, count);
+                            int length = terminator < 0 ? count : terminator;
+                            version.Append(Encoding.ASCII.GetString(buffer, 0, length));
+                            if (terminator >= 0)
+                                break;
+                        }
+
+                        GetCr3Directory().Set(Cr3Directory.TagCompressorVersion, version.ToString());
+                        break;
+                    }
+                    case "THMB":
+                    {
+                        if (a.BytesLeft < 8)
+                        {
+                            AddCr3Error("Invalid CR3 thumbnail header size.");
+                            break;
+                        }
+
+                        a.Reader.Skip(4); // Version and flags.
+                        var width = a.Reader.GetUInt16();
+                        var height = a.Reader.GetUInt16();
+                        GetCr3Directory().Set(Cr3Directory.TagThumbnailWidth, width);
+                        GetCr3Directory().Set(Cr3Directory.TagThumbnailHeight, height);
+                        break;
+                    }
                 }
+            }
+        }
+
+        void ReadCr3Tiff<T>(AtomCallbackArgs a, List<T> roots) where T : Directory, new()
+        {
+            if (a.BytesLeft > MaxCr3MetadataBytes)
+            {
+                AddCr3Error($"CR3 {a.TypeString} payload exceeds the 16 MiB limit.");
+                return;
             }
 
-            void ReadTiff<T>(AtomCallbackArgs a, List<T> roots) where T : Directory, new()
+            var handler = new QuickTimeTiffHandler<T>(directories);
+            try
             {
-                var handler = new QuickTimeTiffHandler<T>(directories);
-                var reader = new IndexedSeekingReader(a.Stream, (int)a.Reader.Position);
-                try
-                {
-                    TiffReader.ProcessTiff(reader, handler);
-                }
-                finally
-                {
-                    if (handler.RootDirectory is { } root)
-                        roots.Add(root);
-                }
+                // TIFF offsets must be relative to, and bounded by, this CMT payload.
+                var reader = new ByteArrayReader(a.Reader.GetBytes((int)a.BytesLeft));
+                TiffReader.ProcessTiff(reader, handler);
             }
+            catch (TiffProcessingException e)
+            {
+                AddCr3Error($"Error processing CR3 {a.TypeString}: {e.Message}");
+            }
+            catch (IOException e)
+            {
+                AddCr3Error($"Error reading CR3 {a.TypeString}: {e.Message}");
+            }
+            catch (OverflowException e)
+            {
+                AddCr3Error($"Error processing CR3 {a.TypeString}: {e.Message}");
+            }
+            finally
+            {
+                if (handler.RootDirectory is { } root)
+                    roots.Add(root);
+            }
+        }
+
+        void ReadCr3Preview(AtomCallbackArgs a)
+        {
+            if (a.BytesLeft < 8)
+            {
+                AddCr3Error("Invalid CR3 preview preamble size.");
+                return;
+            }
+
+            a.Reader.Skip(8);
+            var foundPreview = false;
+            a.ProcessChildren(preview =>
+            {
+                if (preview.TypeString != "PRVW")
+                    return;
+
+                foundPreview = true;
+                if (preview.BytesLeft < 10)
+                {
+                    AddCr3Error("Invalid CR3 preview header size.");
+                    return;
+                }
+
+                preview.Reader.Skip(6); // Flags and reserved field.
+                var width = preview.Reader.GetUInt16();
+                var height = preview.Reader.GetUInt16();
+                GetCr3Directory().Set(Cr3Directory.TagPreviewWidth, width);
+                GetCr3Directory().Set(Cr3Directory.TagPreviewHeight, height);
+                preview.Reader.Skip(preview.BytesLeft);
+            }, AddCr3Error);
+
+            if (!foundPreview)
+                AddCr3Error("CR3 preview UUID does not contain a valid PRVW box.");
         }
 
         void UserDataHandler(AtomCallbackArgs a)
@@ -484,6 +599,12 @@ public static class QuickTimeMetadataReader
                 case "uuid":
                 {
                     ReadOnlySpan<byte> cr3 = [0x85, 0xc0, 0xb6, 0x87, 0x82, 0x0f, 0x11, 0xe0, 0x81, 0x11, 0xf4, 0xce, 0x46, 0x2b, 0x6a, 0x48];
+                    if (a.BytesLeft < cr3.Length)
+                    {
+                        AddError("Invalid UUID atom size.");
+                        break;
+                    }
+
                     Span<byte> actual = stackalloc byte[cr3.Length];
                     a.Reader.GetBytes(actual);
                     if (cr3.SequenceEqual(actual))
@@ -538,6 +659,7 @@ public static class QuickTimeMetadataReader
                 case "uuid":
                 {
                     ReadOnlySpan<byte> xmp = [0xbe, 0x7a, 0xcf, 0xcb, 0x97, 0xa9, 0x42, 0xe8, 0x9c, 0x71, 0x99, 0x94, 0x91, 0xe3, 0xaf, 0xac];
+                    ReadOnlySpan<byte> preview = [0xea, 0xf4, 0x2b, 0x5e, 0x1c, 0x98, 0x4b, 0x88, 0xb9, 0xfb, 0xb7, 0xdc, 0x40, 0x6e, 0x4d, 0x16];
                     if (a.BytesLeft >= xmp.Length)
                     {
                         Span<byte> uuid = stackalloc byte[16]; // xmp length is 16
@@ -548,6 +670,10 @@ public static class QuickTimeMetadataReader
                             var xmpBytes = a.Reader.GetNullTerminatedBytes((int)a.BytesLeft);
                             var xmpDirectory = new XmpReader().Extract(xmpBytes);
                             directories.Add(xmpDirectory);
+                        }
+                        else if (preview.SequenceEqual(uuid))
+                        {
+                            ReadCr3Preview(a);
                         }
                     }
                     break;
