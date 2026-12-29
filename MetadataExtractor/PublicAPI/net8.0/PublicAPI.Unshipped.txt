@@ -550,6 +550,34 @@ override MetadataExtractor.Formats.X3f.X3fDirectory.Name.get -> string!
 static MetadataExtractor.Formats.X3f.X3fMetadataReader.ReadMetadata(System.IO.Stream! stream) -> System.Collections.Generic.IReadOnlyList<MetadataExtractor.Directory!>!
 MetadataExtractor.Formats.X3f.X3fDescriptor
 MetadataExtractor.Formats.X3f.X3fDescriptor.X3fDescriptor(MetadataExtractor.Formats.X3f.X3fDirectory! directory) -> void
+MetadataExtractor.Formats.X3f.X3fDescriptor.GetMarkBitsDescription() -> string?
+MetadataExtractor.Formats.X3f.X3fDescriptor.GetExposureAdjustDescription() -> string?
+MetadataExtractor.Formats.X3f.X3fDescriptor.GetContrastDescription() -> string?
+MetadataExtractor.Formats.X3f.X3fDescriptor.GetShadowDescription() -> string?
+MetadataExtractor.Formats.X3f.X3fDescriptor.GetHighlightDescription() -> string?
+MetadataExtractor.Formats.X3f.X3fDescriptor.GetSaturationDescription() -> string?
+MetadataExtractor.Formats.X3f.X3fDescriptor.GetSharpnessDescription() -> string?
+MetadataExtractor.Formats.X3f.X3fDescriptor.GetRedAdjustDescription() -> string?
+MetadataExtractor.Formats.X3f.X3fDescriptor.GetGreenAdjustDescription() -> string?
+MetadataExtractor.Formats.X3f.X3fDescriptor.GetBlueAdjustDescription() -> string?
+MetadataExtractor.Formats.X3f.X3fDescriptor.GetX3FillLightDescription() -> string?
+MetadataExtractor.Formats.X3f.X3fDescriptor.GetFNumberDescription() -> string?
+MetadataExtractor.Formats.X3f.X3fDescriptor.GetFocalLengthDescription() -> string?
+MetadataExtractor.Formats.X3f.X3fDescriptor.GetFocalLengthIn35mmFormatDescription() -> string?
+MetadataExtractor.Formats.X3f.X3fDescriptor.GetSensorTemperatureDescription() -> string?
+MetadataExtractor.Formats.X3f.X3fDescriptor.GetExposureCompensationDescription() -> string?
+MetadataExtractor.Formats.X3f.X3fDescriptor.GetNetExposureCompensationDescription() -> string?
+MetadataExtractor.Formats.X3f.X3fDescriptor.GetIntegrationTimeDescription() -> string?
+MetadataExtractor.Formats.X3f.X3fDescriptor.GetExposureTimeDescription() -> string?
+MetadataExtractor.Formats.X3f.X3fDescriptor.GetFlashModeDescription() -> string?
+MetadataExtractor.Formats.X3f.X3fDescriptor.GetLensTypeDescription() -> string?
+MetadataExtractor.Formats.X3f.X3fDescriptor.GetMeteringModeDescription() -> string?
+MetadataExtractor.Formats.X3f.X3fDescriptor.GetDriveModeDescription() -> string?
+MetadataExtractor.Formats.X3f.X3fDescriptor.GetFocusDescription() -> string?
+MetadataExtractor.Formats.X3f.X3fDescriptor.GetExposureProgramDescription() -> string?
+MetadataExtractor.Formats.X3f.X3fDescriptor.GetQualityDescription() -> string?
+MetadataExtractor.Formats.X3f.X3fDescriptor.GetPreviewImageDescription() -> string?
+MetadataExtractor.Formats.X3f.X3fDescriptor.GetJpgFromRawDescription() -> string?
 const MetadataExtractor.Formats.X3f.X3fDirectory.TagAFArea = 25 -> int
 const MetadataExtractor.Formats.X3f.X3fDirectory.TagAFInFocus = 26 -> int
 const MetadataExtractor.Formats.X3f.X3fDirectory.TagApertureDisplayed = 28 -> int

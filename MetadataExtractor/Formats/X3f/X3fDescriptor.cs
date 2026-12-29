@@ -1,6 +1,7 @@
 // Copyright (c) Drew Noakes and contributors. All Rights Reserved. Licensed under the Apache License, Version 2.0. See LICENSE in the project root for license information.
 
 using System.Globalization;
+using static MetadataExtractor.Formats.X3f.X3fDirectory;
 
 namespace MetadataExtractor.Formats.X3f;
 
@@ -9,59 +10,117 @@ public sealed class X3fDescriptor(X3fDirectory directory) : TagDescriptor<X3fDir
 {
     public override string? GetDescription(int tagType)
     {
-        switch (tagType)
+        return tagType switch
         {
-            case X3fDirectory.TagMarkBits:
-                return Directory.TryGetInt64(tagType, out var bits) && bits == 0 ? "(none)" : base.GetDescription(tagType);
-            case X3fDirectory.TagExposureAdjust:
-            case X3fDirectory.TagContrast:
-            case X3fDirectory.TagShadow:
-            case X3fDirectory.TagHighlight:
-            case X3fDirectory.TagSaturation:
-            case X3fDirectory.TagSharpness:
-            case X3fDirectory.TagRedAdjust:
-            case X3fDirectory.TagGreenAdjust:
-            case X3fDirectory.TagBlueAdjust:
-            case X3fDirectory.TagX3FillLight:
-            case X3fDirectory.TagFNumber:
-                return Format(tagType, "F1", "");
-            case X3fDirectory.TagFocalLength:
-            case X3fDirectory.TagFocalLengthIn35mmFormat:
-                return Format(tagType, "F1", " mm");
-            case X3fDirectory.TagSensorTemperature:
-                return Directory.GetString(tagType) is { } temperature ? temperature + " C" : base.GetDescription(tagType);
-            case X3fDirectory.TagExposureCompensation:
-            case X3fDirectory.TagNetExposureCompensation:
-                return TryGetNumber(tagType, out var compensation) ? PrintFraction(compensation) : base.GetDescription(tagType);
-            case X3fDirectory.TagIntegrationTime:
-            case X3fDirectory.TagExposureTime:
-                return TryGetNumber(tagType, out var seconds) ? PrintExposureTime(seconds) : base.GetDescription(tagType);
-            case X3fDirectory.TagFlashMode:
-                return Directory.GetString(tagType) is { Length: > 0 } flash ? char.ToUpperInvariant(flash[0]) + flash.Substring(1).ToLowerInvariant() : null;
-            case X3fDirectory.TagLensType:
-                return Directory.GetObject(tagType) switch
-                {
-                    long lens => X3fLensTypes.GetName(lens) ?? "Unknown (0x" + lens.ToString("x", CultureInfo.InvariantCulture) + ")",
-                    string text => "Unknown (" + text + ")",
-                    _ => base.GetDescription(tagType)
-                };
-            case X3fDirectory.TagMeteringMode:
-                return Lookup(tagType, ("8", "8-segment"), ("C", "Center-weighted average"), ("A", "Average"));
-            case X3fDirectory.TagDriveMode:
-                return Lookup(tagType, ("SINGLE", "Single Shot"), ("MULTI", "Multi Shot"), ("2S", "2 s Timer"), ("10S", "10 s Timer"), ("UP", "Mirror Up"), ("AB", "Auto Bracket"), ("OFF", "Off"));
-            case X3fDirectory.TagFocus:
-                return Lookup(tagType, ("AF", "Auto-focus Locked"), ("NO LOCK", "Auto-focus Didn't Lock"), ("M", "Manual"));
-            case X3fDirectory.TagExposureProgram:
-                return Lookup(tagType, ("P", "Program"), ("A", "Aperture Priority"), ("S", "Shutter Priority"), ("M", "Manual"));
-            case X3fDirectory.TagQuality:
-                return Lookup(tagType, ("LOW", "Low"), ("MED", "Medium"), ("HI", "High"));
-            case X3fDirectory.TagPreviewImage:
-            case X3fDirectory.TagJpgFromRaw:
-                return GetByteLengthDescription(tagType);
-            default:
-                return base.GetDescription(tagType);
-        }
+            TagMarkBits => GetMarkBitsDescription(),
+            TagExposureAdjust => GetExposureAdjustDescription(),
+            TagContrast => GetContrastDescription(),
+            TagShadow => GetShadowDescription(),
+            TagHighlight => GetHighlightDescription(),
+            TagSaturation => GetSaturationDescription(),
+            TagSharpness => GetSharpnessDescription(),
+            TagRedAdjust => GetRedAdjustDescription(),
+            TagGreenAdjust => GetGreenAdjustDescription(),
+            TagBlueAdjust => GetBlueAdjustDescription(),
+            TagX3FillLight => GetX3FillLightDescription(),
+            TagFNumber => GetFNumberDescription(),
+            TagFocalLength => GetFocalLengthDescription(),
+            TagFocalLengthIn35mmFormat => GetFocalLengthIn35mmFormatDescription(),
+            TagSensorTemperature => GetSensorTemperatureDescription(),
+            TagExposureCompensation => GetExposureCompensationDescription(),
+            TagNetExposureCompensation => GetNetExposureCompensationDescription(),
+            TagIntegrationTime => GetIntegrationTimeDescription(),
+            TagExposureTime => GetExposureTimeDescription(),
+            TagFlashMode => GetFlashModeDescription(),
+            TagLensType => GetLensTypeDescription(),
+            TagMeteringMode => GetMeteringModeDescription(),
+            TagDriveMode => GetDriveModeDescription(),
+            TagFocus => GetFocusDescription(),
+            TagExposureProgram => GetExposureProgramDescription(),
+            TagQuality => GetQualityDescription(),
+            TagPreviewImage => GetPreviewImageDescription(),
+            TagJpgFromRaw => GetJpgFromRawDescription(),
+            _ => base.GetDescription(tagType)
+        };
     }
+
+    public string? GetMarkBitsDescription()
+        => Directory.TryGetInt64(TagMarkBits, out var bits) && bits == 0 ? "(none)" : base.GetDescription(TagMarkBits);
+
+    public string? GetExposureAdjustDescription() => Format(TagExposureAdjust, "F1", "");
+
+    public string? GetContrastDescription() => Format(TagContrast, "F1", "");
+
+    public string? GetShadowDescription() => Format(TagShadow, "F1", "");
+
+    public string? GetHighlightDescription() => Format(TagHighlight, "F1", "");
+
+    public string? GetSaturationDescription() => Format(TagSaturation, "F1", "");
+
+    public string? GetSharpnessDescription() => Format(TagSharpness, "F1", "");
+
+    public string? GetRedAdjustDescription() => Format(TagRedAdjust, "F1", "");
+
+    public string? GetGreenAdjustDescription() => Format(TagGreenAdjust, "F1", "");
+
+    public string? GetBlueAdjustDescription() => Format(TagBlueAdjust, "F1", "");
+
+    public string? GetX3FillLightDescription() => Format(TagX3FillLight, "F1", "");
+
+    public string? GetFNumberDescription() => Format(TagFNumber, "F1", "");
+
+    public string? GetFocalLengthDescription() => Format(TagFocalLength, "F1", " mm");
+
+    public string? GetFocalLengthIn35mmFormatDescription() => Format(TagFocalLengthIn35mmFormat, "F1", " mm");
+
+    public string? GetSensorTemperatureDescription()
+        => Directory.GetString(TagSensorTemperature) is { } temperature ? temperature + " C" : base.GetDescription(TagSensorTemperature);
+
+    public string? GetExposureCompensationDescription() => GetFractionDescription(TagExposureCompensation);
+
+    public string? GetNetExposureCompensationDescription() => GetFractionDescription(TagNetExposureCompensation);
+
+    public string? GetIntegrationTimeDescription() => GetExposureTimeDescription(TagIntegrationTime);
+
+    public string? GetExposureTimeDescription() => GetExposureTimeDescription(TagExposureTime);
+
+    public string? GetFlashModeDescription()
+        => Directory.GetString(TagFlashMode) is { Length: > 0 } flash ? char.ToUpperInvariant(flash[0]) + flash.Substring(1).ToLowerInvariant() : null;
+
+    public string? GetLensTypeDescription()
+    {
+        return Directory.GetObject(TagLensType) switch
+        {
+            long lens => X3fLensTypes.GetName(lens) ?? "Unknown (0x" + lens.ToString("x", CultureInfo.InvariantCulture) + ")",
+            string text => "Unknown (" + text + ")",
+            _ => base.GetDescription(TagLensType)
+        };
+    }
+
+    public string? GetMeteringModeDescription()
+        => Lookup(TagMeteringMode, ("8", "8-segment"), ("C", "Center-weighted average"), ("A", "Average"));
+
+    public string? GetDriveModeDescription()
+        => Lookup(TagDriveMode, ("SINGLE", "Single Shot"), ("MULTI", "Multi Shot"), ("2S", "2 s Timer"), ("10S", "10 s Timer"), ("UP", "Mirror Up"), ("AB", "Auto Bracket"), ("OFF", "Off"));
+
+    public string? GetFocusDescription()
+        => Lookup(TagFocus, ("AF", "Auto-focus Locked"), ("NO LOCK", "Auto-focus Didn't Lock"), ("M", "Manual"));
+
+    public string? GetExposureProgramDescription()
+        => Lookup(TagExposureProgram, ("P", "Program"), ("A", "Aperture Priority"), ("S", "Shutter Priority"), ("M", "Manual"));
+
+    public string? GetQualityDescription()
+        => Lookup(TagQuality, ("LOW", "Low"), ("MED", "Medium"), ("HI", "High"));
+
+    public string? GetPreviewImageDescription() => GetByteLengthDescription(TagPreviewImage);
+
+    public string? GetJpgFromRawDescription() => GetByteLengthDescription(TagJpgFromRaw);
+
+    private string? GetFractionDescription(int tagType)
+        => TryGetNumber(tagType, out var value) ? PrintFraction(value) : base.GetDescription(tagType);
+
+    private string? GetExposureTimeDescription(int tagType)
+        => TryGetNumber(tagType, out var seconds) ? PrintExposureTime(seconds) : base.GetDescription(tagType);
 
     // Numbers are stored as doubles by the reader; anything that did not parse is kept as text.
     private bool TryGetNumber(int tagType, out double value)
