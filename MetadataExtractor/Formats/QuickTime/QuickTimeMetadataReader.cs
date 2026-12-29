@@ -56,13 +56,17 @@ public static class QuickTimeMetadataReader
                 case "tkhd":
                 {
                     var directory = new QuickTimeTrackHeaderDirectory();
-                    directory.Set(QuickTimeTrackHeaderDirectory.TagVersion, a.Reader.GetByte());
+                    var version = a.Reader.GetByte();
+                    directory.Set(QuickTimeTrackHeaderDirectory.TagVersion, version);
                     directory.Set(QuickTimeTrackHeaderDirectory.TagFlags, a.Reader.GetBytes(3));
-                    directory.Set(QuickTimeTrackHeaderDirectory.TagCreated, _epoch.AddTicks(TimeSpan.TicksPerSecond * a.Reader.GetUInt32()));
-                    directory.Set(QuickTimeTrackHeaderDirectory.TagModified, _epoch.AddTicks(TimeSpan.TicksPerSecond * a.Reader.GetUInt32()));
+                    SetDate(directory, QuickTimeTrackHeaderDirectory.TagCreated, ReadTimeValue(a.Reader, version));
+                    SetDate(directory, QuickTimeTrackHeaderDirectory.TagModified, ReadTimeValue(a.Reader, version));
                     directory.Set(QuickTimeTrackHeaderDirectory.TagTrackId, a.Reader.GetUInt32());
                     a.Reader.Skip(4L);
-                    directory.Set(QuickTimeTrackHeaderDirectory.TagDuration, a.Reader.GetUInt32());
+                    if (version == 1)
+                        directory.Set(QuickTimeTrackHeaderDirectory.TagDuration, a.Reader.GetUInt64());
+                    else
+                        directory.Set(QuickTimeTrackHeaderDirectory.TagDuration, a.Reader.GetUInt32());
                     a.Reader.Skip(8L);
                     directory.Set(QuickTimeTrackHeaderDirectory.TagLayer, a.Reader.GetUInt16());
                     directory.Set(QuickTimeTrackHeaderDirectory.TagAlternateGroup, a.Reader.GetUInt16());
@@ -76,6 +80,20 @@ public static class QuickTimeMetadataReader
                     break;
                 }
             }
+        }
+
+        // Version 1 of the movie and track headers stores dates and durations in 64 bits instead of 32.
+        static ulong ReadTimeValue(SequentialReader reader, byte version)
+        {
+            return version == 1 ? reader.GetUInt64() : reader.GetUInt32();
+        }
+
+        static void SetDate(Directory directory, int tagType, ulong secondsSinceEpoch)
+        {
+            if (secondsSinceEpoch <= (ulong)((DateTime.MaxValue - _epoch).Ticks / TimeSpan.TicksPerSecond))
+                directory.Set(tagType, _epoch.AddTicks(TimeSpan.TicksPerSecond * (long)secondsSinceEpoch));
+            else
+                directory.AddError($"Date for tag \"{directory.GetTagName(tagType)}\" is out of range");
         }
 
         static void SetRotation(QuickTimeTrackHeaderDirectory directory)
@@ -412,13 +430,18 @@ public static class QuickTimeMetadataReader
                 case "mvhd":
                 {
                     var directory = new QuickTimeMovieHeaderDirectory();
-                    directory.Set(QuickTimeMovieHeaderDirectory.TagVersion, a.Reader.GetByte());
+                    var version = a.Reader.GetByte();
+                    directory.Set(QuickTimeMovieHeaderDirectory.TagVersion, version);
                     directory.Set(QuickTimeMovieHeaderDirectory.TagFlags, a.Reader.GetBytes(3));
-                    directory.Set(QuickTimeMovieHeaderDirectory.TagCreated, _epoch.AddTicks(TimeSpan.TicksPerSecond * a.Reader.GetUInt32()));
-                    directory.Set(QuickTimeMovieHeaderDirectory.TagModified, _epoch.AddTicks(TimeSpan.TicksPerSecond * a.Reader.GetUInt32()));
+                    SetDate(directory, QuickTimeMovieHeaderDirectory.TagCreated, ReadTimeValue(a.Reader, version));
+                    SetDate(directory, QuickTimeMovieHeaderDirectory.TagModified, ReadTimeValue(a.Reader, version));
                     var timeScale = a.Reader.GetUInt32();
                     directory.Set(QuickTimeMovieHeaderDirectory.TagTimeScale, timeScale);
-                    directory.Set(QuickTimeMovieHeaderDirectory.TagDuration, TimeSpan.FromSeconds((double)a.Reader.GetUInt32() / (timeScale == 0 ? 1 : timeScale)));
+                    var seconds = (double)ReadTimeValue(a.Reader, version) / (timeScale == 0 ? 1 : timeScale);
+                    if (seconds < TimeSpan.MaxValue.TotalSeconds)
+                        directory.Set(QuickTimeMovieHeaderDirectory.TagDuration, TimeSpan.FromSeconds(seconds));
+                    else
+                        directory.AddError("Movie duration is unknown or out of range");
                     directory.Set(QuickTimeMovieHeaderDirectory.TagPreferredRate, a.Reader.Get32BitFixedPoint());
                     directory.Set(QuickTimeMovieHeaderDirectory.TagPreferredVolume, a.Reader.Get16BitFixedPoint());
                     a.Reader.Skip(10);
