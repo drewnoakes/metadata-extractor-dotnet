@@ -165,6 +165,32 @@ public sealed class RiffReaderTest
         Assert.Equal(stream.Length, stream.Position);
     }
 
+    [Theory]
+    [InlineData(89_975, "00:59:59")]
+    [InlineData(90_000, "01:00:00")]
+    [InlineData(135_000, "01:30:00")]
+    [InlineData(179_999, "02:00:00")]
+    [InlineData(225_025, "02:30:01")]
+    [InlineData(2_160_000, "24:00:00")]
+    public void ProcessRiff_AviVideoDuration_CountsEachHourOnce(int frameCount, string expected)
+    {
+        const int HeaderSize = 56;
+        using var stream = CreateFile("AVI ", ChunkLength(HeaderSize), writer =>
+        {
+            WriteChunkHeader(writer, "strh", HeaderSize);
+            WriteFourCc(writer, "vids");
+            writer.Write(new byte[16]);
+            writer.Write(1); // dwScale
+            writer.Write(25); // dwRate
+            writer.Write(0); // dwStart
+            writer.Write(frameCount); // dwLength
+            writer.Write(new byte[20]);
+        });
+
+        var avi = Assert.Single(ProcessAvi(stream).OfType<AviDirectory>());
+        Assert.Equal(expected, avi.GetString(AviDirectory.TagDuration));
+    }
+
     private static IReadOnlyList<Directory> ProcessAvi(Stream stream)
     {
         var directories = new List<Directory>();

@@ -76,13 +76,12 @@ public sealed class AviRiffHandler : IRiffHandler
                     {
                         directory.Set(AviDirectory.TagFramesPerSecond, dwRate / dwScale);
 
-                        double duration = dwLength / (dwRate / dwScale);
-                        int hours = (int)duration / (int)Math.Pow(60, 2);
-                        int minutes = ((int)duration / (int)Math.Pow(60, 1)) - (hours * 60);
-                        int seconds = (int)Math.Round((duration / Math.Pow(60, 0)) - (minutes * 60));
-                        string time = new DateTime(new TimeSpan(hours, minutes, seconds).Ticks).ToString("HH:mm:ss");
+                        var totalSeconds = (long)Math.Round(dwLength / (double)(dwRate / dwScale));
+                        var hours = totalSeconds / 3600;
+                        var minutes = totalSeconds / 60 % 60;
+                        var seconds = totalSeconds % 60;
 
-                        directory.Set(AviDirectory.TagDuration, time);
+                        directory.Set(AviDirectory.TagDuration, $"{hours:D2}:{minutes:D2}:{seconds:D2}");
                         directory.Set(AviDirectory.TagVideoCodec, fccHandler);
                     }
                     else if (fccType == "auds")
