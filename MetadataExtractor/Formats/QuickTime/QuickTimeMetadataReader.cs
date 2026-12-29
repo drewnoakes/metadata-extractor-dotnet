@@ -146,9 +146,15 @@ public static class QuickTimeMetadataReader
             {
                 var handler = new QuickTimeTiffHandler<T>(directories);
                 var reader = new IndexedSeekingReader(a.Stream, (int)a.Reader.Position);
-                TiffReader.ProcessTiff(reader, handler);
-                if (handler.RootDirectory is { } root)
-                    roots.Add(root);
+                try
+                {
+                    TiffReader.ProcessTiff(reader, handler);
+                }
+                finally
+                {
+                    if (handler.RootDirectory is { } root)
+                        roots.Add(root);
+                }
             }
         }
 

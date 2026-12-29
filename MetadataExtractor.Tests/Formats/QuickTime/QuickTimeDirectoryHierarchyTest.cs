@@ -164,6 +164,55 @@ public sealed class QuickTimeDirectoryHierarchyTest
         Assert.All(directories, directory => Assert.False(directory.HasError));
     }
 
+    [Theory]
+    [InlineData("CMT2", typeof(ExifSubIfdDirectory))]
+    [InlineData("CMT3", typeof(CanonMakernoteDirectory))]
+    [InlineData("CMT4", typeof(GpsDirectory))]
+    public void TruncatedCanonPayloadRetainsItsParent(string atomType, Type directoryType)
+    {
+        var atoms = new List<byte[]>
+        {
+            Box("CMT1", Tiff(ExifDirectoryBase.TagImageWidth, 640))
+        };
+        if (atomType != "CMT2")
+            atoms.Add(Box("CMT2", Tiff(ExifDirectoryBase.TagIsoEquivalent, 100)));
+        atoms.Add(Box(atomType, [(byte)'I', (byte)'I', 42, 0]));
+        using var stream = new MemoryStream(Box("moov", CanonContainer(atoms.ToArray())));
+
+        var directories = QuickTimeMetadataReader.ReadMetadata(stream);
+
+        var truncated = Assert.Single(directories, directory => directory.GetType() == directoryType);
+        Directory parent = atomType == "CMT3"
+            ? Assert.Single(directories.OfType<ExifSubIfdDirectory>())
+            : Assert.Single(directories.OfType<ExifIfd0Directory>());
+        Assert.Same(parent, truncated.Parent);
+        Assert.Empty(truncated.Tags);
+    }
+
+    [Theory]
+    [CombinatorialData]
+    public void TruncatedDuplicateCanonParentRemainsAmbiguous(bool duplicateIfd0)
+    {
+        using var stream = new MemoryStream(Box("moov", CanonContainer(
+        [
+            Box("CMT1", Tiff(ExifDirectoryBase.TagImageWidth, 640)),
+            Box("CMT2", Tiff(ExifDirectoryBase.TagIsoEquivalent, 100)),
+            Box("CMT3", Tiff(CanonMakernoteDirectory.TagCanonSerialNumber, 1234)),
+            Box("CMT4", Tiff(GpsDirectory.TagAltitudeRef, 0)),
+            Box(duplicateIfd0 ? "CMT1" : "CMT2", [(byte)'I', (byte)'I', 42, 0])
+        ])));
+
+        var directories = QuickTimeMetadataReader.ReadMetadata(stream);
+
+        var ifd0s = directories.OfType<ExifIfd0Directory>().ToArray();
+        var exifs = directories.OfType<ExifSubIfdDirectory>().ToArray();
+        Assert.Equal(duplicateIfd0 ? 2 : 1, ifd0s.Length);
+        Assert.Equal(duplicateIfd0 ? 1 : 2, exifs.Length);
+        Assert.All(exifs, exif => Assert.Same(duplicateIfd0 ? null : ifd0s[0], exif.Parent));
+        Assert.Same(duplicateIfd0 ? exifs[0] : null, Assert.Single(directories.OfType<CanonMakernoteDirectory>()).Parent);
+        Assert.Same(duplicateIfd0 ? null : ifd0s[0], Assert.Single(directories.OfType<GpsDirectory>()).Parent);
+    }
+
     private static byte[] CanonContainer(byte[][] atoms, bool extended = false)
     {
         byte[] uuid = [0x85, 0xc0, 0xb6, 0x87, 0x82, 0x0f, 0x11, 0xe0, 0x81, 0x11, 0xf4, 0xce, 0x46, 0x2b, 0x6a, 0x48];
