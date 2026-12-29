@@ -136,76 +136,94 @@ public static class QuickTimeMetadataReader
             }
         }
 
-        void UuidHandler(AtomCallbackArgs a)
+        void ReadCanonMetadata(AtomCallbackArgs container)
         {
-            switch (a.TypeString)
+            var ifd0Directories = new List<ExifIfd0Directory>();
+            var exifDirectories = new List<ExifSubIfdDirectory>();
+            var makernoteDirectories = new List<CanonMakernoteDirectory>();
+            var gpsDirectories = new List<GpsDirectory>();
+
+            container.ProcessChildren(UuidHandler, AddCr3Error);
+
+            // CMT atoms may arrive out of order. Resolve only unambiguous parents
+            // from this UUID, never from another metadata container.
+            if (ifd0Directories.Count == 1)
             {
-                case "CMT1":
+                foreach (var directory in exifDirectories)
+                    directory.Parent = ifd0Directories[0];
+                foreach (var directory in gpsDirectories)
+                    directory.Parent = ifd0Directories[0];
+            }
+
+            if (exifDirectories.Count == 1)
+            {
+                foreach (var directory in makernoteDirectories)
+                    directory.Parent = exifDirectories[0];
+            }
+
+            void UuidHandler(AtomCallbackArgs a)
+            {
+                switch (a.TypeString)
                 {
-                    ReadCr3Tiff<ExifIfd0Directory>(a);
-                    break;
-                }
-                case "CMT2":
-                {
-                    ReadCr3Tiff<ExifSubIfdDirectory>(a);
-                    break;
-                }
-                case "CMT3":
-                {
-                    ReadCr3Tiff<CanonMakernoteDirectory>(a);
-                    break;
-                }
-                case "CMT4":
-                {
-                    ReadCr3Tiff<GpsDirectory>(a);
-                    break;
-                }
-                case "CNCV":
-                {
-                    if (a.BytesLeft > MaxCr3MetadataBytes)
-                    {
-                        AddCr3Error("CR3 compressor version exceeds the 16 MiB limit.");
+                    case "CMT1":
+                        ReadCr3Tiff(a, ifd0Directories);
                         break;
-                    }
-
-                    StringBuilder version = new();
-                    byte[] buffer = new byte[256];
-                    int remaining = (int)a.BytesLeft;
-                    while (remaining > 0)
+                    case "CMT2":
+                        ReadCr3Tiff(a, exifDirectories);
+                        break;
+                    case "CMT3":
+                        ReadCr3Tiff(a, makernoteDirectories);
+                        break;
+                    case "CMT4":
+                        ReadCr3Tiff(a, gpsDirectories);
+                        break;
+                    case "CNCV":
                     {
-                        int count = Math.Min(remaining, buffer.Length);
-                        a.Reader.GetBytes(buffer, 0, count);
-                        remaining -= count;
-
-                        int terminator = Array.IndexOf(buffer, (byte)0, 0, count);
-                        int length = terminator < 0 ? count : terminator;
-                        version.Append(Encoding.ASCII.GetString(buffer, 0, length));
-                        if (terminator >= 0)
+                        if (a.BytesLeft > MaxCr3MetadataBytes)
+                        {
+                            AddCr3Error("CR3 compressor version exceeds the 16 MiB limit.");
                             break;
-                    }
+                        }
 
-                    GetCr3Directory().Set(Cr3Directory.TagCompressorVersion, version.ToString());
-                    break;
-                }
-                case "THMB":
-                {
-                    if (a.BytesLeft < 8)
-                    {
-                        AddCr3Error("Invalid CR3 thumbnail header size.");
+                        StringBuilder version = new();
+                        byte[] buffer = new byte[256];
+                        int remaining = (int)a.BytesLeft;
+                        while (remaining > 0)
+                        {
+                            int count = Math.Min(remaining, buffer.Length);
+                            a.Reader.GetBytes(buffer, 0, count);
+                            remaining -= count;
+
+                            int terminator = Array.IndexOf(buffer, (byte)0, 0, count);
+                            int length = terminator < 0 ? count : terminator;
+                            version.Append(Encoding.ASCII.GetString(buffer, 0, length));
+                            if (terminator >= 0)
+                                break;
+                        }
+
+                        GetCr3Directory().Set(Cr3Directory.TagCompressorVersion, version.ToString());
                         break;
                     }
+                    case "THMB":
+                    {
+                        if (a.BytesLeft < 8)
+                        {
+                            AddCr3Error("Invalid CR3 thumbnail header size.");
+                            break;
+                        }
 
-                    a.Reader.Skip(4); // Version and flags.
-                    var width = a.Reader.GetUInt16();
-                    var height = a.Reader.GetUInt16();
-                    GetCr3Directory().Set(Cr3Directory.TagThumbnailWidth, width);
-                    GetCr3Directory().Set(Cr3Directory.TagThumbnailHeight, height);
-                    break;
+                        a.Reader.Skip(4); // Version and flags.
+                        var width = a.Reader.GetUInt16();
+                        var height = a.Reader.GetUInt16();
+                        GetCr3Directory().Set(Cr3Directory.TagThumbnailWidth, width);
+                        GetCr3Directory().Set(Cr3Directory.TagThumbnailHeight, height);
+                        break;
+                    }
                 }
             }
         }
 
-        void ReadCr3Tiff<T>(AtomCallbackArgs a) where T : Directory, new()
+        void ReadCr3Tiff<T>(AtomCallbackArgs a, List<T> roots) where T : Directory, new()
         {
             if (a.BytesLeft > MaxCr3MetadataBytes)
             {
@@ -213,11 +231,12 @@ public static class QuickTimeMetadataReader
                 return;
             }
 
+            var handler = new QuickTimeTiffHandler<T>(directories);
             try
             {
                 // TIFF offsets must be relative to, and bounded by, this CMT payload.
                 var reader = new ByteArrayReader(a.Reader.GetBytes((int)a.BytesLeft));
-                TiffReader.ProcessTiff(reader, new QuickTimeTiffHandler<T>(directories));
+                TiffReader.ProcessTiff(reader, handler);
             }
             catch (TiffProcessingException e)
             {
@@ -230,6 +249,11 @@ public static class QuickTimeMetadataReader
             catch (OverflowException e)
             {
                 AddCr3Error($"Error processing CR3 {a.TypeString}: {e.Message}");
+            }
+            finally
+            {
+                if (handler.RootDirectory is { } root)
+                    roots.Add(root);
             }
         }
 
@@ -585,7 +609,7 @@ public static class QuickTimeMetadataReader
                     a.Reader.GetBytes(actual);
                     if (cr3.SequenceEqual(actual))
                     {
-                        a.ProcessChildren(UuidHandler, AddCr3Error);
+                        ReadCanonMetadata(a);
                     }
                     break;
                 }

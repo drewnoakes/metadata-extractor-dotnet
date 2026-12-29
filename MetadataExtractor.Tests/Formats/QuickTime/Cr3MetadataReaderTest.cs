@@ -555,7 +555,7 @@ public sealed class Cr3MetadataReaderTest
         {
             var subIfd = Assert.Single(directories.OfType<ExifSubIfdDirectory>());
             Assert.Equal(320, subIfd.GetInt32(ExifDirectoryBase.TagIsoEquivalent));
-            Assert.Null(subIfd.Parent);
+            Assert.Same(directories.OfType<ExifIfd0Directory>().SingleOrDefault(), subIfd.Parent);
             Assert.False(subIfd.HasError);
         }
         if (exceptCmt != 3)
@@ -566,14 +566,14 @@ public sealed class Cr3MetadataReaderTest
             Assert.Equal("-2", canon.GetDescription(CanonMakernoteDirectory.CameraSettings.TagClarity));
             Assert.Equal("On", canon.GetDescription(CanonMakernoteDirectory.CameraSettings.TagHdrPq));
             Assert.Equal("Zoom", canon.GetDescription(CanonMakernoteDirectory.FocalLength.TagFocalType));
-            Assert.Null(canon.Parent);
+            Assert.Same(directories.OfType<ExifSubIfdDirectory>().SingleOrDefault(), canon.Parent);
             Assert.False(canon.HasError);
         }
         if (exceptCmt != 4)
         {
             var gps = Assert.Single(directories.OfType<GpsDirectory>());
             Assert.Equal("Sea level", gps.GetDescription(GpsDirectory.TagAltitudeRef));
-            Assert.Null(gps.Parent);
+            Assert.Same(directories.OfType<ExifIfd0Directory>().SingleOrDefault(), gps.Parent);
             Assert.False(gps.HasError);
         }
     }

@@ -36,6 +36,11 @@ reported while allowing subsequent metadata to be read.
 TIFF/Exif pipeline decodes CMT metadata into the corresponding Exif, Canon
 makernote, and GPS directories; `XmpReader` decodes XMP.
 
+CMT2 and CMT4 roots are linked to an unambiguous CMT1 root from the same Canon
+UUID, and CMT3 roots are linked to an unambiguous CMT2 root. These relationships
+are resolved after reading the UUID, independently of atom order, including for
+partially decoded payloads. Missing or duplicate parents are not guessed.
+
 `MetadataExtractor/Formats/Cr3/Cr3Directory.cs` exposes the compressor version
 and thumbnail/preview dimensions. File-type brands remain in
 `QuickTimeFileTypeDirectory`, preserving the existing .NET output.

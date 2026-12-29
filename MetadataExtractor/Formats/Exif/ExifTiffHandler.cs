@@ -300,7 +300,7 @@ public class ExifTiffHandler : DirectoryTiffHandler
 
                 foreach (var directory in JpegMetadataReader.ReadMetadata(stream))
                 {
-                    directory.Parent = CurrentDirectory;
+                    directory.Parent ??= CurrentDirectory;
                     Directories.Add(directory);
                 }
 
@@ -674,7 +674,7 @@ public class ExifTiffHandler : DirectoryTiffHandler
         }
         else if (headerBytes.StartsWith("KDK"u8))
         {
-            var directory = new KodakMakernoteDirectory();
+            var directory = new KodakMakernoteDirectory { Parent = CurrentDirectory };
             Directories.Add(directory);
             ProcessKodakMakernote(directory, makernoteOffset, context.Reader.WithByteOrder(isMotorolaByteOrder: headerBytes.StartsWith("KDK INFO"u8)));
         }
@@ -821,25 +821,25 @@ public class ExifTiffHandler : DirectoryTiffHandler
         }
         else if (headerString.StartsWith("RECONYXHF4K", StringComparison.OrdinalIgnoreCase))
         {
-            var directory = new ReconyxHyperFire4KMakernoteDirectory();
+            var directory = new ReconyxHyperFire4KMakernoteDirectory { Parent = CurrentDirectory };
             Directories.Add(directory);
             ProcessReconyxHyperFire4KMakernote(directory, context.Reader.WithShiftedBaseOffset(makernoteOffset));
         }
         else if (context.Reader.GetUInt16(makernoteOffset) == ReconyxHyperFireMakernoteDirectory.MakernoteVersion)
         {
-            var directory = new ReconyxHyperFireMakernoteDirectory();
+            var directory = new ReconyxHyperFireMakernoteDirectory { Parent = CurrentDirectory };
             Directories.Add(directory);
             ProcessReconyxHyperFireMakernote(directory, context.Reader.WithShiftedBaseOffset(makernoteOffset));
         }
         else if (headerString.StartsWith("RECONYXUF", StringComparison.OrdinalIgnoreCase))
         {
-            var directory = new ReconyxUltraFireMakernoteDirectory();
+            var directory = new ReconyxUltraFireMakernoteDirectory { Parent = CurrentDirectory };
             Directories.Add(directory);
             ProcessReconyxUltraFireMakernote(directory, context.Reader.WithShiftedBaseOffset(makernoteOffset));
         }
         else if (headerString.StartsWith("RECONYXH2", StringComparison.OrdinalIgnoreCase))
         {
-            var directory = new ReconyxHyperFire2MakernoteDirectory();
+            var directory = new ReconyxHyperFire2MakernoteDirectory { Parent = CurrentDirectory };
             Directories.Add(directory);
             ProcessReconyxHyperFire2Makernote(directory, context.Reader.WithShiftedBaseOffset(makernoteOffset));
         }
