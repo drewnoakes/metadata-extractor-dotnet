@@ -8,6 +8,8 @@ namespace MetadataExtractor.Formats.QuickTime;
 public sealed class QuickTimeTiffHandler<T> : ExifTiffHandler
     where T : Directory, new()
 {
+    internal T? RootDirectory { get; private set; }
+
     public QuickTimeTiffHandler(List<Directory> directories)
         : base(directories, exifStartOffset: 0)
     {
@@ -25,7 +27,8 @@ public sealed class QuickTimeTiffHandler<T> : ExifTiffHandler
             _ => throw new TiffProcessingException($"Unexpected TIFF marker: 0x{marker:X}")
         };
 
-        PushDirectory(new T());
+        RootDirectory = new T();
+        PushDirectory(RootDirectory);
 
         return standard;
     }
