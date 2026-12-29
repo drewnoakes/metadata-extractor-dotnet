@@ -12,6 +12,8 @@ public class SequentialStreamReader(Stream stream, bool isMotorolaByteOrder = tr
     : SequentialReader(isMotorolaByteOrder)
 {
     private readonly Stream _stream = stream ?? throw new ArgumentNullException(nameof(stream));
+    private const int MaxUncheckedAllocation = 81920;
+
     private readonly StrongBox<long> _position = new();
 
     private SequentialStreamReader(Stream stream, bool isMotorolaByteOrder, StrongBox<long> position)
@@ -44,9 +46,35 @@ public class SequentialStreamReader(Stream stream, bool isMotorolaByteOrder = tr
 
     public override byte[] GetBytes(int count)
     {
+        // The count often comes from the file, so don't allocate it before knowing the data is there.
+        if (_stream.CanSeek)
+        {
+            if (count > AvailableBytes)
+                throw new IOException("End of data reached.");
+        }
+        else if (count > MaxUncheckedAllocation)
+        {
+            return GetBytesInPieces(count);
+        }
+
         var bytes = new byte[count];
         GetBytes(bytes, 0, count);
         return bytes;
+    }
+
+    private byte[] GetBytesInPieces(int count)
+    {
+        var result = new MemoryStream();
+        var piece = new byte[MaxUncheckedAllocation];
+
+        while (result.Length < count)
+        {
+            var length = (int)Math.Min(piece.Length, count - result.Length);
+            GetBytes(piece, 0, length);
+            result.Write(piece, 0, length);
+        }
+
+        return result.ToArray();
     }
 
     public override void GetBytes(byte[] buffer, int offset, int count)
