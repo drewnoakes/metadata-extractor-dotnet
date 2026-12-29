@@ -14,6 +14,7 @@ public sealed class CanonMakernoteDescriptor(CanonMakernoteDirectory directory)
         return tagType switch
         {
             CanonMakernoteDirectory.TagCanonSerialNumber => GetSerialNumberDescription(),
+            CanonMakernoteDirectory.TagModelId => GetModelIdDescription(),
             CanonMakernoteDirectory.CameraSettings.TagFlashActivity => GetFlashActivityDescription(),
             CanonMakernoteDirectory.CameraSettings.TagFocusType => GetFocusTypeDescription(),
             CanonMakernoteDirectory.CameraSettings.TagLensType => GetLensTypeDescription(),
@@ -83,6 +84,13 @@ public sealed class CanonMakernoteDescriptor(CanonMakernoteDirectory directory)
             //                  return getSensorCleaningDescription();
             _ => base.GetDescription(tagType),
         };
+    }
+
+    private string? GetModelIdDescription()
+    {
+        return Directory.TryGetUInt32(CanonMakernoteDirectory.TagModelId, out var id)
+            ? CanonModelIds.GetName(id) ?? $"Unknown (0x{id:X8})"
+            : null;
     }
 
     public string? GetSerialNumberDescription()
