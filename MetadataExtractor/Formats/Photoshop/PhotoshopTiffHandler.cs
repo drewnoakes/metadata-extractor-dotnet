@@ -34,13 +34,21 @@ public class PhotoshopTiffHandler : ExifTiffHandler
         switch (tagId)
         {
             case TagXmp:
-                Directories.Add(new XmpReader().Extract(context.Reader.GetBytes(valueOffset, byteCount)));
+                var xmpDirectory = new XmpReader().Extract(context.Reader.GetBytes(valueOffset, byteCount));
+                xmpDirectory.Parent = CurrentDirectory;
+                Directories.Add(xmpDirectory);
                 return true;
             case TagPhotoshopImageResources:
-                Directories.AddRange(new PhotoshopReader().Extract(new SequentialByteArrayReader(context.Reader.GetBytes(valueOffset, byteCount)), byteCount));
+                foreach (var directory in new PhotoshopReader().Extract(new SequentialByteArrayReader(context.Reader.GetBytes(valueOffset, byteCount)), byteCount))
+                {
+                    directory.Parent ??= CurrentDirectory;
+                    Directories.Add(directory);
+                }
                 return true;
             case TagIccProfiles:
-                Directories.Add(new IccReader().Extract(new ByteArrayReader(context.Reader.GetBytes(valueOffset, byteCount))));
+                var iccDirectory = new IccReader().Extract(new ByteArrayReader(context.Reader.GetBytes(valueOffset, byteCount)));
+                iccDirectory.Parent = CurrentDirectory;
+                Directories.Add(iccDirectory);
                 return true;
         }
 

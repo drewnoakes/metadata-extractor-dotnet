@@ -116,37 +116,62 @@ public static class QuickTimeMetadataReader
             }
         }
 
-        void UuidHandler(AtomCallbackArgs a)
+        void ReadCanonMetadata(AtomCallbackArgs container)
         {
-            switch (a.TypeString)
+            var ifd0Directories = new List<ExifIfd0Directory>();
+            var exifDirectories = new List<ExifSubIfdDirectory>();
+            var makernoteDirectories = new List<CanonMakernoteDirectory>();
+            var gpsDirectories = new List<GpsDirectory>();
+
+            container.ProcessChildren(UuidHandler, AddError);
+
+            // CMT atoms may arrive out of order. Resolve only unambiguous parents
+            // from this UUID, never from another metadata container.
+            if (ifd0Directories.Count == 1)
             {
-                case "CMT1":
+                foreach (var directory in exifDirectories)
+                    directory.Parent = ifd0Directories[0];
+                foreach (var directory in gpsDirectories)
+                    directory.Parent = ifd0Directories[0];
+            }
+
+            if (exifDirectories.Count == 1)
+            {
+                foreach (var directory in makernoteDirectories)
+                    directory.Parent = exifDirectories[0];
+            }
+
+            void UuidHandler(AtomCallbackArgs a)
+            {
+                switch (a.TypeString)
                 {
-                    var handler = new QuickTimeTiffHandler<ExifIfd0Directory>(directories);
-                    var reader = new IndexedSeekingReader(a.Stream, (int)a.Reader.Position);
-                    TiffReader.ProcessTiff(reader, handler);
-                    break;
+                    case "CMT1":
+                        ReadTiff(a, ifd0Directories);
+                        break;
+                    case "CMT2":
+                        ReadTiff(a, exifDirectories);
+                        break;
+                    case "CMT3":
+                        ReadTiff(a, makernoteDirectories);
+                        break;
+                    case "CMT4":
+                        ReadTiff(a, gpsDirectories);
+                        break;
                 }
-                case "CMT2":
+            }
+
+            void ReadTiff<T>(AtomCallbackArgs a, List<T> roots) where T : Directory, new()
+            {
+                var handler = new QuickTimeTiffHandler<T>(directories);
+                var reader = new IndexedSeekingReader(a.Stream, (int)a.Reader.Position);
+                try
                 {
-                    var handler = new QuickTimeTiffHandler<ExifSubIfdDirectory>(directories);
-                    var reader = new IndexedSeekingReader(a.Stream, (int)a.Reader.Position);
                     TiffReader.ProcessTiff(reader, handler);
-                    break;
                 }
-                case "CMT3":
+                finally
                 {
-                    var handler = new QuickTimeTiffHandler<CanonMakernoteDirectory>(directories);
-                    var reader = new IndexedSeekingReader(a.Stream, (int)a.Reader.Position);
-                    TiffReader.ProcessTiff(reader, handler);
-                    break;
-                }
-                case "CMT4":
-                {
-                    var handler = new QuickTimeTiffHandler<GpsDirectory>(directories);
-                    var reader = new IndexedSeekingReader(a.Stream, (int)a.Reader.Position);
-                    TiffReader.ProcessTiff(reader, handler);
-                    break;
+                    if (handler.RootDirectory is { } root)
+                        roots.Add(root);
                 }
             }
         }
@@ -463,7 +488,7 @@ public static class QuickTimeMetadataReader
                     a.Reader.GetBytes(actual);
                     if (cr3.SequenceEqual(actual))
                     {
-                        a.ProcessChildren(UuidHandler, AddError);
+                        ReadCanonMetadata(a);
                     }
                     break;
                 }

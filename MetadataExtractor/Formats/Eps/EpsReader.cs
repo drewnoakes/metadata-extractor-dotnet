@@ -92,6 +92,12 @@ public sealed class EpsReader
                 break;
         }
 
+        foreach (var child in epsDirectories)
+        {
+            if (!ReferenceEquals(child, directory))
+                child.Parent ??= directory;
+        }
+
         return epsDirectories;
     }
 
