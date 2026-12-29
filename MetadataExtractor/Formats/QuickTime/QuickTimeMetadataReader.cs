@@ -168,8 +168,23 @@ public static class QuickTimeMetadataReader
                         break;
                     }
 
-                    GetCr3Directory().Set(Cr3Directory.TagCompressorVersion,
-                        a.Reader.GetNullTerminatedString((int)a.BytesLeft, Encoding.ASCII));
+                    StringBuilder version = new();
+                    byte[] buffer = new byte[256];
+                    int remaining = (int)a.BytesLeft;
+                    while (remaining > 0)
+                    {
+                        int count = Math.Min(remaining, buffer.Length);
+                        a.Reader.GetBytes(buffer, 0, count);
+                        remaining -= count;
+
+                        int terminator = Array.IndexOf(buffer, (byte)0, 0, count);
+                        int length = terminator < 0 ? count : terminator;
+                        version.Append(Encoding.ASCII.GetString(buffer, 0, length));
+                        if (terminator >= 0)
+                            break;
+                    }
+
+                    GetCr3Directory().Set(Cr3Directory.TagCompressorVersion, version.ToString());
                     break;
                 }
                 case "THMB":
@@ -245,6 +260,7 @@ public static class QuickTimeMetadataReader
                 var height = preview.Reader.GetUInt16();
                 GetCr3Directory().Set(Cr3Directory.TagPreviewWidth, width);
                 GetCr3Directory().Set(Cr3Directory.TagPreviewHeight, height);
+                preview.Reader.Skip(preview.BytesLeft);
             }, AddCr3Error);
 
             if (!foundPreview)

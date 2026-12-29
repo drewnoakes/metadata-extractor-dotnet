@@ -750,6 +750,12 @@ public class CanonMakernoteDirectory : Directory
             //
             case TagAfInfoArray:
             {
+                if (array.Length == 0)
+                {
+                    AddError("Canon AF Info array is empty.");
+                    break;
+                }
+
                 int afPointCount = array[0];
                 for (int idx = 0, tagnumber = AfInfo.Offset;
                      idx < array.Length;

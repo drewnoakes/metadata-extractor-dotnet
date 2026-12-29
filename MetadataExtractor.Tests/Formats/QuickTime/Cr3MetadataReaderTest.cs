@@ -107,6 +107,24 @@ public sealed class Cr3MetadataReaderTest
     }
 
     [Theory]
+    [CombinatorialData]
+    public void EmptyCanonAfInfoDoesNotAbortFollowingMetadata(bool littleEndian, bool bigTiff)
+    {
+        byte[][] payloads = CmtPayloads(littleEndian, bigTiff);
+        payloads[2] = Tiff(littleEndian, bigTiff, (0x0012, []));
+        using var stream = new MemoryStream(Concat(CanonMovie(Concat(payloads
+            .Select((payload, i) => Box($"CMT{i + 1}", payload)).ToArray())), XmpBox()));
+
+        IReadOnlyList<Directory> directories = QuickTimeMetadataReader.ReadMetadata(stream);
+
+        var canon = Assert.Single(directories.OfType<CanonMakernoteDirectory>());
+        Assert.Equal("Canon AF Info array is empty.", Assert.Single(canon.Errors));
+        AssertCmtMetadata(directories, exceptCmt: 3);
+        AssertXmp(directories);
+        Assert.Equal(stream.Length, stream.Position);
+    }
+
+    [Theory]
     [InlineData(false, 0x80000000UL)]
     [InlineData(true, 0x80000000UL)]
     [InlineData(true, ulong.MaxValue)]
@@ -234,6 +252,50 @@ public sealed class Cr3MetadataReaderTest
         Assert.False(cr3.HasError);
         Assert.Equal(stream.Length, stream.Position);
     }
+
+    [Theory]
+    [CombinatorialData]
+    public void CompressorUsesChunkedReadsAndPreservesFollowingMetadata(
+        [CombinatorialValues(255, 256, 257, 65536)] int versionLength, bool terminated)
+    {
+        string version = new('V', versionLength);
+        byte[] payload = Encoding.ASCII.GetBytes(version + (terminated ? "\0ignored" : ""));
+        using var stream = new CountingReadStream(Concat(
+            CanonMovie(Box("CNCV", payload)), XmpBox()),
+            payloadStart: 8 + 8 + 16 + 8, payloadLength: payload.Length);
+
+        IReadOnlyList<Directory> directories = QuickTimeMetadataReader.ReadMetadata(stream);
+
+        var cr3 = Assert.Single(directories.OfType<Cr3Directory>());
+        Assert.Equal(version, cr3.GetString(Cr3Directory.TagCompressorVersion));
+        Assert.InRange(stream.SingleByteReads, 0, 64);
+        Assert.InRange(stream.BufferedReads, 1, versionLength / 128 + 64);
+        Assert.All(directories, directory => Assert.False(directory.HasError));
+        AssertXmp(directories);
+        Assert.Equal(stream.Length, stream.Position);
+    }
+
+#if NET8_0_OR_GREATER
+    [Fact]
+    public void EarlyCompressorTerminatorDoesNotAllocateForTheWholePayload()
+    {
+        byte[] payload = new byte[16 * 1024 * 1024];
+        using var stream = new MemoryStream(CanonMovie(Concat(
+            Box("CNCV", payload), Box("THMB", Thumbnail(160, 120)))));
+        long before = GC.GetAllocatedBytesForCurrentThread();
+
+        IReadOnlyList<Directory> directories = QuickTimeMetadataReader.ReadMetadata(stream);
+
+        long allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+        var cr3 = Assert.Single(directories.OfType<Cr3Directory>());
+        Assert.Equal("", cr3.GetString(Cr3Directory.TagCompressorVersion));
+        Assert.Equal(160, cr3.GetInt32(Cr3Directory.TagThumbnailWidth));
+        Assert.Equal(120, cr3.GetInt32(Cr3Directory.TagThumbnailHeight));
+        Assert.InRange(allocated, 0, 256 * 1024);
+        Assert.False(cr3.HasError);
+        Assert.Equal(stream.Length, stream.Position);
+    }
+#endif
 
     [Theory]
     [CombinatorialData]
@@ -365,13 +427,13 @@ public sealed class Cr3MetadataReaderTest
         const int JpegLength = 128 * 1024;
         var headerLength = extended ? 16 : 8;
         var movie = CanonMovie(Concat(
-            Box("THMB", Concat(Thumbnail(160, 120), new byte[JpegLength]), extended),
+            Box("THMB", Concat(Thumbnail(160, 120, JpegLength), new byte[JpegLength]), extended),
             Box("CNCV", Encoding.ASCII.GetBytes("Following compressor\0"), extended)), extended);
         var preview = Box("uuid", Concat(_previewUuid, new byte[8],
-            Box("PRVW", Concat(Preview(1620, 1080), new byte[JpegLength]), extended)), extended);
+            Box("PRVW", Concat(Preview(1620, 1080, JpegLength), new byte[JpegLength]), extended)), extended);
         using var stream = new PayloadGuardStream(Concat(movie, preview, XmpBox()),
-            (3 * headerLength + 16 + 8, JpegLength),
-            (movie.Length + 2 * headerLength + 16 + 8 + 10, JpegLength));
+            (3 * headerLength + 16 + 16, JpegLength),
+            (movie.Length + 2 * headerLength + 16 + 8 + 16, JpegLength));
 
         var directories = QuickTimeMetadataReader.ReadMetadata(stream);
 
@@ -576,22 +638,24 @@ public sealed class Cr3MetadataReaderTest
         return bytes;
     }
 
-    private static byte[] Thumbnail(ushort width, ushort height)
+    private static byte[] Thumbnail(ushort width, ushort height, uint jpegLength = 0)
     {
-        var bytes = new byte[8];
+        var bytes = new byte[16];
         WriteInteger(bytes, 0, 0x01020304, 4);
         WriteInteger(bytes, 4, width, 2);
         WriteInteger(bytes, 6, height, 2);
+        WriteInteger(bytes, 8, jpegLength, 4);
         return bytes;
     }
 
-    private static byte[] Preview(ushort width, ushort height)
+    private static byte[] Preview(ushort width, ushort height, uint jpegLength = 0)
     {
-        var bytes = new byte[10];
+        var bytes = new byte[16];
         WriteInteger(bytes, 0, 0x01020304, 4);
         WriteInteger(bytes, 4, 0x0506, 2);
         WriteInteger(bytes, 6, width, 2);
         WriteInteger(bytes, 8, height, 2);
+        WriteInteger(bytes, 12, jpegLength, 4);
         return bytes;
     }
 
@@ -675,6 +739,37 @@ public sealed class Cr3MetadataReaderTest
         public override void Flush() => throw new NotSupportedException();
         public override void SetLength(long value) => throw new NotSupportedException();
         public override void Write(byte[] buffer, int offset, int count) => throw new NotSupportedException();
+    }
+
+    private sealed class CountingReadStream(byte[] bytes, long payloadStart, int payloadLength) : MemoryStream(bytes)
+    {
+        public int SingleByteReads { get; private set; }
+        public int BufferedReads { get; private set; }
+
+        private bool InPayload => Position >= payloadStart && Position < payloadStart + payloadLength;
+
+        public override int ReadByte()
+        {
+            if (InPayload)
+                SingleByteReads++;
+            return base.ReadByte();
+        }
+
+        public override int Read(byte[] buffer, int offset, int count)
+        {
+            if (InPayload)
+                BufferedReads++;
+            return base.Read(buffer, offset, count);
+        }
+
+#if NET8_0_OR_GREATER
+        public override int Read(Span<byte> buffer)
+        {
+            if (InPayload)
+                BufferedReads++;
+            return base.Read(buffer);
+        }
+#endif
     }
 
     private sealed class PayloadGuardStream(byte[] bytes, params (long Start, int Length)[] guarded) : MemoryStream(bytes)
