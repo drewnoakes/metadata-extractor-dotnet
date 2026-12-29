@@ -83,7 +83,12 @@ public class CanonMakernoteDirectory : Directory
     public const int TagLensInfoArray               = 0x4019;
     public const int TagAmbianceInfoArray           = 0x4020;
     public const int TagCanonImageType              = 0x0006;
+    public const int TagMultiExposureArray          = 0x4021;
     public const int TagFilterInfoArray             = 0x4024;
+    public const int TagHdrInfoArray                = 0x4025;
+    public const int TagAfConfigArray               = 0x4028;
+    public const int TagRawBurstModeRoll            = 0x403F;
+    public const int TagLevelInfoArray              = 0x4059;
 #pragma warning restore format
 
     // These 'sub'-tag values have been created for consistency -- they don't exist within the exif segment
@@ -269,12 +274,24 @@ public class CanonMakernoteDirectory : Directory
 
         public const int TagColorTone = Offset + 0x29;
         public const int TagSRawQuality = Offset + 0x2D;
+
+        /// <summary>0 = Disable, 1 = Enable.</summary>
+        public const int TagFocusBracketing = Offset + 0x32;
+
+        /// <summary>Signed 16-bit clarity adjustment, or 0x7FFF for n/a.</summary>
+        public const int TagClarity = Offset + 0x33;
+
+        /// <summary>0 = Off, 1 = On.</summary>
+        public const int TagHdrPq = Offset + 0x34;
     }
 
     // These 'sub'-tag values have been created for consistency -- they don't exist within the exif segment
     public static class FocalLength
     {
         internal const int Offset = 0xC200;
+
+        /// <summary>1 = Fixed, 2 = Zoom.</summary>
+        public const int TagFocalType = Offset;
 
         /// <summary>
         /// 0 = Auto
@@ -539,7 +556,11 @@ public class CanonMakernoteDirectory : Directory
         { CameraSettings.TagManualFlashOutput, "Manual Flash Output" },
         { CameraSettings.TagColorTone, "Color Tone" },
         { CameraSettings.TagSRawQuality, "SRAW Quality" },
+        { CameraSettings.TagFocusBracketing, "Focus Bracketing" },
+        { CameraSettings.TagClarity, "Clarity" },
+        { CameraSettings.TagHdrPq, "HDR PQ" },
 
+        { FocalLength.TagFocalType, "Focal Type" },
         { FocalLength.TagWhiteBalance, "White Balance" },
         { FocalLength.TagSequenceNumber, "Sequence Number" },
         { FocalLength.TagAfPointUsed, "AF Point Used" },
@@ -654,7 +675,12 @@ public class CanonMakernoteDirectory : Directory
         { TagLightingOptimizerArray, "Lighting Optimizer Array" },
         { TagLensInfoArray, "Lens Info Array" },
         { TagAmbianceInfoArray, "Ambiance Info Array" },
-        { TagFilterInfoArray, "Filter Info Array" }
+        { TagMultiExposureArray, "Multi Exposure Array" },
+        { TagFilterInfoArray, "Filter Info Array" },
+        { TagHdrInfoArray, "HDR Info Array" },
+        { TagAfConfigArray, "AF Config Array" },
+        { TagRawBurstModeRoll, "Raw Burst Mode Roll" },
+        { TagLevelInfoArray, "Level Info Array" }
     };
 
     public CanonMakernoteDirectory() : base(_tagNameMap)

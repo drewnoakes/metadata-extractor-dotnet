@@ -1,5 +1,8 @@
 // Copyright (c) Drew Noakes and contributors. All Rights Reserved. Licensed under the Apache License, Version 2.0. See LICENSE in the project root for license information.
 
+using System.Globalization;
+using static MetadataExtractor.Formats.Exif.Makernotes.CanonMakernoteDirectory;
+
 namespace MetadataExtractor.Formats.Exif.Makernotes;
 
 /// <summary>
@@ -13,47 +16,51 @@ public sealed class CanonMakernoteDescriptor(CanonMakernoteDirectory directory)
     {
         return tagType switch
         {
-            CanonMakernoteDirectory.TagCanonSerialNumber => GetSerialNumberDescription(),
-            CanonMakernoteDirectory.TagModelId => GetModelIdDescription(),
-            CanonMakernoteDirectory.CameraSettings.TagFlashActivity => GetFlashActivityDescription(),
-            CanonMakernoteDirectory.CameraSettings.TagFocusType => GetFocusTypeDescription(),
-            CanonMakernoteDirectory.CameraSettings.TagLensType => GetLensTypeDescription(),
-            CanonMakernoteDirectory.CameraSettings.TagDigitalZoom => GetDigitalZoomDescription(),
-            CanonMakernoteDirectory.CameraSettings.TagRecordMode => GetRecordModeDescription(),
-            CanonMakernoteDirectory.CameraSettings.TagQuality => GetQualityDescription(),
-            CanonMakernoteDirectory.CameraSettings.TagMacroMode => GetMacroModeDescription(),
-            CanonMakernoteDirectory.CameraSettings.TagSelfTimerDelay => GetSelfTimerDelayDescription(),
-            CanonMakernoteDirectory.CameraSettings.TagFlashMode => GetFlashModeDescription(),
-            CanonMakernoteDirectory.CameraSettings.TagContinuousDriveMode => GetContinuousDriveModeDescription(),
-            CanonMakernoteDirectory.CameraSettings.TagFocusMode1 => GetFocusMode1Description(),
-            CanonMakernoteDirectory.CameraSettings.TagImageSize => GetImageSizeDescription(),
-            CanonMakernoteDirectory.CameraSettings.TagEasyShootingMode => GetEasyShootingModeDescription(),
-            CanonMakernoteDirectory.CameraSettings.TagContrast => GetContrastDescription(),
-            CanonMakernoteDirectory.CameraSettings.TagSaturation => GetSaturationDescription(),
-            CanonMakernoteDirectory.CameraSettings.TagSharpness => GetSharpnessDescription(),
-            CanonMakernoteDirectory.CameraSettings.TagIso => GetIsoDescription(),
-            CanonMakernoteDirectory.CameraSettings.TagMeteringMode => GetMeteringModeDescription(),
-            CanonMakernoteDirectory.CameraSettings.TagAfPointSelected => GetAfPointSelectedDescription(),
-            CanonMakernoteDirectory.CameraSettings.TagExposureMode => GetExposureModeDescription(),
-            CanonMakernoteDirectory.CameraSettings.TagLongFocalLength => GetLongFocalLengthDescription(),
-            CanonMakernoteDirectory.CameraSettings.TagShortFocalLength => GetShortFocalLengthDescription(),
-            CanonMakernoteDirectory.CameraSettings.TagFocalUnitsPerMm => GetFocalUnitsPerMillimetreDescription(),
-            CanonMakernoteDirectory.CameraSettings.TagFlashDetails => GetFlashDetailsDescription(),
-            CanonMakernoteDirectory.CameraSettings.TagFocusMode2 => GetFocusMode2Description(),
-            CanonMakernoteDirectory.FocalLength.TagWhiteBalance => GetWhiteBalanceDescription(),
-            CanonMakernoteDirectory.FocalLength.TagAfPointUsed => GetAfPointUsedDescription(),
-            CanonMakernoteDirectory.FocalLength.TagFlashBias => GetFlashBiasDescription(),
-            CanonMakernoteDirectory.AfInfo.TagAfPointsInFocus => GetTagAfPointsInFocus(),
-            CanonMakernoteDirectory.CameraSettings.TagMaxAperture => GetMaxApertureDescription(),
-            CanonMakernoteDirectory.CameraSettings.TagMinAperture => GetMinApertureDescription(),
-            CanonMakernoteDirectory.CameraSettings.TagFocusContinuous => GetFocusContinuousDescription(),
-            CanonMakernoteDirectory.CameraSettings.TagAESetting => GetAESettingDescription(),
-            CanonMakernoteDirectory.CameraSettings.TagDisplayAperture => GetDisplayApertureDescription(),
-            CanonMakernoteDirectory.CameraSettings.TagSpotMeteringMode => GetSpotMeteringModeDescription(),
-            CanonMakernoteDirectory.CameraSettings.TagPhotoEffect => GetPhotoEffectDescription(),
-            CanonMakernoteDirectory.CameraSettings.TagManualFlashOutput => GetManualFlashOutputDescription(),
-            CanonMakernoteDirectory.CameraSettings.TagColorTone => GetColorToneDescription(),
-            CanonMakernoteDirectory.CameraSettings.TagSRawQuality => GetSRawQualityDescription(),
+            TagCanonSerialNumber => GetSerialNumberDescription(),
+            TagModelId => GetModelIdDescription(),
+            CameraSettings.TagFlashActivity => GetFlashActivityDescription(),
+            CameraSettings.TagFocusType => GetFocusTypeDescription(),
+            CameraSettings.TagLensType => GetLensTypeDescription(),
+            CameraSettings.TagDigitalZoom => GetDigitalZoomDescription(),
+            CameraSettings.TagRecordMode => GetRecordModeDescription(),
+            CameraSettings.TagQuality => GetQualityDescription(),
+            CameraSettings.TagMacroMode => GetMacroModeDescription(),
+            CameraSettings.TagSelfTimerDelay => GetSelfTimerDelayDescription(),
+            CameraSettings.TagFlashMode => GetFlashModeDescription(),
+            CameraSettings.TagContinuousDriveMode => GetContinuousDriveModeDescription(),
+            CameraSettings.TagFocusMode1 => GetFocusMode1Description(),
+            CameraSettings.TagImageSize => GetImageSizeDescription(),
+            CameraSettings.TagEasyShootingMode => GetEasyShootingModeDescription(),
+            CameraSettings.TagContrast => GetContrastDescription(),
+            CameraSettings.TagSaturation => GetSaturationDescription(),
+            CameraSettings.TagSharpness => GetSharpnessDescription(),
+            CameraSettings.TagIso => GetIsoDescription(),
+            CameraSettings.TagMeteringMode => GetMeteringModeDescription(),
+            CameraSettings.TagAfPointSelected => GetAfPointSelectedDescription(),
+            CameraSettings.TagExposureMode => GetExposureModeDescription(),
+            CameraSettings.TagLongFocalLength => GetLongFocalLengthDescription(),
+            CameraSettings.TagShortFocalLength => GetShortFocalLengthDescription(),
+            CameraSettings.TagFocalUnitsPerMm => GetFocalUnitsPerMillimetreDescription(),
+            CameraSettings.TagFlashDetails => GetFlashDetailsDescription(),
+            CameraSettings.TagFocusMode2 => GetFocusMode2Description(),
+            FocalLength.TagWhiteBalance => GetWhiteBalanceDescription(),
+            FocalLength.TagAfPointUsed => GetAfPointUsedDescription(),
+            FocalLength.TagFlashBias => GetFlashBiasDescription(),
+            AfInfo.TagAfPointsInFocus => GetTagAfPointsInFocus(),
+            CameraSettings.TagMaxAperture => GetMaxApertureDescription(),
+            CameraSettings.TagMinAperture => GetMinApertureDescription(),
+            CameraSettings.TagFocusContinuous => GetFocusContinuousDescription(),
+            CameraSettings.TagAESetting => GetAESettingDescription(),
+            CameraSettings.TagDisplayAperture => GetDisplayApertureDescription(),
+            CameraSettings.TagSpotMeteringMode => GetSpotMeteringModeDescription(),
+            CameraSettings.TagPhotoEffect => GetPhotoEffectDescription(),
+            CameraSettings.TagManualFlashOutput => GetManualFlashOutputDescription(),
+            CameraSettings.TagColorTone => GetColorToneDescription(),
+            CameraSettings.TagSRawQuality => GetSRawQualityDescription(),
+            CameraSettings.TagFocusBracketing => GetFocusBracketingDescription(),
+            CameraSettings.TagClarity => GetClarityDescription(),
+            CameraSettings.TagHdrPq => GetHdrPqDescription(),
+            FocalLength.TagFocalType => GetFocalTypeDescription(),
             // It turns out that these values are dependent upon the camera model and therefore the below code was
             // incorrect for some Canon models.  This needs to be revisited.
             //              case TAG_CANON_CUSTOM_FUNCTION_LONG_EXPOSURE_NOISE_REDUCTION:
@@ -88,7 +95,7 @@ public sealed class CanonMakernoteDescriptor(CanonMakernoteDirectory directory)
 
     private string? GetModelIdDescription()
     {
-        return Directory.TryGetUInt32(CanonMakernoteDirectory.TagModelId, out var id)
+        return Directory.TryGetUInt32(TagModelId, out var id)
             ? CanonModelIds.GetName(id) ?? $"Unknown (0x{id:X8})"
             : null;
     }
@@ -96,7 +103,7 @@ public sealed class CanonMakernoteDescriptor(CanonMakernoteDirectory directory)
     public string? GetSerialNumberDescription()
     {
         // http://www.ozhiker.com/electronics/pjmt/jpeg_info/canon_mn.html
-        return Directory.TryGetInt32(CanonMakernoteDirectory.TagCanonSerialNumber, out int value)
+        return Directory.TryGetInt32(TagCanonSerialNumber, out int value)
             ? $"{(value >> 8) & 0xFF:X4}{value & 0xFF:D5}"
             : null;
     }
@@ -282,7 +289,7 @@ public sealed class CanonMakernoteDescriptor(CanonMakernoteDirectory directory)
 
     public string? GetFlashBiasDescription()
     {
-        if (!Directory.TryGetInt32(CanonMakernoteDirectory.FocalLength.TagFlashBias, out int value))
+        if (!Directory.TryGetInt32(FocalLength.TagFlashBias, out int value))
             return null;
 
         var isNegative = false;
@@ -303,7 +310,7 @@ public sealed class CanonMakernoteDescriptor(CanonMakernoteDirectory directory)
 
     public string? GetAfPointUsedDescription()
     {
-        if (!Directory.TryGetInt32(CanonMakernoteDirectory.FocalLength.TagAfPointUsed, out int value))
+        if (!Directory.TryGetInt32(FocalLength.TagAfPointUsed, out int value))
             return null;
 
         return (value & 0x7) switch
@@ -318,7 +325,7 @@ public sealed class CanonMakernoteDescriptor(CanonMakernoteDirectory directory)
 
     public string? GetTagAfPointsInFocus()
     {
-        if (!Directory.TryGetInt16(CanonMakernoteDirectory.AfInfo.TagAfPointsInFocus, out short value))
+        if (!Directory.TryGetInt16(AfInfo.TagAfPointsInFocus, out short value))
             return null;
 
         var sb = new StringBuilder();
@@ -338,34 +345,30 @@ public sealed class CanonMakernoteDescriptor(CanonMakernoteDirectory directory)
 
     public string? GetWhiteBalanceDescription()
     {
-        return GetIndexedDescription(CanonMakernoteDirectory.FocalLength.TagWhiteBalance,
+        return GetIndexedDescription(FocalLength.TagWhiteBalance,
             "Auto", "Sunny", "Cloudy", "Tungsten", "Florescent", "Flash", "Custom");
     }
 
     public string? GetFocusMode2Description()
     {
-        return GetIndexedDescription(CanonMakernoteDirectory.CameraSettings.TagFocusMode2,
+        return GetIndexedDescription(CameraSettings.TagFocusMode2,
             "Single", "Continuous");
     }
 
     public string? GetFlashDetailsDescription()
     {
-        if (!Directory.TryGetInt32(CanonMakernoteDirectory.CameraSettings.TagFlashDetails, out int value))
+        if (!Directory.TryGetInt32(CameraSettings.TagFlashDetails, out int value))
             return null;
 
-#pragma warning disable format
-        if (((value >> 14) & 1) > 0) return "External E-TTL";
-        if (((value >> 13) & 1) > 0) return "Internal flash";
-        if (((value >> 11) & 1) > 0) return "FP sync used";
-        if (((value >>  4) & 1) > 0) return "FP sync enabled";
-#pragma warning restore format
-
-        return "Unknown (" + value + ")";
+        var description = GetBitFlagDescription(CameraSettings.TagFlashDetails,
+            "Manual", "TTL", "A-TTL", "E-TTL", "FP sync enabled", null, null, "External",
+            null, null, null, "FP sync used", null, "Internal flash", "External E-TTL");
+        return string.IsNullOrEmpty(description) ? $"Unknown ({value})" : description;
     }
 
     public string? GetFocalUnitsPerMillimetreDescription()
     {
-        if (!Directory.TryGetInt32(CanonMakernoteDirectory.CameraSettings.TagFocalUnitsPerMm, out int value))
+        if (!Directory.TryGetInt32(CameraSettings.TagFocalUnitsPerMm, out int value))
             return null;
 
         return value != 0 ? value.ToString() : string.Empty;
@@ -373,7 +376,7 @@ public sealed class CanonMakernoteDescriptor(CanonMakernoteDirectory directory)
 
     public string? GetShortFocalLengthDescription()
     {
-        if (!Directory.TryGetInt32(CanonMakernoteDirectory.CameraSettings.TagShortFocalLength, out int value))
+        if (!Directory.TryGetInt32(CameraSettings.TagShortFocalLength, out int value))
             return null;
 
         var units = GetFocalUnitsPerMillimetreDescription();
@@ -382,7 +385,7 @@ public sealed class CanonMakernoteDescriptor(CanonMakernoteDirectory directory)
 
     public string? GetLongFocalLengthDescription()
     {
-        if (!Directory.TryGetInt32(CanonMakernoteDirectory.CameraSettings.TagLongFocalLength, out int value))
+        if (!Directory.TryGetInt32(CameraSettings.TagLongFocalLength, out int value))
             return null;
 
         return value + " " + GetFocalUnitsPerMillimetreDescription();
@@ -390,27 +393,27 @@ public sealed class CanonMakernoteDescriptor(CanonMakernoteDirectory directory)
 
     public string? GetExposureModeDescription()
     {
-        return GetIndexedDescription(CanonMakernoteDirectory.CameraSettings.TagExposureMode,
+        return GetIndexedDescription(CameraSettings.TagExposureMode,
             "Easy shooting", "Program", "Tv-priority", "Av-priority", "Manual", "A-DEP");
     }
 
     public string? GetAfPointSelectedDescription()
     {
-        return GetIndexedDescription(CanonMakernoteDirectory.CameraSettings.TagAfPointSelected,
+        return GetIndexedDescription(CameraSettings.TagAfPointSelected,
             0x3000,
             "None (MF)", "Auto selected", "Right", "Centre", "Left");
     }
 
     public string? GetMeteringModeDescription()
     {
-        return GetIndexedDescription(CanonMakernoteDirectory.CameraSettings.TagMeteringMode,
+        return GetIndexedDescription(CameraSettings.TagMeteringMode,
             3,
             "Evaluative", "Partial", "Centre weighted");
     }
 
     public string? GetIsoDescription()
     {
-        if (!Directory.TryGetInt32(CanonMakernoteDirectory.CameraSettings.TagIso, out int value))
+        if (!Directory.TryGetInt32(CameraSettings.TagIso, out int value))
             return null;
 
         // Canon PowerShot S3 is special
@@ -432,35 +435,22 @@ public sealed class CanonMakernoteDescriptor(CanonMakernoteDirectory directory)
 
     public string? GetSharpnessDescription()
     {
-        if (!Directory.TryGetInt32(CanonMakernoteDirectory.CameraSettings.TagSharpness, out int value))
-            return null;
-
-        return value switch
-        {
-            0xFFFF => "Low",
-            0x0000 => "Normal",
-            0x0001 => "High",
-            _ => "Unknown (" + value + ")",
-        };
+        return GetAdjustmentDescription(CameraSettings.TagSharpness);
     }
 
     public string? GetSaturationDescription()
     {
-        if (!Directory.TryGetInt32(CanonMakernoteDirectory.CameraSettings.TagSaturation, out int value))
-            return null;
-
-        return value switch
-        {
-            0xFFFF => "Low",
-            0x0000 => "Normal",
-            0x0001 => "High",
-            _ => "Unknown (" + value + ")",
-        };
+        return GetAdjustmentDescription(CameraSettings.TagSaturation);
     }
 
     public string? GetContrastDescription()
     {
-        if (!Directory.TryGetInt32(CanonMakernoteDirectory.CameraSettings.TagContrast, out int value))
+        return GetAdjustmentDescription(CameraSettings.TagContrast);
+    }
+
+    private string? GetAdjustmentDescription(int tagType)
+    {
+        if (!Directory.TryGetInt32(tagType, out int value))
             return null;
 
         return value switch
@@ -468,46 +458,78 @@ public sealed class CanonMakernoteDescriptor(CanonMakernoteDirectory directory)
             0xFFFF => "Low",
             0x0000 => "Normal",
             0x0001 => "High",
-            _ => "Unknown (" + value + ")",
+            0x7FFF => "n/a",
+            _ => (value > short.MaxValue ? value - 65536 : value).ToString("+0;-0;0", CultureInfo.InvariantCulture),
         };
     }
 
     public string? GetEasyShootingModeDescription()
     {
-        return GetIndexedDescription(CanonMakernoteDirectory.CameraSettings.TagEasyShootingMode, "Full auto", "Manual", "Landscape", "Fast shutter", "Slow shutter", "Night", "B&W", "Sepia", "Portrait", "Sports", "Macro / Closeup", "Pan focus");
+        return GetIndexedDescription(CameraSettings.TagEasyShootingMode, "Full auto", "Manual", "Landscape", "Fast shutter", "Slow shutter", "Night", "B&W", "Sepia", "Portrait", "Sports", "Macro / Closeup", "Pan focus");
     }
 
     public string? GetImageSizeDescription()
     {
-        return GetIndexedDescription(CanonMakernoteDirectory.CameraSettings.TagImageSize, "Large", "Medium", "Small");
+        if (!Directory.TryGetInt32(CameraSettings.TagImageSize, out int value))
+            return null;
+
+        return value switch
+        {
+            0 => "Large",
+            1 => "Medium",
+            2 => "Small",
+            5 => "Medium 1",
+            6 => "Medium 2",
+            7 => "Small 1",
+            8 => "Small 2",
+            9 => "Small 3",
+            0xFFFF => "n/a",
+            _ => $"Unknown ({value})"
+        };
     }
 
     public string? GetFocusMode1Description()
     {
-        return GetIndexedDescription(CanonMakernoteDirectory.CameraSettings.TagFocusMode1, "One-shot", "AI Servo", "AI Focus", "Manual Focus", "Single", "Continuous", "Manual Focus");
+        return GetIndexedDescription(CameraSettings.TagFocusMode1, "One-shot", "AI Servo", "AI Focus", "Manual Focus", "Single", "Continuous", "Manual Focus");
     }
 
     // TODO should check field 32 here (FOCUS_MODE_2)
     public string? GetContinuousDriveModeDescription()
     {
-        if (!Directory.TryGetInt32(CanonMakernoteDirectory.CameraSettings.TagContinuousDriveMode, out int value))
+        if (!Directory.TryGetInt32(CameraSettings.TagContinuousDriveMode, out int value))
             return null;
 
         switch (value)
         {
             case 0:
-                if (Directory.TryGetInt32(CanonMakernoteDirectory.CameraSettings.TagSelfTimerDelay, out int delay))
+                if (Directory.TryGetInt32(CameraSettings.TagSelfTimerDelay, out int delay))
                     return delay == 0 ? "Single shot" : "Single shot with self-timer";
                 goto case 1;
             case 1:
                 return "Continuous";
+            case 2:
+                return "Movie";
+            case 3:
+                return "Continuous, Speed Priority";
+            case 4:
+                return "Continuous, Low";
+            case 5:
+                return "Continuous, High";
+            case 6:
+                return "Silent Single";
+            case 8:
+                return "Continuous, High+";
+            case 9:
+                return "Single, Silent";
+            case 10:
+                return "Continuous, Silent";
         }
         return "Unknown (" + value + ")";
     }
 
     public string? GetFlashModeDescription()
     {
-        if (!Directory.TryGetInt32(CanonMakernoteDirectory.CameraSettings.TagFlashMode, out int value))
+        if (!Directory.TryGetInt32(CameraSettings.TagFlashMode, out int value))
             return null;
 
         return value switch
@@ -526,7 +548,7 @@ public sealed class CanonMakernoteDescriptor(CanonMakernoteDirectory directory)
 
     public string? GetSelfTimerDelayDescription()
     {
-        if (!Directory.TryGetInt32(CanonMakernoteDirectory.CameraSettings.TagSelfTimerDelay, out int value))
+        if (!Directory.TryGetInt32(CameraSettings.TagSelfTimerDelay, out int value))
             return null;
 
         // TODO find an image that tests this calculation
@@ -537,12 +559,12 @@ public sealed class CanonMakernoteDescriptor(CanonMakernoteDirectory directory)
 
     public string? GetMacroModeDescription()
     {
-        return GetIndexedDescription(CanonMakernoteDirectory.CameraSettings.TagMacroMode, 1, "Macro", "Normal");
+        return GetIndexedDescription(CameraSettings.TagMacroMode, 1, "Macro", "Normal");
     }
 
     public string? GetQualityDescription()
     {
-        if (!Directory.TryGetInt32(CanonMakernoteDirectory.CameraSettings.TagQuality, out int value))
+        if (!Directory.TryGetInt32(CameraSettings.TagQuality, out int value))
             return null;
 
         return value switch
@@ -562,17 +584,17 @@ public sealed class CanonMakernoteDescriptor(CanonMakernoteDirectory directory)
 
     public string? GetDigitalZoomDescription()
     {
-        return GetIndexedDescription(CanonMakernoteDirectory.CameraSettings.TagDigitalZoom, "No digital zoom", "2x", "4x");
+        return GetIndexedDescription(CameraSettings.TagDigitalZoom, "No digital zoom", "2x", "4x");
     }
 
     public string? GetRecordModeDescription()
     {
-        return GetIndexedDescription(CanonMakernoteDirectory.CameraSettings.TagRecordMode, 1, "JPEG", "CRW+THM", "AVI+THM", "TIF", "TIF+JPEG", "CR2", "CR2+JPEG", null, "MOV", "MP4", "CRM", "CR3", "CR3+JPEG");
+        return GetIndexedDescription(CameraSettings.TagRecordMode, 1, "JPEG", "CRW+THM", "AVI+THM", "TIF", "TIF+JPEG", "CR2", "CR2+JPEG", null, "MOV", "MP4", "CRM", "CR3", "CR3+JPEG");
     }
 
     public string? GetFocusTypeDescription()
     {
-        if (!Directory.TryGetInt32(CanonMakernoteDirectory.CameraSettings.TagFocusType, out int value))
+        if (!Directory.TryGetInt32(CameraSettings.TagFocusType, out int value))
             return null;
 
         return value switch
@@ -587,7 +609,7 @@ public sealed class CanonMakernoteDescriptor(CanonMakernoteDirectory directory)
 
     public string? GetLensTypeDescription()
     {
-        if (!Directory.TryGetInt32(CanonMakernoteDirectory.CameraSettings.TagLensType, out int value))
+        if (!Directory.TryGetInt32(CameraSettings.TagLensType, out int value))
             return null;
 
         return _lensTypeById.TryGetValue(value, out string? lensType)
@@ -597,7 +619,7 @@ public sealed class CanonMakernoteDescriptor(CanonMakernoteDirectory directory)
 
     public string? GetMaxApertureDescription()
     {
-        if (!Directory.TryGetInt32(CanonMakernoteDirectory.CameraSettings.TagMaxAperture, out int value))
+        if (!Directory.TryGetInt32(CameraSettings.TagMaxAperture, out int value))
             return null;
         if (value > 512)
             return $"Unknown ({value})";
@@ -606,7 +628,7 @@ public sealed class CanonMakernoteDescriptor(CanonMakernoteDirectory directory)
 
     public string? GetMinApertureDescription()
     {
-        if (!Directory.TryGetInt32(CanonMakernoteDirectory.CameraSettings.TagMinAperture, out int value))
+        if (!Directory.TryGetInt32(CameraSettings.TagMinAperture, out int value))
             return null;
         if (value > 512)
             return $"Unknown ({value})";
@@ -615,24 +637,24 @@ public sealed class CanonMakernoteDescriptor(CanonMakernoteDirectory directory)
 
     public string? GetFlashActivityDescription()
     {
-        return GetIndexedDescription(CanonMakernoteDirectory.CameraSettings.TagFlashActivity, "Flash did not fire", "Flash fired");
+        return GetIndexedDescription(CameraSettings.TagFlashActivity, "Flash did not fire", "Flash fired");
     }
 
     public string? GetFocusContinuousDescription()
     {
-        return GetIndexedDescription(CanonMakernoteDirectory.CameraSettings.TagFocusContinuous, 0,
+        return GetIndexedDescription(CameraSettings.TagFocusContinuous, 0,
             "Single", "Continuous", null, null, null, null, null, null, "Manual");
     }
 
     public string? GetAESettingDescription()
     {
-        return GetIndexedDescription(CanonMakernoteDirectory.CameraSettings.TagAESetting, 0,
+        return GetIndexedDescription(CameraSettings.TagAESetting, 0,
             "Normal AE", "Exposure Compensation", "AE Lock", "AE Lock + Exposure Comp.", "No AE");
     }
 
     public string? GetDisplayApertureDescription()
     {
-        if (!Directory.TryGetInt32(CanonMakernoteDirectory.CameraSettings.TagDisplayAperture, out int value))
+        if (!Directory.TryGetInt32(CameraSettings.TagDisplayAperture, out int value))
             return null;
 
         if (value == ushort.MaxValue)
@@ -642,12 +664,12 @@ public sealed class CanonMakernoteDescriptor(CanonMakernoteDirectory directory)
 
     public string? GetSpotMeteringModeDescription()
     {
-        return GetIndexedDescription(CanonMakernoteDirectory.CameraSettings.TagSpotMeteringMode, 0, "Center", "AF Point");
+        return GetIndexedDescription(CameraSettings.TagSpotMeteringMode, 0, "Center", "AF Point");
     }
 
     public string? GetPhotoEffectDescription()
     {
-        if (!Directory.TryGetInt32(CanonMakernoteDirectory.CameraSettings.TagPhotoEffect, out int value))
+        if (!Directory.TryGetInt32(CameraSettings.TagPhotoEffect, out int value))
             return null;
 
         return value switch
@@ -666,7 +688,7 @@ public sealed class CanonMakernoteDescriptor(CanonMakernoteDirectory directory)
 
     public string? GetManualFlashOutputDescription()
     {
-        if (!Directory.TryGetInt32(CanonMakernoteDirectory.CameraSettings.TagManualFlashOutput, out int value))
+        if (!Directory.TryGetInt32(CameraSettings.TagManualFlashOutput, out int value))
             return null;
 
         return value switch
@@ -682,7 +704,7 @@ public sealed class CanonMakernoteDescriptor(CanonMakernoteDirectory directory)
 
     public string? GetColorToneDescription()
     {
-        if (!Directory.TryGetInt32(CanonMakernoteDirectory.CameraSettings.TagColorTone, out int value))
+        if (!Directory.TryGetInt32(CameraSettings.TagColorTone, out int value))
             return null;
 
         return value == 0x7fff ? "n/a" : value.ToString();
@@ -690,7 +712,33 @@ public sealed class CanonMakernoteDescriptor(CanonMakernoteDirectory directory)
 
     public string? GetSRawQualityDescription()
     {
-        return GetIndexedDescription(CanonMakernoteDirectory.CameraSettings.TagSRawQuality, 0, "n/a", "sRAW1 (mRAW)", "sRAW2 (sRAW)");
+        if (Directory.TryGetInt32(CameraSettings.TagSRawQuality, out int value) && value == 0xFFFF)
+            return "n/a";
+
+        return GetIndexedDescription(CameraSettings.TagSRawQuality, 0, "n/a", "sRAW1 (mRAW)", "sRAW2 (sRAW)");
+    }
+
+    public string? GetFocusBracketingDescription()
+    {
+        return GetIndexedDescription(CameraSettings.TagFocusBracketing, "Disable", "Enable");
+    }
+
+    public string? GetClarityDescription()
+    {
+        if (!Directory.TryGetInt32(CameraSettings.TagClarity, out int value))
+            return null;
+
+        return value == 0x7FFF ? "n/a" : (value > short.MaxValue ? value - 65536 : value).ToString(CultureInfo.InvariantCulture);
+    }
+
+    public string? GetHdrPqDescription()
+    {
+        return GetIndexedDescription(CameraSettings.TagHdrPq, "Off", "On");
+    }
+
+    public string? GetFocalTypeDescription()
+    {
+        return GetIndexedDescription(FocalLength.TagFocalType, 1, "Fixed", "Zoom");
     }
 
     /// <summary>
@@ -731,7 +779,7 @@ public sealed class CanonMakernoteDescriptor(CanonMakernoteDirectory directory)
     }
 
     /// <summary>
-    /// Map from <see cref="CanonMakernoteDirectory.CameraSettings.TagLensType"/> to string descriptions.
+    /// Map from <see cref="CameraSettings.TagLensType"/> to string descriptions.
     /// </summary>
     /// <remarks>
     /// Data sourced from http://www.sno.phy.queensu.ca/~phil/exiftool/TagNames/Canon.html#LensType
@@ -941,6 +989,7 @@ public sealed class CanonMakernoteDescriptor(CanonMakernoteDirectory directory)
         { 4154, "Canon EF-S 24mm f/2.8 STM" },
         { 4156, "Canon EF 50mm f/1.8 STM" },
         { 36912, "Canon EF-S 18-135mm f/3.5-5.6 IS USM" },
+        { 61182, "Canon RF Lens" },
         { 65535, "N/A" }
     };
 }
