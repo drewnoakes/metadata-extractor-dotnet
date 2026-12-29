@@ -179,12 +179,17 @@ public sealed class CrwReaderTest
         Assert.Equal("Canon EOS D60", Assert.Single((await task).OfType<CrwDirectory>()).GetString(CrwDirectory.TagModel));
     }
 
-    [Fact]
-    public void TruncatedFilesDoNotThrow()
+    [Theory]
+    [InlineData(4, 0u)] // too short to hold a record table and its offset
+    [InlineData(10, 100u)] // the table offset points past the heap
+    public void TruncatedRootHeapIsReported(int heapLength, uint tableOffset)
     {
-        var (bytes, type) = (Concat(Ascii("II"), UInt32Le(26), Ascii("HEAPCCDR"), new byte[12], UInt32Le(100)), FileType.Crw);
+        var heap = Concat(new byte[heapLength - 4], UInt32Le(tableOffset));
+        var crw = Concat(Ascii("II"), UInt32Le(26), Ascii("HEAPCCDR"), new byte[12], heap);
 
-        Assert.NotEmpty(Read(bytes, type));
+        var directory = Assert.Single(Read(crw, FileType.Crw).OfType<CrwDirectory>());
+
+        Assert.Contains(directory.Errors, e => e.Contains("root heap"));
     }
 
     [Fact]

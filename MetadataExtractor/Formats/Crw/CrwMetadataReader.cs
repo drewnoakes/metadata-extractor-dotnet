@@ -276,18 +276,20 @@ public static class CrwMetadataReader
         // Offsets are ints in the reader, so anything past 2 GB is ignored.
         var length = (int)Math.Min(reader.Length, int.MaxValue);
         long heapStart = reader.GetUInt32(2);
-        ReadHeap(reader, length, heapStart, length - heapStart, walk, 0, 0);
+        if (!ReadHeap(reader, length, heapStart, length - heapStart, walk, 0, 0))
+            throw new InvalidDataException("The root heap is truncated or its record table is out of range.");
         return walk.Records;
     }
 
-    private static void ReadHeap(IndexedReader reader, int fileLength, long start, long length, HeapWalk walk, int depth, ushort parentTag)
+    // Returns false when the heap or the position of its record table is invalid. Invalid child heaps are skipped.
+    private static bool ReadHeap(IndexedReader reader, int fileLength, long start, long length, HeapWalk walk, int depth, ushort parentTag)
     {
         if (depth > MaxDepth || length < 6 || start < 0 || start + length > fileLength || !walk.Visited.Add((start, length)))
-            return;
+            return false;
 
         var tablePosition = start + reader.GetUInt32((int)(start + length - 4));
         if (tablePosition < start || tablePosition + 2 > start + length - 4)
-            return;
+            return false;
 
         var count = Math.Min((int)reader.GetUInt16((int)tablePosition), MaxRecords);
         for (var i = 0; i < count && walk.RecordsLeft > 0; i++)
@@ -295,7 +297,7 @@ public static class CrwMetadataReader
             walk.RecordsLeft--;
             var entry = tablePosition + 2 + i * 10L;
             if (entry + 10 > start + length - 4)
-                return;
+                return true; // keep the records read before the table was cut short
 
             var rawTag = reader.GetUInt16((int)entry);
             var tag = (ushort)(rawTag & 0x3FFF);
@@ -325,6 +327,8 @@ public static class CrwMetadataReader
                 TryAdd(walk.Records, key, new Record(position, size));
             }
         }
+
+        return true;
     }
 
     private static void TryAdd(Dictionary<ushort, Record> records, ushort tag, Record record)
