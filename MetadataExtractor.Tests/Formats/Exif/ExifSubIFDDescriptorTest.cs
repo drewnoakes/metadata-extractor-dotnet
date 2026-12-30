@@ -61,6 +61,20 @@ public sealed class ExifSubIfdDescriptorTest
         Assert.Equal("4.25mm f/1.8", directory.GetDescription(ExifDirectoryBase.TagLensSpecification));
     }
 
+    [Theory]
+    [InlineData(0, "None")]
+    [InlineData(1, "Low gain up")]
+    [InlineData(2, "High gain up")]
+    [InlineData(3, "Low gain down")]
+    [InlineData(4, "High gain down")]
+    public void GainControlDescription(ushort value, string expected)
+    {
+        var directory = new ExifSubIfdDirectory();
+        directory.Set(ExifDirectoryBase.TagGainControl, value);
+
+        Assert.Equal(expected, directory.GetDescription(ExifDirectoryBase.TagGainControl));
+    }
+
     [Fact]
     public void UserCommentDescription_EmptyEncoding()
     {
