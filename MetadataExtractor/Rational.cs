@@ -253,7 +253,9 @@ public readonly struct Rational : IConvertible, IEquatable<Rational>
     /// For example, <c>5/10</c> simplifies to <c>1/2</c> because both <see cref="Numerator"/>
     /// and <see cref="Denominator"/> share a common factor of 5.
     /// <para />
-    /// Uses the Euclidean Algorithm to find the greatest common divisor.
+    /// A zero numerator simplifies to <c>0/1</c>, including <c>0/0</c>.
+    /// Otherwise, uses the Euclidean algorithm to find the greatest common divisor
+    /// and makes the denominator nonnegative when both reduced terms can be negated.
     /// </remarks>
     /// <returns>
     /// A simplified instance if one exists, otherwise a copy of the original value.
@@ -262,34 +264,38 @@ public readonly struct Rational : IConvertible, IEquatable<Rational>
     {
         static long GCD(long a, long b)
         {
-            if (a < 0)
-                a = -a;
-            if (b < 0)
-                b = -b;
-
-            while (a != 0 && b != 0)
+            while (b != 0)
             {
-                if (a > b)
-                    a %= b;
-                else
-                    b %= a;
+                // long.MinValue % -1 overflows even in an unchecked context.
+                if (b == -1)
+                    return 1;
+
+                long remainder = a % b;
+                a = b;
+                b = remainder;
             }
 
-            return a == 0 ? b : a;
+            // Use the negative divisor when its positive magnitude is not representable.
+            return a == long.MinValue ? a : Math.Abs(a);
         }
 
-        var n = Numerator;
-        var d = Denominator;
+        long n = Numerator;
+        long d = Denominator;
 
-        if (d < 0)
+        if (n == 0)
+            return new Rational(0, 1);
+
+        long gcd = GCD(n, d);
+        n /= gcd;
+        d /= gcd;
+
+        if (d < 0 && d != long.MinValue && n != long.MinValue)
         {
             n = -n;
             d = -d;
         }
 
-        var gcd = GCD(n, d);
-
-        return new Rational(n / gcd, d / gcd);
+        return new Rational(n, d);
     }
 
     #region Equality operators
