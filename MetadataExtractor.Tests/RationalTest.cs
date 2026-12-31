@@ -285,4 +285,41 @@ public sealed class RationalTest
         Assert.Equal(1, s.Numerator);
         Assert.Equal(2, s.Denominator);
     }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    [InlineData(8)]
+    [InlineData(-5)]
+    [InlineData(long.MaxValue)]
+    [InlineData(long.MinValue)]
+    public void GetSimplifiedInstance_ZeroNumerator(long denominator)
+    {
+        Rational simplified = new Rational(0, denominator).GetSimplifiedInstance();
+
+        Assert.Equal(0, simplified.Numerator);
+        Assert.Equal(1, simplified.Denominator);
+    }
+
+    [Theory]
+    [InlineData(long.MinValue, 600, long.MinValue / 8, 75)]
+    [InlineData(600, long.MinValue, -75, -(long.MinValue / 8))]
+    [InlineData(3, long.MinValue, 3, long.MinValue)]
+    [InlineData(long.MinValue, -3, long.MinValue, -3)]
+    [InlineData(long.MinValue, -1, long.MinValue, -1)]
+    [InlineData(long.MinValue, long.MinValue, 1, 1)]
+    [InlineData(long.MinValue, 0, 1, 0)]
+    public void GetSimplifiedInstance_HandlesIntegerBounds(long numerator, long denominator, long expectedNumerator, long expectedDenominator)
+    {
+        Rational simplified = new Rational(numerator, denominator).GetSimplifiedInstance();
+
+        Assert.Equal(expectedNumerator, simplified.Numerator);
+        Assert.Equal(expectedDenominator, simplified.Denominator);
+    }
+
+    [Fact]
+    public void ToSimpleString_HandlesMinValueNumerator()
+    {
+        Assert.Equal("-1152921504606846976/75", new Rational(long.MinValue, 600).ToSimpleString());
+    }
 }
