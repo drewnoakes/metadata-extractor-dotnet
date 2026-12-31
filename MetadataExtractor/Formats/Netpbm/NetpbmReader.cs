@@ -36,35 +36,58 @@ public sealed class NetpbmReader
 
             directory.Set(NetpbmHeaderDirectory.TagFormatType, magicNum);
 
-            if (!words.MoveNext())
-                throw new IOException("Unexpected EOF.");
-
-            if (!int.TryParse(words.Current, out int width))
-                throw new IOException("Width is not parseable as an integer.");
-
-            directory.Set(NetpbmHeaderDirectory.TagWidth, width);
-
-            if (!words.MoveNext())
-                throw new IOException("Unexpected EOF.");
-
-            if (!int.TryParse(words.Current, out int height))
-                throw new IOException("Height is not parseable as an integer.");
-
-            directory.Set(NetpbmHeaderDirectory.TagHeight, height);
-
-            if (!words.MoveNext())
-                throw new IOException("Unexpected EOF.");
-
-            if (magicNum != 1 && magicNum != 6)
+            if (magicNum == 7)
             {
-                if (!int.TryParse(words.Current, out int maxValue))
-                    throw new IOException("MaxValue is not parseable as an integer.");
+                ReadArbitraryMapHeader(words, directory);
+            }
+            else
+            {
+                ReadHeaderValue(words, directory, NetpbmHeaderDirectory.TagWidth, "Width");
+                ReadHeaderValue(words, directory, NetpbmHeaderDirectory.TagHeight, "Height");
 
-                directory.Set(NetpbmHeaderDirectory.TagMaximumValue, maxValue);
+                // Bitmaps (P1 and P4) have no maximum value. Their raster follows the height.
+                if (magicNum != 1 && magicNum != 4)
+                    ReadHeaderValue(words, directory, NetpbmHeaderDirectory.TagMaximumValue, "MaxValue");
             }
         }
 
         return directory;
+    }
+
+    // PAM (P7) headers hold named values in any order, ending with ENDHDR.
+    private static void ReadArbitraryMapHeader(IEnumerator<string> words, NetpbmHeaderDirectory directory)
+    {
+        while (true)
+        {
+            if (!words.MoveNext())
+                throw new IOException("Unexpected EOF.");
+
+            switch (words.Current)
+            {
+                case "ENDHDR":
+                    return;
+                case "WIDTH":
+                    ReadHeaderValue(words, directory, NetpbmHeaderDirectory.TagWidth, "Width");
+                    break;
+                case "HEIGHT":
+                    ReadHeaderValue(words, directory, NetpbmHeaderDirectory.TagHeight, "Height");
+                    break;
+                case "MAXVAL":
+                    ReadHeaderValue(words, directory, NetpbmHeaderDirectory.TagMaximumValue, "MaxValue");
+                    break;
+            }
+        }
+    }
+
+    private static void ReadHeaderValue(IEnumerator<string> words, NetpbmHeaderDirectory directory, int tagType, string name)
+    {
+        if (!words.MoveNext())
+            throw new IOException("Unexpected EOF.");
+
+        if (!int.TryParse(words.Current, out int value))
+            throw new IOException($"{name} is not parseable as an integer.");
+
+        directory.Set(tagType, value);
     }
 
     private static IEnumerable<string> ReadWords(TextReader reader)
