@@ -422,7 +422,9 @@ public static class TiffReader
             }
             case TiffDataFormatCode.String:
             {
-                handler.SetString(tagId, reader.GetNullTerminatedStringValue(valueOffset, componentCount));
+                var bytes = reader.GetBytes(valueOffset, componentCount);
+                var terminator = Array.IndexOf(bytes, (byte)0);
+                handler.SetString(tagId, new StringValue(bytes, terminator < 0 ? bytes.Length : terminator));
                 break;
             }
             case TiffDataFormatCode.RationalS:

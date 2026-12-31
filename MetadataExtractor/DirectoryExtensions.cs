@@ -1000,6 +1000,9 @@ public static class DirectoryExtensions
 
     public static string? GetString(this Directory directory, int tagType, Encoding encoding)
     {
+        if (directory.GetObject(tagType) is StringValue value)
+            return value.ToString(encoding);
+
         var bytes = directory.GetByteArray(tagType);
         return bytes is null ? null
             : encoding.GetString(bytes);

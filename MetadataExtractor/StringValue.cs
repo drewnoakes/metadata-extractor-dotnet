@@ -24,6 +24,14 @@ public readonly struct StringValue(byte[] bytes, Encoding? encoding = null) : IC
 
     public Encoding? Encoding { get; } = encoding;
 
+    // A TIFF ASCII value can contain several NUL-terminated strings. Keep the
+    // entire field in Bytes, but use only its first string for conversions.
+    internal int TextByteCount { get; } = bytes.Length;
+
+    internal StringValue(byte[] bytes, int textByteCount) : this(bytes) => TextByteCount = textByteCount;
+
+    private ReadOnlySpan<byte> TextBytes => Bytes.AsSpan(0, TextByteCount);
+
     #region IConvertible
 
     TypeCode IConvertible.GetTypeCode() => TypeCode.Object;
@@ -59,12 +67,12 @@ public readonly struct StringValue(byte[] bytes, Encoding? encoding = null) : IC
 #if NETSTANDARD2_0
             return int.Parse(ToString());
 #else
-            if (Bytes.Length < 100)
+            if (TextByteCount < 100)
             {
                 var encoding = Encoding ?? DefaultEncoding;
-                int charCount = encoding.GetCharCount(Bytes);
+                int charCount = encoding.GetCharCount(TextBytes);
                 Span<char> chars = stackalloc char[charCount];
-                encoding.GetChars(Bytes, chars);
+                encoding.GetChars(TextBytes, chars);
                 return int.Parse(chars);
             }
             else
@@ -76,7 +84,7 @@ public readonly struct StringValue(byte[] bytes, Encoding? encoding = null) : IC
         catch (Exception)
         {
             long val = 0;
-            foreach (var b in Bytes)
+            foreach (var b in TextBytes)
             {
                 val <<= 8;
                 val += b;
@@ -98,12 +106,12 @@ public readonly struct StringValue(byte[] bytes, Encoding? encoding = null) : IC
 #if NETSTANDARD2_0
             return uint.Parse(ToString());
 #else
-            if (Bytes.Length < 100)
+            if (TextByteCount < 100)
             {
                 var encoding = Encoding ?? DefaultEncoding;
-                int charCount = encoding.GetCharCount(Bytes);
+                int charCount = encoding.GetCharCount(TextBytes);
                 Span<char> chars = stackalloc char[charCount];
-                encoding.GetChars(Bytes, chars);
+                encoding.GetChars(TextBytes, chars);
                 return uint.Parse(chars);
             }
             else
@@ -115,7 +123,7 @@ public readonly struct StringValue(byte[] bytes, Encoding? encoding = null) : IC
         catch (Exception)
         {
             ulong val = 0;
-            foreach (var b in Bytes)
+            foreach (var b in TextBytes)
             {
                 val <<= 8;
                 val += b;
@@ -134,7 +142,7 @@ public readonly struct StringValue(byte[] bytes, Encoding? encoding = null) : IC
 
     public override string ToString() => ToString(Encoding ?? DefaultEncoding);
 
-    public string ToString(Encoding encoding) => encoding.GetString(Bytes, 0, Bytes.Length);
+    public string ToString(Encoding encoding) => encoding.GetString(Bytes, 0, TextByteCount);
 
     public string ToString(int index, int count) => (Encoding ?? DefaultEncoding).GetString(Bytes, index, count);
 

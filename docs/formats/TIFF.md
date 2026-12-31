@@ -6,6 +6,11 @@ JPEG Exif segments also contain TIFF-formatted metadata.
 
 ## .NET parsing behavior
 
+TIFF ASCII fields may contain multiple NUL-terminated strings (TIFF 6.0,
+pages 15–16). `StringValue.Bytes` and `GetByteArray` expose all bytes counted
+by the field, including terminators. `GetString`, `StringValue.ToString()`
+and numeric conversions continue to use only the first string.
+
 `TiffReader` traverses standard SubIFD and follower links depth-first using an
 explicit stack. Long follower chains and deeply nested SubIFDs therefore do not
 consume the CLR call stack, and there is no fixed traversal-depth limit. This

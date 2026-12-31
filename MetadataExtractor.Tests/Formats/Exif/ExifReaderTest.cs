@@ -1,5 +1,6 @@
 // Copyright (c) Drew Noakes and contributors. All Rights Reserved. Licensed under the Apache License, Version 2.0. See LICENSE in the project root for license information.
 
+using MetadataExtractor.Formats.Exif.Makernotes;
 using MetadataExtractor.Formats.Jpeg;
 
 namespace MetadataExtractor.Formats.Exif;
@@ -23,6 +24,60 @@ public sealed class ExifReaderTest
     }
 
     #endregion
+
+    [Theory]
+    [InlineData(2, "A")] // ASCII
+    [InlineData(7, "A\0B\0")] // Undefined
+    public void OlympusCameraIdDescribesTiffFieldByType(int type, string expected)
+    {
+        byte[] tiff =
+        [
+            (byte)'I', (byte)'I', 42, 0, 8, 0, 0, 0,
+            1, 0,
+            0x69, 0x87, 4, 0, 1, 0, 0, 0, 26, 0, 0, 0, // Exif SubIFD
+            0, 0, 0, 0,
+            1, 0,
+            0x7c, 0x92, 7, 0, 26, 0, 0, 0, 44, 0, 0, 0, // Makernote
+            0, 0, 0, 0,
+            .. "OLYMP\0\x01\0"u8,
+            1, 0,
+            0x09, 0x02, (byte)type, 0, 4, 0, 0, 0, (byte)'A', 0, (byte)'B', 0, // Camera ID
+            0, 0, 0, 0
+        ];
+        var directories = new ExifReader().Extract(new ByteArrayReader(tiff), exifStartOffset: 0);
+        var directory = Assert.Single(directories.OfType<OlympusMakernoteDirectory>());
+        Assert.Empty(directory.Errors);
+        Assert.Equal(expected, directory.GetDescription(OlympusMakernoteDirectory.TagCameraId));
+    }
+
+    [Theory]
+    [InlineData("42\0other\0", "42", 42)]
+    [InlineData("A\0other\0", "A", 65)]
+    [InlineData("\0other\0", "", 0)]
+    [InlineData("12345", "12345", 12345)]
+    public void TiffAsciiRetainsAllBytesButConvertsOnlyTheFirstString(string field, string text, int number)
+    {
+        byte[] bytes = Encoding.ASCII.GetBytes(field);
+        byte[] tiff =
+        [
+            (byte)'I', (byte)'I', 42, 0, 8, 0, 0, 0,
+            1, 0,
+            0x0e, 0x01, 2, 0, (byte)bytes.Length, 0, 0, 0, 26, 0, 0, 0, // ImageDescription, ASCII
+            0, 0, 0, 0,
+            .. bytes
+        ];
+        var directories = new ExifReader().Extract(new ByteArrayReader(tiff), exifStartOffset: 0);
+        var directory = Assert.Single(directories.OfType<ExifIfd0Directory>());
+        const int tag = ExifDirectoryBase.TagImageDescription;
+
+        Assert.Empty(directory.Errors);
+        Assert.Equal(bytes, directory.GetStringValue(tag).Bytes);
+        Assert.Equal(bytes, directory.GetByteArray(tag));
+        Assert.Equal(text, directory.GetString(tag));
+        Assert.Equal(text, directory.GetString(tag, Encoding.ASCII));
+        Assert.Equal(number, directory.GetInt32(tag));
+        Assert.Equal((uint)number, directory.GetUInt32(tag));
+    }
 
     [Fact]
     public void ReadJpegSegmentsWithNullDataThrows()

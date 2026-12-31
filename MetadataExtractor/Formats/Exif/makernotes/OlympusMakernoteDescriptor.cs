@@ -568,14 +568,7 @@ public sealed class OlympusMakernoteDescriptor(OlympusMakernoteDirectory directo
         return cameratype;
     }
 
-    public string? GetCameraIdDescription()
-    {
-        var bytes = Directory.GetByteArray(OlympusMakernoteDirectory.TagCameraId);
-        if (bytes is null)
-            return null;
-
-        return Encoding.UTF8.GetString(bytes);
-    }
+    public string? GetCameraIdDescription() => Directory.GetString(OlympusMakernoteDirectory.TagCameraId, Encoding.UTF8);
 
     public string? GetOneTouchWbDescription()
     {
