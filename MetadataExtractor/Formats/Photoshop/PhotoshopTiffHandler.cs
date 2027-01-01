@@ -29,7 +29,7 @@ public class PhotoshopTiffHandler : ExifTiffHandler
     {
     }
 
-    public override bool CustomProcessTag(in TiffReaderContext context, int tagId, int valueOffset, int byteCount)
+    public override bool CustomProcessTag(TiffReaderContext context, int tagId, int valueOffset, int byteCount)
     {
         switch (tagId)
         {

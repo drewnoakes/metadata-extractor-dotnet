@@ -707,3 +707,10 @@ const MetadataExtractor.Formats.X3f.X3fDirectory.TagPreviewImageLength = 64 -> i
 const MetadataExtractor.Formats.X3f.X3fDirectory.TagHeaderSceneCaptureType = 63 -> int
 const MetadataExtractor.Formats.X3f.X3fDirectory.TagHeaderWhiteBalance = 62 -> int
 override MetadataExtractor.Formats.Exif.Makernotes.PentaxType2MakernoteDescriptor.GetDescription(int tagType) -> string?
+abstract MetadataExtractor.Formats.Tiff.DirectoryTiffHandler.CustomProcessTag(MetadataExtractor.Formats.Tiff.TiffReaderContext! context, int tagId, int valueOffset, int byteCount) -> bool
+MetadataExtractor.Formats.Tiff.ITiffHandler.CustomProcessTag(MetadataExtractor.Formats.Tiff.TiffReaderContext! context, int tagId, int valueOffset, int byteCount) -> bool
+MetadataExtractor.Formats.Tiff.ITiffHandler.EndingIfd(MetadataExtractor.Formats.Tiff.TiffReaderContext! context) -> void
+override MetadataExtractor.Formats.Exif.ExifTiffHandler.CustomProcessTag(MetadataExtractor.Formats.Tiff.TiffReaderContext! context, int tagId, int valueOffset, int byteCount) -> bool
+override MetadataExtractor.Formats.Exif.ExifTiffHandler.EndingIfd(MetadataExtractor.Formats.Tiff.TiffReaderContext! context) -> void
+override MetadataExtractor.Formats.Photoshop.PhotoshopTiffHandler.CustomProcessTag(MetadataExtractor.Formats.Tiff.TiffReaderContext! context, int tagId, int valueOffset, int byteCount) -> bool
+virtual MetadataExtractor.Formats.Tiff.DirectoryTiffHandler.EndingIfd(MetadataExtractor.Formats.Tiff.TiffReaderContext! context) -> void
