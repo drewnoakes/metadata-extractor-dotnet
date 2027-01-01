@@ -14,8 +14,7 @@ namespace MetadataExtractor;
 /// by the library during the read phase.
 /// <para />
 /// <see cref="Bytes"/> holds the complete value, which may contain several NUL-terminated strings. Text and
-/// numeric conversions decode the bytes and then use only the characters before the first
-/// NUL character.
+/// numeric conversions decode the bytes and then use only the characters before the first NUL character.
 /// </remarks>
 /// <param name="bytes">The raw bytes of the value, including any NUL characters.</param>
 /// <param name="encoding">The encoding of <paramref name="bytes"/>, or <see langword="null"/> if unknown, in which case <see cref="DefaultEncoding"/> is used when decoding.</param>
@@ -149,7 +148,6 @@ public readonly struct StringValue(byte[] bytes, Encoding? encoding = null) : IC
 #if NETSTANDARD2_0
     private T Parse<T>(Func<string, T> parse) => parse(ToString());
 #else
-    // Func<ReadOnlySpan<char>, T> is not allowed because ReadOnlySpan<char> cannot be a generic type argument.
     private delegate T Parser<T>(ReadOnlySpan<char> s);
 
     // Decodes short values on the stack, avoiding a string allocation.
