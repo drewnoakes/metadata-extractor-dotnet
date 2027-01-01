@@ -4,6 +4,31 @@ namespace MetadataExtractor.IO;
 
 public sealed class SequentialStreamReaderStreamingTest
 {
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void GetBytesRejectsCountBeyondEndOfDataWithoutAllocatingIt(bool canSeek)
+    {
+        byte[] data = [1, 2, 3, 4, 5, 6, 7, 8];
+        using Stream stream = canSeek ? new MemoryStream(data) : new ForwardOnlyStream(data);
+        var reader = new SequentialStreamReader(stream);
+
+        Assert.Throws<IOException>(() => reader.GetBytes(int.MaxValue));
+    }
+
+    [Fact]
+    public void GetBytesReadsLargeCountFromForwardOnlyStream()
+    {
+        var data = new byte[200_000];
+        for (var i = 0; i < data.Length; i++)
+            data[i] = (byte)(i % 251);
+        using var stream = new ForwardOnlyStream(data);
+        var reader = new SequentialStreamReader(stream);
+
+        Assert.Equal(data, reader.GetBytes(data.Length));
+        Assert.Equal(data.Length, reader.Position);
+    }
+
     [Fact]
     public void TracksPositionAcrossByteArrayAndSpanReadsWithoutSeeking()
     {
