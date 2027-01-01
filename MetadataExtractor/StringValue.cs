@@ -17,6 +17,8 @@ namespace MetadataExtractor;
 /// fields can). Text and numeric conversions decode the bytes and then use only the characters before the first
 /// NUL character.
 /// </remarks>
+/// <param name="bytes">The raw bytes of the value, including any NUL characters.</param>
+/// <param name="encoding">The encoding of <paramref name="bytes"/>, or <see langword="null"/> if unknown, in which case <see cref="DefaultEncoding"/> is used when decoding.</param>
 public readonly struct StringValue(byte[] bytes, Encoding? encoding = null) : IConvertible
 {
     /// <summary>
@@ -24,8 +26,15 @@ public readonly struct StringValue(byte[] bytes, Encoding? encoding = null) : IC
     /// </summary>
     public static readonly Encoding DefaultEncoding = Encoding.UTF8;
 
+    /// <summary>
+    /// Gets the complete raw bytes of the value, as read from the file. These may include NUL terminators and
+    /// further NUL-separated strings, which text conversions ignore.
+    /// </summary>
     public byte[] Bytes { get; } = bytes;
 
+    /// <summary>
+    /// Gets the encoding of <see cref="Bytes"/>, if known. When <see langword="null"/>, <see cref="DefaultEncoding"/> is used for decoding.
+    /// </summary>
     public Encoding? Encoding { get; } = encoding;
 
     #region IConvertible
@@ -110,6 +119,10 @@ public readonly struct StringValue(byte[] bytes, Encoding? encoding = null) : IC
 
     #region Formatting
 
+    /// <summary>
+    /// Decodes <see cref="Bytes"/> using <see cref="Encoding"/> (or <see cref="DefaultEncoding"/> when <see langword="null"/>),
+    /// returning the characters before the first NUL character, if any.
+    /// </summary>
     public override string ToString() => ToString(Encoding ?? DefaultEncoding);
 
     /// <summary>
@@ -122,6 +135,13 @@ public readonly struct StringValue(byte[] bytes, Encoding? encoding = null) : IC
         return nul < 0 ? text : text.Substring(0, nul);
     }
 
+    /// <summary>
+    /// Decodes <paramref name="count"/> bytes of <see cref="Bytes"/> starting at <paramref name="index"/>, using
+    /// <see cref="Encoding"/> (or <see cref="DefaultEncoding"/> when <see langword="null"/>). Unlike <see cref="ToString()"/>,
+    /// NUL characters in the range are not removed.
+    /// </summary>
+    /// <param name="index">The index of the first byte to decode.</param>
+    /// <param name="count">The number of bytes to decode.</param>
     public string ToString(int index, int count) => (Encoding ?? DefaultEncoding).GetString(Bytes, index, count);
 
     #endregion
