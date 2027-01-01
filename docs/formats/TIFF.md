@@ -10,14 +10,15 @@ TIFF ASCII fields may contain multiple NUL-terminated strings (TIFF 6.0,
 pages 15–16), and the field's count includes the terminators. Both
 implementations retain every counted byte, including terminators and any
 later strings. Text and numeric conversions decode the value and use only the
-characters before the first NUL character. References into the GeoTIFF
-`GeoAsciiParams` pool are limited to the bytes before its first NUL.
+characters before the first NUL character.
 
 ## .NET parsing behavior
 
 `StringValue.Bytes` and `GetByteArray` expose all bytes counted by an ASCII
 field. `GetString`, `StringValue.ToString()` and numeric conversions stop at the
 first NUL character. This applies to every `StringValue`, not only TIFF values.
+References into the GeoTIFF `GeoAsciiParams` pool are limited to the bytes
+before its first NUL.
 
 `TiffReader` traverses standard SubIFD and follower links depth-first using an
 explicit stack. Long follower chains and deeply nested SubIFDs therefore do not
