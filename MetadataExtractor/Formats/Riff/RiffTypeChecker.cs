@@ -7,12 +7,12 @@ internal sealed class RiffTypeChecker : ITypeChecker
 {
     public int ByteCount => 12;
 
-    public Util.FileType CheckType(byte[] bytes, Stream stream)
+    public Util.FileType CheckType(ReadOnlySpan<byte> bytes, Stream stream)
     {
-        if (!bytes.AsSpan().StartsWith("RIFF"u8))
+        if (!bytes.StartsWith("RIFF"u8))
             return Util.FileType.Unknown;
 
-        var fourCC = bytes.AsSpan(start: 8, length: 4);
+        var fourCC = bytes.Slice(start: 8, length: 4);
 
         if (fourCC.SequenceEqual("WAVE"u8))
             return Util.FileType.Wav;

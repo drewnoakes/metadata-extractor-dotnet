@@ -19,9 +19,9 @@ internal sealed class TgaHeaderReader : TgaDirectoryReader<TgaHeaderDirectory>
 
     public const int HeaderSize = 18;
 
-    public static bool TryExtract(byte[] buffer, out TgaHeaderDirectory? directory)
+    public static bool TryExtract(ReadOnlySpan<byte> buffer, out TgaHeaderDirectory? directory)
     {
-        var reader = new ByteArrayReader(buffer, isMotorolaByteOrder: false);
+        var reader = new BufferReader(buffer, isBigEndian: false);
         directory = new TgaHeaderDirectory();
         try
         {
@@ -38,7 +38,9 @@ internal sealed class TgaHeaderReader : TgaDirectoryReader<TgaHeaderDirectory>
     {
         var reader = new IndexedSeekingReader(stream, isMotorolaByteOrder: false);
 
-        PopulateHeader(reader, directory, out var idLength, out var colormapInfo);
+        Span<byte> header = stackalloc byte[(int)Math.Min(reader.Length, HeaderSize)];
+        reader.GetBytes(0, header);
+        PopulateHeader(new BufferReader(header, isBigEndian: false), directory, out var idLength, out var colormapInfo);
 
         if (idLength > 0)
         {
@@ -54,20 +56,21 @@ internal sealed class TgaHeaderReader : TgaDirectoryReader<TgaHeaderDirectory>
         }
     }
 
-    private static bool PopulateHeader(IndexedReader reader, TgaHeaderDirectory directory, out int idLength, out ColormapInfo colormap)
+    private static bool PopulateHeader(BufferReader reader, TgaHeaderDirectory directory, out int idLength, out ColormapInfo colormap)
     {
         idLength = reader.GetByte(0);
         directory.Set(TgaHeaderDirectory.TagIdLength, idLength);
+        var dataType = reader.GetByte(2);
+        var colormapType = reader.GetByte(1);
         SetDataType();
-        colormap = SetColormapInfo();
-        SetGeometry();
-        SetDepth();
-        SetFlags();
+        colormap = SetColormapInfo(reader);
+        SetGeometry(reader);
+        SetDepth(reader.GetByte(16));
+        SetFlags(reader.GetByte(17));
         return true;
 
         byte SetDataType()
         {
-            var dataType = reader.GetByte(2);
             return dataType switch
             {
                 1 => SetDataTypeMapped(),
@@ -81,7 +84,6 @@ internal sealed class TgaHeaderReader : TgaDirectoryReader<TgaHeaderDirectory>
 
             byte SetDataTypeMapped()
             {
-                var colormapType = reader.GetByte(1);
                 if (colormapType == 0)
                     throw new ImageProcessingException("Invalid TGA data type / color map type combo");
                 directory.Set(TgaHeaderDirectory.TagDataType, dataType);
@@ -90,7 +92,6 @@ internal sealed class TgaHeaderReader : TgaDirectoryReader<TgaHeaderDirectory>
 
             byte SetDataTypeTrueColor()
             {
-                var colormapType = reader.GetByte(1);
                 if (colormapType != 0)
                     throw new ImageProcessingException("Invalid TGA data type / color map type combo");
                 directory.Set(TgaHeaderDirectory.TagDataType, dataType);
@@ -99,7 +100,6 @@ internal sealed class TgaHeaderReader : TgaDirectoryReader<TgaHeaderDirectory>
 
             byte SetDataTypeGrayscale()
             {
-                var colormapType = reader.GetByte(1);
                 if (colormapType != 0)
                     throw new ImageProcessingException("Invalid TGA data type / color map type combo");
                 directory.Set(TgaHeaderDirectory.TagDataType, dataType);
@@ -107,13 +107,12 @@ internal sealed class TgaHeaderReader : TgaDirectoryReader<TgaHeaderDirectory>
             }
         }
 
-        ColormapInfo SetColormapInfo()
+        ColormapInfo SetColormapInfo(BufferReader reader)
         {
-            var colormapType = reader.GetByte(1);
             return colormapType switch
             {
                 0 => SetColormapNotIncluded(),
-                1 => SetColormapIncluded(),
+                1 => SetColormapIncluded(reader),
                 _ => throw new ImageProcessingException("Invalid TGA color map type"),
             };
 
@@ -126,7 +125,7 @@ internal sealed class TgaHeaderReader : TgaDirectoryReader<TgaHeaderDirectory>
                 return colormap;
             }
 
-            ColormapInfo SetColormapIncluded()
+            ColormapInfo SetColormapIncluded(BufferReader reader)
             {
                 var colormap = new ColormapInfo(
                     type: 1,
@@ -152,7 +151,7 @@ internal sealed class TgaHeaderReader : TgaDirectoryReader<TgaHeaderDirectory>
             }
         }
 
-        void SetGeometry()
+        void SetGeometry(BufferReader reader)
         {
             directory.Set(TgaHeaderDirectory.TagXOrigin, reader.GetUInt16(8));
             directory.Set(TgaHeaderDirectory.TagYOrigin, reader.GetUInt16(10));
@@ -168,9 +167,8 @@ internal sealed class TgaHeaderReader : TgaDirectoryReader<TgaHeaderDirectory>
             directory.Set(TgaHeaderDirectory.TagImageHeight, height);
         }
 
-        byte SetDepth()
+        byte SetDepth(byte depth)
         {
-            var depth = reader.GetByte(16);
             return depth switch
             {
                 8 => SetDepth8(),
@@ -182,7 +180,6 @@ internal sealed class TgaHeaderReader : TgaDirectoryReader<TgaHeaderDirectory>
 
             byte SetDepth8()
             {
-                var dataType = reader.GetByte(2);
                 if (dataType != 1 && dataType != 3 && dataType != 9 && dataType != 11)
                     throw new ImageProcessingException("Invalid TGA data type / depth combo");
                 directory.Set(TgaHeaderDirectory.TagImageDepth, depth);
@@ -197,7 +194,6 @@ internal sealed class TgaHeaderReader : TgaDirectoryReader<TgaHeaderDirectory>
 
             byte SetDepth24()
             {
-                var dataType = reader.GetByte(2);
                 if (dataType != 2 && dataType != 10)
                     throw new ImageProcessingException("Invalid TGA data type / depth combo");
                 directory.Set(TgaHeaderDirectory.TagImageDepth, depth);
@@ -206,7 +202,6 @@ internal sealed class TgaHeaderReader : TgaDirectoryReader<TgaHeaderDirectory>
 
             byte SetDepth32()
             {
-                var dataType = reader.GetByte(2);
                 if (dataType != 2 && dataType != 10)
                     throw new ImageProcessingException("Invalid TGA data type / depth combo");
                 directory.Set(TgaHeaderDirectory.TagImageDepth, depth);
@@ -214,9 +209,8 @@ internal sealed class TgaHeaderReader : TgaDirectoryReader<TgaHeaderDirectory>
             }
         }
 
-        byte SetFlags()
+        byte SetFlags(byte flags)
         {
-            var flags = reader.GetByte(17);
             if ((flags & 0xC0) != 0)
                 throw new ImageProcessingException("Invalid TGA image flags");
 

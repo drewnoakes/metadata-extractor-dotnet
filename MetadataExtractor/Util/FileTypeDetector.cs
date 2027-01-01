@@ -112,7 +112,8 @@ public static class FileTypeDetector
             stream.Seek(-bytesRead, SeekOrigin.Current);
 
             // Use the prefix trie to match bytes.
-            var fileType = _root.Find(bytes.AsSpan(0, bytesRead));
+            ReadOnlySpan<byte> prefix = bytes.AsSpan(0, bytesRead);
+            var fileType = _root.Find(prefix);
 
             if (fileType != FileType.Unknown)
             {
@@ -120,12 +121,9 @@ public static class FileTypeDetector
                 return fileName is null ? fileType : TryDisambiguate(fileType, fileName);
             }
 
-            // On short streams, do not expose stale bytes from the pooled buffer to checkers.
-            var prefix = bytesRead < _bytesNeeded ? bytes.AsSpan(0, bytesRead).ToArray() : bytes;
-
             foreach (var checker in _checkers)
             {
-                if (bytesRead >= checker.ByteCount)
+                if (prefix.Length >= checker.ByteCount)
                 {
                     fileType = checker.CheckType(prefix, stream);
 

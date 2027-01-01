@@ -28,10 +28,10 @@ internal sealed class MpegAudioTypeChecker : ITypeChecker
 
     public int ByteCount => 3;
 
-    public Util.FileType CheckType(byte[] bytes, Stream stream)
+    public Util.FileType CheckType(ReadOnlySpan<byte> bytes, Stream stream)
     {
         // MP3-File with "ID3" at start
-        if (bytes.AsSpan(0, 3).SequenceEqual("ID3"u8))
+        if (bytes.StartsWith("ID3"u8))
             return Util.FileType.Mp3;
 
         // MPEG audio requires the first 11 bits to be set
