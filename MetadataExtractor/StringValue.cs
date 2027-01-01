@@ -113,7 +113,7 @@ public readonly struct StringValue(byte[] bytes, Encoding? encoding = null) : IC
     public override string ToString() => ToString(Encoding ?? DefaultEncoding);
 
     /// <summary>
-    /// Decodes <see cref="Bytes"/> using <paramref name="encoding"/>, returning the characters before the first NUL character.
+    /// Decodes <see cref="Bytes"/> using <paramref name="encoding"/>, returning the characters before the first NUL character, if any.
     /// </summary>
     public string ToString(Encoding encoding)
     {
