@@ -4,6 +4,7 @@ using System.Globalization;
 using MetadataExtractor.Formats.Cr3;
 using MetadataExtractor.Formats.Exif;
 using MetadataExtractor.Formats.Exif.Makernotes;
+using MetadataExtractor.Formats.FileType;
 using MetadataExtractor.Formats.Tiff;
 using MetadataExtractor.Formats.Xmp;
 
@@ -26,6 +27,18 @@ public static class QuickTimeMetadataReader
         "yyyy-MM-dd HH:mm:ss.FFFFFFF",
         "yyyy:MM:dd HH:mm:ss.FFFFFFF"
     ];
+
+    internal static IReadOnlyList<Directory> ReadMp4Metadata(Stream stream, FileTypeDirectory fileTypeDirectory)
+    {
+        var directories = ReadMetadata(stream);
+        var fileType = directories.OfType<QuickTimeFileTypeDirectory>().FirstOrDefault();
+
+        // The M4A major brand suggests the extension, but does not rule out video tracks.
+        if (fileType?.GetString(QuickTimeFileTypeDirectory.TagMajorBrand) == "M4A ")
+            fileTypeDirectory.Set(FileTypeDirectory.TagExpectedFileNameExtension, "m4a");
+
+        return directories;
+    }
 
     public static IReadOnlyList<Directory> ReadMetadata(Stream stream)
     {

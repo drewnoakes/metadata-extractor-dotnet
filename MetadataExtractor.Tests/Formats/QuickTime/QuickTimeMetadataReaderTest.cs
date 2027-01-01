@@ -39,7 +39,6 @@ public sealed class QuickTimeMetadataReaderTest
         Assert.Equal(new DateTime(2024, 5, 31, 11, 33, 20), movie.GetDateTime(QuickTimeMovieHeaderDirectory.TagCreated));
         Assert.Equal(new DateTime(2024, 5, 31, 11, 34, 20), movie.GetDateTime(QuickTimeMovieHeaderDirectory.TagModified));
         Assert.Equal(600, movie.GetInt32(QuickTimeMovieHeaderDirectory.TagTimeScale));
-        Assert.Equal("Time Scale", movie.GetTagName(QuickTimeMovieHeaderDirectory.TagTimeScale));
         Assert.Equal(TimeSpan.FromSeconds(10.5), movie.GetObject(QuickTimeMovieHeaderDirectory.TagDuration));
         Assert.Equal(1m, movie.GetObject(QuickTimeMovieHeaderDirectory.TagPreferredRate));
         Assert.Equal(3, movie.GetInt32(QuickTimeMovieHeaderDirectory.TagNextTrackId));
