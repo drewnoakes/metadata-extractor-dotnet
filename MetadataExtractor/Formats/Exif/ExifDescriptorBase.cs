@@ -441,8 +441,8 @@ public abstract class ExifDescriptorBase<T>(T directory)
         return GetIndexedDescription(TagGainControl,
             "None",
             "Low gain up",
-            "Low gain down",
             "High gain up",
+            "Low gain down",
             "High gain down");
     }
 
