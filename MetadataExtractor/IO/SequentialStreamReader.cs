@@ -11,6 +11,8 @@ namespace MetadataExtractor.IO;
 public class SequentialStreamReader(Stream stream, bool isMotorolaByteOrder = true)
     : SequentialReader(isMotorolaByteOrder)
 {
+    private const int MaxInitialAllocation = 64 * 1024;
+
     private readonly Stream _stream = stream ?? throw new ArgumentNullException(nameof(stream));
     private readonly StrongBox<long> _position = new();
 
@@ -44,8 +46,20 @@ public class SequentialStreamReader(Stream stream, bool isMotorolaByteOrder = tr
 
     public override byte[] GetBytes(int count)
     {
-        var bytes = new byte[count];
-        GetBytes(bytes, 0, count);
+        if (count < 0)
+            throw new ArgumentOutOfRangeException(nameof(count), "Must be non-negative.");
+
+        // The count may come from file metadata. Grow the buffer only after filling it.
+        byte[] bytes = new byte[Math.Min(count, MaxInitialAllocation)];
+        GetBytes(bytes, 0, bytes.Length);
+
+        while (bytes.Length < count)
+        {
+            int filled = bytes.Length;
+            Array.Resize(ref bytes, (int)Math.Min((long)filled * 2, count));
+            GetBytes(bytes, filled, bytes.Length - filled);
+        }
+
         return bytes;
     }
 
