@@ -13,8 +13,8 @@ namespace MetadataExtractor;
 /// The introduction of this type allows full transparency and control over the use of string data extracted
 /// by the library during the read phase.
 /// <para />
-/// <see cref="Bytes"/> holds the complete value, which may contain several NUL-terminated strings (as TIFF ASCII
-/// fields can). Text and numeric conversions decode the bytes and then use only the characters before the first
+/// <see cref="Bytes"/> holds the complete value, which may contain several NUL-terminated strings. Text and
+/// numeric conversions decode the bytes and then use only the characters before the first
 /// NUL character.
 /// </remarks>
 /// <param name="bytes">The raw bytes of the value, including any NUL characters.</param>
