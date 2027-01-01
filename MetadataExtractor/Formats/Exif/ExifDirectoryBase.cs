@@ -742,6 +742,9 @@ public abstract class ExifDirectoryBase : Directory
 
     public const int TagLens = 0xFDEA;
 
+    // Fallback for unmarked UNICODE text. Standalone directories default to big-endian.
+    internal bool IsUnicodeLittleEndian { get; set; }
+
     protected ExifDirectoryBase(Dictionary<int, string> tagNameMap)
         : base(tagNameMap)
     {

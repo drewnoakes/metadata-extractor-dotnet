@@ -26,6 +26,36 @@ public sealed class ExifReaderTest
     #endregion
 
     [Theory]
+    [InlineData("Hårig sak", false)] // #313
+    [InlineData("{\"a\":1}", false)] // #423
+    [InlineData("中文", false)]
+    [InlineData(" AB ", true)] // Some writers ignore the TIFF byte order.
+    [InlineData("\uFEFF中文", true)]
+    [InlineData("\uFEFF中文", false)]
+    public void UnicodeUserCommentInLittleEndianTiff(string text, bool bigEndian)
+    {
+        var encoding = bigEndian ? Encoding.BigEndianUnicode : Encoding.Unicode;
+        byte[] comment = [.. "UNICODE\0"u8, .. encoding.GetBytes(text)];
+        byte[] tiff =
+        [
+            (byte)'I', (byte)'I', 42, 0, 8, 0, 0, 0,
+            1, 0,
+            0x69, 0x87, 4, 0, 1, 0, 0, 0, 26, 0, 0, 0, // Exif SubIFD
+            0, 0, 0, 0,
+            1, 0,
+            0x86, 0x92, 7, 0, (byte)comment.Length, 0, 0, 0, 44, 0, 0, 0, // UserComment
+            0, 0, 0, 0,
+            .. comment
+        ];
+        var directories = new ExifReader().Extract(new ByteArrayReader(tiff), exifStartOffset: 0);
+        var directory = Assert.Single(directories.OfType<ExifSubIfdDirectory>());
+
+        Assert.Empty(directory.Errors);
+        Assert.Equal(text.TrimStart('\uFEFF'), directory.GetDescription(ExifDirectoryBase.TagUserComment));
+        Assert.Equal(comment, directory.GetByteArray(ExifDirectoryBase.TagUserComment));
+    }
+
+    [Theory]
     [InlineData(2, "A")] // ASCII
     [InlineData(7, "A\0B\0")] // Undefined
     public void OlympusCameraIdDescribesTiffFieldByType(int type, string expected)

@@ -326,7 +326,6 @@ public class TagDescriptor<T> : ITagDescriptor
             ["UTF7"] = Encoding.UTF7,
 #pragma warning restore SYSLIB0001 // Type or member is obsolete
             ["UTF32"] = Encoding.UTF32,
-            ["UNICODE"] = Encoding.BigEndianUnicode,
         };
 
         try
@@ -344,6 +343,9 @@ public class TagDescriptor<T> : ITagDescriptor
             {
                 // TODO no guarantee bytes after the UTF8 name are valid UTF8 -- only read as many as needed
                 var idCode = Encoding.UTF8.GetString(commentBytes, 0, 8).TrimEnd('\0', ' ');
+                if (idCode == "UNICODE")
+                    return GetUnicodeText(commentBytes);
+
                 if (encodingMap.TryGetValue(idCode, out var encoding))
                 {
                     var text = encoding.GetString(commentBytes, 8, commentBytes.Length - 8);
@@ -360,5 +362,33 @@ public class TagDescriptor<T> : ITagDescriptor
         {
             return null;
         }
+    }
+
+    private string GetUnicodeText(byte[] bytes)
+    {
+        // The eight-byte character code is followed by the UTF-16 text.
+        if (bytes.Length >= 10)
+        {
+            if (bytes[8] == 0xFE && bytes[9] == 0xFF)
+                return Encoding.BigEndianUnicode.GetString(bytes, 10, bytes.Length - 10);
+            if (bytes[8] == 0xFF && bytes[9] == 0xFE)
+                return Encoding.Unicode.GetString(bytes, 10, bytes.Length - 10);
+        }
+
+        // Some writers ignore the TIFF byte order. Look for two leading
+        // printable Latin-1 characters before falling back to the container.
+        bool littleEndian = Directory is Formats.Exif.ExifDirectoryBase { IsUnicodeLittleEndian: true };
+        if (bytes.Length >= 12)
+        {
+            if (IsLatin1(bytes[8], bytes[9]) && IsLatin1(bytes[10], bytes[11]))
+                littleEndian = false;
+            else if (IsLatin1(bytes[9], bytes[8]) && IsLatin1(bytes[11], bytes[10]))
+                littleEndian = true;
+        }
+
+        var encoding = littleEndian ? Encoding.Unicode : Encoding.BigEndianUnicode;
+        return encoding.GetString(bytes, 8, bytes.Length - 8);
+
+        static bool IsLatin1(byte high, byte low) => high == 0 && low is >= 32 and <= 126 or >= 160;
     }
 }
