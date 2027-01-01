@@ -120,11 +120,14 @@ public static class FileTypeDetector
                 return fileName is null ? fileType : TryDisambiguate(fileType, fileName);
             }
 
+            // On short streams, do not expose stale bytes from the pooled buffer to checkers.
+            var prefix = bytesRead < _bytesNeeded ? bytes.AsSpan(0, bytesRead).ToArray() : bytes;
+
             foreach (var checker in _checkers)
             {
                 if (bytesRead >= checker.ByteCount)
                 {
-                    fileType = checker.CheckType(bytes, bytesRead, stream);
+                    fileType = checker.CheckType(prefix, stream);
 
                     if (fileType != FileType.Unknown)
                     {

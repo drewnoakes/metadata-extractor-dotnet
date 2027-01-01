@@ -28,7 +28,7 @@ internal sealed class MpegAudioTypeChecker : ITypeChecker
 
     public int ByteCount => 3;
 
-    public Util.FileType CheckType(byte[] bytes, int bytesRead, Stream stream)
+    public Util.FileType CheckType(byte[] bytes, Stream stream)
     {
         // MP3-File with "ID3" at start
         if (bytes.AsSpan(0, 3).SequenceEqual("ID3"u8))
@@ -53,7 +53,7 @@ internal sealed class MpegAudioTypeChecker : ITypeChecker
         if (bitrateIndex == 0x0F)
             return Util.FileType.Unknown;
 
-        if (LooksLikeUtf16LeText(bytes.AsSpan(0, bytesRead)))
+        if (LooksLikeUtf16LeText(bytes))
             return Util.FileType.Unknown;
 
         return Util.FileType.Mp3;
