@@ -7,7 +7,6 @@ abstract MetadataExtractor.Formats.Riff.RiffChunkHandler<T>.MinSize.get -> int
 abstract MetadataExtractor.Formats.Riff.RiffChunkHandler<T>.Populate(T! directory, byte[]! payload) -> void
 abstract MetadataExtractor.Formats.Riff.RiffHandler.ShouldAcceptList(System.ReadOnlySpan<byte> fourCc) -> bool
 abstract MetadataExtractor.Formats.Riff.RiffHandler.ShouldAcceptRiffIdentifier(System.ReadOnlySpan<byte> identifier) -> bool
-abstract MetadataExtractor.Formats.Tiff.DirectoryTiffHandler.CustomProcessTag(in MetadataExtractor.Formats.Tiff.TiffReaderContext context, int tagId, int valueOffset, int byteCount) -> bool
 abstract MetadataExtractor.Formats.Tiff.DirectoryTiffHandler.HasFollowerIfd() -> bool
 abstract MetadataExtractor.Formats.Tiff.DirectoryTiffHandler.ProcessTiffMarker(ushort marker) -> MetadataExtractor.Formats.Tiff.TiffStandard
 abstract MetadataExtractor.Formats.Tiff.DirectoryTiffHandler.TryCustomProcessFormat(int tagId, MetadataExtractor.Formats.Tiff.TiffDataFormatCode formatCode, ulong componentCount, out ulong byteCount) -> bool
@@ -3756,8 +3755,6 @@ MetadataExtractor.Formats.Tiff.IfdIdentity.IfdIdentity() -> void
 MetadataExtractor.Formats.Tiff.IfdIdentity.Kind.get -> object?
 MetadataExtractor.Formats.Tiff.IfdIdentity.Offset.get -> int
 MetadataExtractor.Formats.Tiff.ITiffHandler
-MetadataExtractor.Formats.Tiff.ITiffHandler.CustomProcessTag(in MetadataExtractor.Formats.Tiff.TiffReaderContext context, int tagId, int valueOffset, int byteCount) -> bool
-MetadataExtractor.Formats.Tiff.ITiffHandler.EndingIfd(in MetadataExtractor.Formats.Tiff.TiffReaderContext context) -> void
 MetadataExtractor.Formats.Tiff.ITiffHandler.Error(string! message) -> void
 MetadataExtractor.Formats.Tiff.ITiffHandler.HasFollowerIfd() -> bool
 MetadataExtractor.Formats.Tiff.ITiffHandler.Kind.get -> object?
@@ -3819,7 +3816,6 @@ MetadataExtractor.Formats.Tiff.TiffReaderContext
 MetadataExtractor.Formats.Tiff.TiffReaderContext.IsBigTiff.get -> bool
 MetadataExtractor.Formats.Tiff.TiffReaderContext.IsMotorolaByteOrder.get -> bool
 MetadataExtractor.Formats.Tiff.TiffReaderContext.Reader.get -> MetadataExtractor.IO.IndexedReader!
-MetadataExtractor.Formats.Tiff.TiffReaderContext.TiffReaderContext() -> void
 MetadataExtractor.Formats.Tiff.TiffReaderContext.TiffReaderContext(MetadataExtractor.IO.IndexedReader! reader, bool isMotorolaByteOrder, bool isBigTiff) -> void
 MetadataExtractor.Formats.Tiff.TiffReaderContext.TryVisitIfd(int ifdOffset, object? kind) -> bool
 MetadataExtractor.Formats.Tiff.TiffReaderContext.WithByteOrder(bool isMotorolaByteOrder) -> MetadataExtractor.Formats.Tiff.TiffReaderContext!
@@ -4071,8 +4067,6 @@ override MetadataExtractor.Formats.Exif.ExifReader.SegmentTypes.get -> System.Co
 override MetadataExtractor.Formats.Exif.ExifSubIfdDirectory.Name.get -> string!
 override MetadataExtractor.Formats.Exif.ExifThumbnailDescriptor.GetDescription(int tagType) -> string?
 override MetadataExtractor.Formats.Exif.ExifThumbnailDirectory.Name.get -> string!
-override MetadataExtractor.Formats.Exif.ExifTiffHandler.CustomProcessTag(in MetadataExtractor.Formats.Tiff.TiffReaderContext context, int tagId, int valueOffset, int byteCount) -> bool
-override MetadataExtractor.Formats.Exif.ExifTiffHandler.EndingIfd(in MetadataExtractor.Formats.Tiff.TiffReaderContext context) -> void
 override MetadataExtractor.Formats.Exif.ExifTiffHandler.HasFollowerIfd() -> bool
 override MetadataExtractor.Formats.Exif.ExifTiffHandler.ProcessTiffMarker(ushort marker) -> MetadataExtractor.Formats.Tiff.TiffStandard
 override MetadataExtractor.Formats.Exif.ExifTiffHandler.TryCustomProcessFormat(int tagId, MetadataExtractor.Formats.Tiff.TiffDataFormatCode formatCode, ulong componentCount, out ulong byteCount) -> bool
@@ -4202,7 +4196,6 @@ override MetadataExtractor.Formats.Photoshop.DuckyDirectory.Name.get -> string!
 override MetadataExtractor.Formats.Photoshop.PhotoshopDescriptor.GetDescription(int tagType) -> string?
 override MetadataExtractor.Formats.Photoshop.PhotoshopDirectory.Name.get -> string!
 override MetadataExtractor.Formats.Photoshop.PhotoshopReader.SegmentTypes.get -> System.Collections.Generic.IReadOnlyCollection<MetadataExtractor.Formats.Jpeg.JpegSegmentType>!
-override MetadataExtractor.Formats.Photoshop.PhotoshopTiffHandler.CustomProcessTag(in MetadataExtractor.Formats.Tiff.TiffReaderContext context, int tagId, int valueOffset, int byteCount) -> bool
 override MetadataExtractor.Formats.Photoshop.PsdHeaderDescriptor.GetDescription(int tagType) -> string?
 override MetadataExtractor.Formats.Photoshop.PsdHeaderDirectory.Name.get -> string!
 override MetadataExtractor.Formats.Png.PngChromaticitiesDirectory.Name.get -> string!
@@ -4414,6 +4407,5 @@ static readonly MetadataExtractor.Formats.Tiff.TiffDataFormat.Undefined -> Metad
 static readonly MetadataExtractor.StringValue.DefaultEncoding -> System.Text.Encoding!
 virtual MetadataExtractor.Directory.Set(int tagType, object! value) -> void
 virtual MetadataExtractor.Directory.TryGetTagName(int tagType, out string? tagName) -> bool
-virtual MetadataExtractor.Formats.Tiff.DirectoryTiffHandler.EndingIfd(in MetadataExtractor.Formats.Tiff.TiffReaderContext context) -> void
 virtual MetadataExtractor.IO.SequentialReader.IsCloserToEnd(long numberOfBytes) -> bool
 virtual MetadataExtractor.TagDescriptor<T>.GetDescription(int tagType) -> string?
