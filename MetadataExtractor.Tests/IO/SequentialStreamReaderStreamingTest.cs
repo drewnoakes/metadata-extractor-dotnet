@@ -93,6 +93,52 @@ public sealed class SequentialStreamReaderStreamingTest
     }
 
     [Fact]
+    public void ReadsLargeRequestThroughPartialReads()
+    {
+        byte[] expected = new byte[150_000];
+        for (int i = 0; i < expected.Length; i++)
+            expected[i] = (byte)(i % 251);
+
+        using var stream = new ForwardOnlyStream([.. expected, 42]);
+        var reader = new SequentialStreamReader(stream);
+
+        Assert.Equal(expected, reader.GetBytes(expected.Length));
+        Assert.Equal(expected.Length, reader.Position);
+        Assert.Equal(42, reader.GetByte());
+    }
+
+#if NET8_0_OR_GREATER
+    [Theory]
+    [CombinatorialData]
+    public void TruncatedLargeReadDoesNotAllocateTheRequestedSize(bool seekable)
+    {
+        byte[] data = [1, 2, 3];
+        using Stream stream = seekable ? new MemoryStream(data) : new ForwardOnlyStream(data);
+        var reader = new SequentialStreamReader(stream);
+
+        long before = GC.GetAllocatedBytesForCurrentThread();
+        Exception? error = Record.Exception(() => reader.GetBytes(4 * 1024 * 1024));
+        long allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+
+        Assert.IsType<IOException>(error);
+        Assert.Equal(data.Length, reader.Position);
+        Assert.InRange(allocated, 0, 128 * 1024);
+    }
+#endif
+
+    [Fact]
+    public void RejectsNegativeByteCountWithoutConsumingData()
+    {
+        using var stream = new ForwardOnlyStream([1, 2]);
+        var reader = new SequentialStreamReader(stream);
+
+        var error = Assert.Throws<ArgumentOutOfRangeException>(() => reader.GetBytes(-1));
+        Assert.Equal("count", error.ParamName);
+        Assert.Equal(0, reader.Position);
+        Assert.Equal(1, reader.GetByte());
+    }
+
+    [Fact]
     public void RejectsNegativeSkipWithoutConsumingData()
     {
         using var stream = new ForwardOnlyStream([1, 2]);
