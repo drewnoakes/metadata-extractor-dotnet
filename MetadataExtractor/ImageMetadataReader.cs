@@ -121,7 +121,14 @@ public static class ImageMetadataReader
 
 #pragma warning restore format
 
-        directories.Add(new FileTypeDirectory(fileType));
+        var fileTypeDirectory = new FileTypeDirectory(fileType);
+
+        // The M4A major brand identifies the expected extension, but can also contain video.
+        if (fileType == FileType.Mp4 &&
+            directories.OfType<QuickTimeFileTypeDirectory>().FirstOrDefault()?.GetString(QuickTimeFileTypeDirectory.TagMajorBrand) == "M4A ")
+            fileTypeDirectory.Set(FileTypeDirectory.TagExpectedFileNameExtension, "m4a");
+
+        directories.Add(fileTypeDirectory);
 
         return directories;
     }

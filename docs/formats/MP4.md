@@ -20,6 +20,14 @@ particular metadata feature is missing. Supported tags, media properties, box
 boundary handling, and resource limits must be compared individually.
 No exhaustive MP4 feature-parity check is implied by this documentation migration.
 
+## Expected extension in .NET
+
+`ImageMetadataReader` reports `m4a` as the expected extension for an MP4
+with the major brand `M4A ` (including the trailing space). A compatible
+brand alone does not change the extension. The container remains MP4.
+The [registered brand](https://mp4ra.org/registered-types/brands) allows
+video tracks, so the brand alone cannot establish an audio-only MIME type.
+
 ## Java UUID payloads
 
 Java dispatches recognized UUID-box payloads to its Exif, IPTC, Photoshop

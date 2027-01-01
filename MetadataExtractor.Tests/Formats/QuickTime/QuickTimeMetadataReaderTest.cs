@@ -1,9 +1,28 @@
 // Copyright (c) Drew Noakes and contributors. All Rights Reserved. Licensed under the Apache License, Version 2.0. See LICENSE in the project root for license information.
 
+using MetadataExtractor.Formats.FileType;
+
 namespace MetadataExtractor.Formats.QuickTime;
 
 public sealed class QuickTimeMetadataReaderTest
 {
+    [Theory]
+    [InlineData("M4A ", "isom", "m4a")]
+    [InlineData("isom", "M4A ", "mp4")]
+    [InlineData("mp42", "isom", "mp4")]
+    public void ExpectedMp4ExtensionUsesMajorBrand(string major, string compatible, string expected)
+    {
+        var bytes = Box("ftyp", Concat(Encoding.ASCII.GetBytes(major), new byte[4], Encoding.ASCII.GetBytes(compatible)));
+        using var stream = new MemoryStream(bytes);
+
+        var directories = ImageMetadataReader.ReadMetadata(stream);
+
+        Assert.All(directories, directory => Assert.Empty(directory.Errors));
+        var fileType = Assert.Single(directories.OfType<FileTypeDirectory>());
+        Assert.Equal("MP4", fileType.GetString(FileTypeDirectory.TagDetectedFileTypeName));
+        Assert.Equal(expected, fileType.GetString(FileTypeDirectory.TagExpectedFileNameExtension));
+    }
+
     [Theory]
     [InlineData(0)]
     [InlineData(1)]
@@ -20,6 +39,7 @@ public sealed class QuickTimeMetadataReaderTest
         Assert.Equal(new DateTime(2024, 5, 31, 11, 33, 20), movie.GetDateTime(QuickTimeMovieHeaderDirectory.TagCreated));
         Assert.Equal(new DateTime(2024, 5, 31, 11, 34, 20), movie.GetDateTime(QuickTimeMovieHeaderDirectory.TagModified));
         Assert.Equal(600, movie.GetInt32(QuickTimeMovieHeaderDirectory.TagTimeScale));
+        Assert.Equal("Time Scale", movie.GetTagName(QuickTimeMovieHeaderDirectory.TagTimeScale));
         Assert.Equal(TimeSpan.FromSeconds(10.5), movie.GetObject(QuickTimeMovieHeaderDirectory.TagDuration));
         Assert.Equal(1m, movie.GetObject(QuickTimeMovieHeaderDirectory.TagPreferredRate));
         Assert.Equal(3, movie.GetInt32(QuickTimeMovieHeaderDirectory.TagNextTrackId));
