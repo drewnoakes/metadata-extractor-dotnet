@@ -107,9 +107,6 @@ public static class TiffReader
     /// <exception cref="IOException">An error occurred while accessing the required data.</exception>
     public static void ProcessIfd(ITiffHandler handler, TiffReaderContext context, int ifdOffset)
     {
-        if (context is null)
-            throw new ArgumentNullException(nameof(context));
-
         // Standard TIFF
         //
         // IFD Header:

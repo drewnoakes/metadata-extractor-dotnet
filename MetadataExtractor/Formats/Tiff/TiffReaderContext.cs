@@ -36,7 +36,7 @@ public sealed class TiffReaderContext
 
     private TiffReaderContext(IndexedReader reader, bool isMotorolaByteOrder, bool isBigTiff, HashSet<IfdIdentity> visitedIfds)
     {
-        Reader = reader ?? throw new ArgumentNullException(nameof(reader));
+        Reader = reader;
         IsMotorolaByteOrder = isMotorolaByteOrder;
         IsBigTiff = isBigTiff;
         _visitedIfds = visitedIfds;
