@@ -15,6 +15,32 @@ public sealed class TiffTraversalTest
 
     [Theory]
     [CombinatorialData]
+    public void ContextCopiesShareIfdVisits(bool shiftBaseOffset)
+    {
+        TiffReaderContext original = new(new ByteArrayReader(new byte[24]), isMotorolaByteOrder: true, isBigTiff: false);
+        int shift = shiftBaseOffset ? 4 : 0;
+        TiffReaderContext copy = shiftBaseOffset
+            ? original.WithShiftedBaseOffset(shift)
+            : original.WithByteOrder(isMotorolaByteOrder: false);
+
+        Assert.True(original.TryVisitIfd(8, "image"));
+        Assert.False(copy.TryVisitIfd(8 - shift, "image"));
+        Assert.True(copy.TryVisitIfd(8 - shift, "thumbnail"));
+
+        Assert.True(copy.TryVisitIfd(16 - shift, "image"));
+        Assert.False(original.TryVisitIfd(16, "image"));
+    }
+
+    [Fact]
+    public void DefaultContextCannotTrackIfdVisits()
+    {
+        TiffReaderContext context = default;
+
+        Assert.Throws<InvalidOperationException>(() => context.TryVisitIfd(0, null));
+    }
+
+    [Theory]
+    [CombinatorialData]
     public void LongFollowerChain(bool bigTiff, bool bigEndian)
     {
         const int count = 65_568;

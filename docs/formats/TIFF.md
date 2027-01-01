@@ -28,7 +28,8 @@ Suspended directories retain their tag tables and read contexts on the heap.
 Child IFDs finish before their parents resume, preserving handler callback order,
 directory parents, and per-IFD byte-order overrides. Pending `EndingIfd` callbacks
 also run when reading throws. Cycle detection uses the global offset and handler
-directory kind, retaining the existing .NET identity rules.
+directory kind. Reader contexts that change byte order or shift the base offset
+share the same visited IFD set for the entire walk, including maker-note IFDs.
 
 Custom tag handlers may call `ProcessIfd` themselves (for example, for maker
 notes). Those calls remain synchronous; the explicit stack covers the reader's
