@@ -22,6 +22,27 @@ public sealed class FileTypeDetectorTest
     }
 
     [Theory]
+    [InlineData(1, 1, 8, 0, FileType.Tga)]
+    [InlineData(0, 3, 8, 0, FileType.Tga)]
+    [InlineData(1, 9, 16, 0, FileType.Tga)]
+    [InlineData(0, 10, 32, 0x28, FileType.Tga)]
+    [InlineData(0, 11, 16, 0, FileType.Tga)]
+    [InlineData(0, 0, 24, 0, FileType.Unknown)]
+    [InlineData(0, 9, 8, 0, FileType.Unknown)]
+    [InlineData(1, 2, 24, 0, FileType.Unknown)]
+    [InlineData(0, 2, 8, 0, FileType.Unknown)]
+    [InlineData(0, 3, 24, 0, FileType.Unknown)]
+    [InlineData(0, 2, 24, 0x40, FileType.Unknown)]
+    public void ChecksTgaHeader(byte colorMapType, byte dataType, byte depth, byte flags, FileType expected)
+    {
+        byte[] header = [0, colorMapType, dataType, 0, 0, 1, 0, 24, 0, 0, 0, 0, 2, 0, 2, 0, depth, flags];
+        using var stream = new MemoryStream(header);
+
+        Assert.Equal(expected, FileTypeDetector.DetectFileType(stream));
+        Assert.Equal(0, stream.Position);
+    }
+
+    [Theory]
     [CombinatorialData]
     public void HandlesShortFilesAndShortReadsWithoutConsumingInput(
         [CombinatorialValues(0, 1, 2, 4, 18, 64)] int length,
