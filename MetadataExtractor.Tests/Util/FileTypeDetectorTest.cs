@@ -5,6 +5,25 @@ namespace MetadataExtractor.Util;
 public sealed class FileTypeDetectorTest
 {
     [Theory]
+    [InlineData("\nOrdinary text")]
+    [InlineData("Plain text")]
+    [InlineData("\nSample®")]
+    [InlineData("\tA\r\nb! ~")]
+    public void DoesNotDetectBomPrefixedUtf16LeTextAsMpegAudio(string text)
+    {
+        var encoding = System.Text.Encoding.Unicode;
+        var bytes = encoding.GetPreamble().Concat(encoding.GetBytes(text)).ToArray();
+        using var stream = new ShortReadStream(bytes, chunkSize: 1);
+
+        Assert.Equal(FileType.Unknown, FileTypeDetector.DetectFileType(stream));
+        Assert.Equal(0, stream.Position);
+    }
+
+    [Theory]
+    [InlineData(new byte[] { 0xFF, 0xFB, 0x90 }, FileType.Mp3)]
+    [InlineData(new byte[] { 0xFF, 0xFE, 0x40, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 }, FileType.Mp3)]
+    [InlineData(new byte[] { 0xFF, 0xFE, 0x41, 0, 0x42, 0 }, FileType.Mp3)]
+    [InlineData(new byte[] { 0xFF, 0xFE, 0x41, 0, 0x42, 0, 0x43, 0, 0x44, 0, 0x45, 0, 0x46, 0, 0x47, 0, 0x48, 1 }, FileType.Mp3)]
     [InlineData(new byte[] { 0x49, 0x44, 0x33 }, FileType.Mp3)]
     [InlineData(new byte[] { 0x52, 0x49, 0x46, 0x46, 0, 0, 0, 0, 0x57, 0x41, 0x56, 0x45 }, FileType.Wav)]
     [InlineData(new byte[] { 0, 0, 0, 16, 0x66, 0x74, 0x79, 0x70, 0x69, 0x73, 0x6F, 0x6D, 0, 0, 0, 0 }, FileType.Mp4)]
