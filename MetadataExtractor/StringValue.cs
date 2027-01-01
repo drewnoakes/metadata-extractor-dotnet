@@ -127,10 +127,9 @@ public readonly struct StringValue(byte[] bytes, Encoding? encoding = null) : IC
     #endregion
 
 #if NETSTANDARD2_0
-    private delegate T Parser<T>(string s);
-
-    private T Parse<T>(Parser<T> parse) => parse(ToString());
+    private T Parse<T>(Func<string, T> parse) => parse(ToString());
 #else
+    // Func<ReadOnlySpan<char>, T> is not allowed because ReadOnlySpan<char> cannot be a generic type argument.
     private delegate T Parser<T>(ReadOnlySpan<char> s);
 
     // Decodes short values on the stack, avoiding a string allocation.
