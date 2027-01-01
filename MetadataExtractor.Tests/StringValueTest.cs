@@ -25,12 +25,13 @@ public sealed class StringValueTest
     }
 
     [Theory]
-    [InlineData(new byte[] { (byte)'4', (byte)'2', 0, (byte)'7' }, 42)]
-    [InlineData(new byte[] { (byte)'A', 0, (byte)'B' }, 65)] // Falls back to the bytes before the NUL
-    [InlineData(new byte[] { 0, (byte)'B' }, 0)]
-    public void NumericConversionsUseTextBeforeNul(byte[] bytes, int expected)
+    [InlineData("us-ascii", new byte[] { (byte)'4', (byte)'2', 0, (byte)'7' }, 42)]
+    [InlineData("us-ascii", new byte[] { (byte)'A', 0, (byte)'B' }, 65)] // Falls back to the bytes before the NUL
+    [InlineData("us-ascii", new byte[] { 0, (byte)'B' }, 0)]
+    [InlineData("utf-16", new byte[] { (byte)'A', 0, 0, 0, (byte)'B', 0 }, 0x4100)]
+    public void NumericConversionsUseTextBeforeNul(string encodingName, byte[] bytes, int expected)
     {
-        IConvertible value = new StringValue(bytes, Encoding.ASCII);
+        IConvertible value = new StringValue(bytes, Encoding.GetEncoding(encodingName));
 
         Assert.Equal(expected, value.ToInt32(null));
         Assert.Equal((uint)expected, value.ToUInt32(null));

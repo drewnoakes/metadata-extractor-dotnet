@@ -164,6 +164,14 @@ public readonly struct StringValue(byte[] bytes, Encoding? encoding = null) : IC
     private int GetTextByteCount()
     {
         var encoding = Encoding ?? DefaultEncoding;
+
+        // In these encodings a zero byte only ever encodes NUL, so no decoding is needed.
+        if (encoding.IsSingleByte || encoding is UTF8Encoding)
+        {
+            int zero = Array.IndexOf(Bytes, (byte)0);
+            return zero < 0 ? Bytes.Length : zero;
+        }
+
         string text = encoding.GetString(Bytes, 0, Bytes.Length);
         int nul = text.IndexOf('\0');
         return nul < 0 ? Bytes.Length : Math.Min(Bytes.Length, encoding.GetByteCount(text.Substring(0, nul)));
