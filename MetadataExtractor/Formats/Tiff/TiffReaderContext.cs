@@ -6,18 +6,14 @@ namespace MetadataExtractor.Formats.Tiff;
 /// A set of data relating to a TIFF read operation.
 /// </summary>
 /// <remarks>
-/// Construct this context with a reader before use. Copies with a different reader share
-/// IFD visit tracking for the same read operation.
+/// Contexts with different readers share IFD visit tracking for the same read operation.
 /// </remarks>
-public readonly struct TiffReaderContext
+public sealed class TiffReaderContext
 {
-    private readonly IndexedReader? _reader;
-
     /// <summary>
     /// Gets an object via which TIFF data may be read by index.
     /// </summary>
-    /// <exception cref="InvalidOperationException">The context has no reader.</exception>
-    public IndexedReader Reader => _reader ?? throw new InvalidOperationException("The TIFF reader context has no reader.");
+    public IndexedReader Reader { get; }
 
     /// <summary>
     /// Gets whether the TIFF data advertises itself as having Motorola byte order.
@@ -40,7 +36,7 @@ public readonly struct TiffReaderContext
 
     private TiffReaderContext(IndexedReader reader, bool isMotorolaByteOrder, bool isBigTiff, HashSet<IfdIdentity> visitedIfds)
     {
-        _reader = reader;
+        Reader = reader ?? throw new ArgumentNullException(nameof(reader));
         IsMotorolaByteOrder = isMotorolaByteOrder;
         IsBigTiff = isBigTiff;
         _visitedIfds = visitedIfds;

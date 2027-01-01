@@ -31,6 +31,10 @@ also run when reading throws. Cycle detection uses the global offset and handler
 directory kind. Reader contexts that change byte order or shift the base offset
 share the same visited IFD set for the entire walk, including maker-note IFDs.
 
+`TiffReaderContext` is a sealed class constructed with a reader. Custom
+`ITiffHandler` implementations pass its reference by value in TIFF callbacks
+(remove `in` from existing callback signatures).
+
 Custom tag handlers may call `ProcessIfd` themselves (for example, for maker
 notes). Those calls remain synchronous; the explicit stack covers the reader's
 standard SubIFD and follower traversal, not arbitrary handler recursion.

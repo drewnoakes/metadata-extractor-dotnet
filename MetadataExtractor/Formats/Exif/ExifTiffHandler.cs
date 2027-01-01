@@ -142,7 +142,7 @@ public class ExifTiffHandler : DirectoryTiffHandler
         }
     }
 
-    public override bool CustomProcessTag(in TiffReaderContext context, int tagId, int valueOffset, int byteCount)
+    public override bool CustomProcessTag(TiffReaderContext context, int tagId, int valueOffset, int byteCount)
     {
         // Some 0x0000 tags have a 0 byteCount. Determine whether it's bad.
         if (tagId == 0)
@@ -160,7 +160,7 @@ public class ExifTiffHandler : DirectoryTiffHandler
 
         // Custom processing for the Makernote tag
         if (tagId == ExifDirectoryBase.TagMakernote && CurrentDirectory is ExifSubIfdDirectory)
-            return ProcessMakernote(in context, valueOffset);
+            return ProcessMakernote(context, valueOffset);
 
         // Custom processing for embedded IPTC data
         if (tagId == ExifDirectoryBase.TagIptcNaa && CurrentDirectory is ExifIfd0Directory)
@@ -378,7 +378,7 @@ public class ExifTiffHandler : DirectoryTiffHandler
         return false;
     }
 
-    public override void EndingIfd(in TiffReaderContext context)
+    public override void EndingIfd(TiffReaderContext context)
     {
         if (CurrentDirectory is ExifIfd0Directory or ExifSubIfdDirectory or ExifThumbnailDirectory or ExifImageDirectory)
         {
@@ -563,7 +563,7 @@ public class ExifTiffHandler : DirectoryTiffHandler
     }
 
     /// <exception cref="IOException"/>
-    private bool ProcessMakernote(in TiffReaderContext context, int makernoteOffset)
+    private bool ProcessMakernote(TiffReaderContext context, int makernoteOffset)
     {
         Debug.Assert(makernoteOffset >= 0, "makernoteOffset >= 0");
 

@@ -31,14 +31,6 @@ public sealed class TiffTraversalTest
         Assert.False(original.TryVisitIfd(16, "image"));
     }
 
-    [Fact]
-    public void DefaultContextCannotTrackIfdVisits()
-    {
-        TiffReaderContext context = default;
-
-        Assert.Throws<InvalidOperationException>(() => context.TryVisitIfd(0, null));
-    }
-
     [Theory]
     [CombinatorialData]
     public void LongFollowerChain(bool bigTiff, bool bigEndian)
@@ -390,7 +382,7 @@ public sealed class TiffTraversalTest
         public List<(bool ReaderOrder, bool AdvertisedOrder, bool BigTiff)> Contexts { get; } = [];
         public Directory? Current => CurrentDirectory;
 
-        public override bool CustomProcessTag(in TiffReaderContext context, int tagId, int valueOffset, int byteCount)
+        public override bool CustomProcessTag(TiffReaderContext context, int tagId, int valueOffset, int byteCount)
         {
             // SetInt32U is not virtual in .NET. Observe scalar LONG tags here, but let
             // the real Exif handler and TiffReader store and interpret them normally.
@@ -399,7 +391,7 @@ public sealed class TiffTraversalTest
             return base.CustomProcessTag(context, tagId, valueOffset, byteCount);
         }
 
-        public override void EndingIfd(in TiffReaderContext context)
+        public override void EndingIfd(TiffReaderContext context)
         {
             var current = CurrentDirectory;
             Assert.NotNull(current);
