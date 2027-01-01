@@ -28,7 +28,7 @@ internal sealed class MpegAudioTypeChecker : ITypeChecker
 
     public int ByteCount => 3;
 
-    public Util.FileType CheckType(byte[] bytes, Stream stream)
+    public Util.FileType CheckType(byte[] bytes, int bytesRead, Stream stream)
     {
         // MP3-File with "ID3" at start
         if (bytes.AsSpan(0, 3).SequenceEqual("ID3"u8))
@@ -53,6 +53,26 @@ internal sealed class MpegAudioTypeChecker : ITypeChecker
         if (bitrateIndex == 0x0F)
             return Util.FileType.Unknown;
 
+        if (LooksLikeUtf16LeText(bytes.AsSpan(0, bytesRead)))
+            return Util.FileType.Unknown;
+
         return Util.FileType.Mp3;
+    }
+
+    private static bool LooksLikeUtf16LeText(ReadOnlySpan<byte> prefix)
+    {
+        // FF FE can start both UTF-16LE text and a protected MPEG-1 Layer I frame.
+        // Only rule out audio if the next eight code units look like Latin-1 text.
+        const int length = 2 + 8 * 2;
+        if (prefix.Length < length || prefix[0] != 0xFF || prefix[1] != 0xFE)
+            return false;
+
+        for (int i = 2; i < length; i += 2)
+        {
+            if (prefix[i + 1] != 0 || prefix[i] is not (9 or 10 or 13 or >= 0x20 and <= 0x7E or >= 0xA0))
+                return false;
+        }
+
+        return true;
     }
 }

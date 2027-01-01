@@ -124,10 +124,7 @@ public static class FileTypeDetector
             {
                 if (bytesRead >= checker.ByteCount)
                 {
-                    fileType = checker.CheckType(bytes, stream);
-
-                    if (fileType == FileType.Mp3 && LooksLikeUtf16LeText(bytes.AsSpan(0, bytesRead)))
-                        return FileType.Unknown;
+                    fileType = checker.CheckType(bytes, bytesRead, stream);
 
                     if (fileType != FileType.Unknown)
                     {
@@ -142,23 +139,6 @@ public static class FileTypeDetector
         finally
         {
             ArrayPool<byte>.Shared.Return(bytes);
-        }
-
-        static bool LooksLikeUtf16LeText(ReadOnlySpan<byte> prefix)
-        {
-            // FF FE can start both UTF-16LE text and a protected MPEG-1 Layer I frame.
-            // Only rule out audio if the next eight code units look like Latin-1 text.
-            const int length = 2 + 8 * 2;
-            if (prefix.Length < length || prefix[0] != 0xFF || prefix[1] != 0xFE)
-                return false;
-
-            for (int i = 2; i < length; i += 2)
-            {
-                if (prefix[i + 1] != 0 || prefix[i] is not (9 or 10 or 13 or >= 0x20 and <= 0x7E or >= 0xA0))
-                    return false;
-            }
-
-            return true;
         }
 
         static FileType TryDisambiguate(FileType detectedFileType, string fileName)

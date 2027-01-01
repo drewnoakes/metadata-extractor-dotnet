@@ -20,6 +20,7 @@ public sealed class FileTypeDetectorTest
     }
 
     [Theory]
+    [InlineData(new byte[] { 0xFF, 0xFE, 0x41, 0, 0x42, 0, 0x43, 0, 0x44, 0, 0x45, 0, 0x46, 0, 0x47, 0, 0x48 }, FileType.Mp3)]
     [InlineData(new byte[] { 0xFF, 0xFB, 0x90 }, FileType.Mp3)]
     [InlineData(new byte[] { 0xFF, 0xFE, 0x40, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 }, FileType.Mp3)]
     [InlineData(new byte[] { 0xFF, 0xFE, 0x41, 0, 0x42, 0 }, FileType.Mp3)]
