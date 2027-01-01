@@ -618,6 +618,7 @@ public static class DirectoryExtensions
         "yyyy-MM-dd HH:mm:sszzz",
         "yyyy-MM-dd HH:mm",
         "yyyy-MM-dd HH:mmzzz",
+        "yyyy/MM/dd HH:mm:ss",
         "yyyy.MM.dd HH:mm:ss",
         "yyyy.MM.dd HH:mm:sszzz",
         "yyyy.MM.dd HH:mm",
