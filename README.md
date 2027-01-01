@@ -210,6 +210,8 @@ Building this repo requires a recent version of Visual Studio 2022. Ensure you h
 
 The library itself, once built, may be consumed from projects in much earlier versions of Visual Studio.
 
+For PowerShell usage, see [building and importing the cmdlets](MetadataExtractor.PowerShell/README.md).
+
 ## Questions & Feedback
 
 The quickest way to have your questions answered is via [Stack Overflow](http://stackoverflow.com/questions/tagged/metadata-extractor).
