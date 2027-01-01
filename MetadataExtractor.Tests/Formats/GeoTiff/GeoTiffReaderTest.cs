@@ -181,8 +181,9 @@ public sealed class GeoTiffReaderTest
     {
         ushort[] keys =
         [
-            1, 1, 1, 2,
+            1, 1, 1, 3,
             GeoTiffDirectory.TagCitation, AsciiParams, 4, 0,
+            GeoTiffDirectory.TagGeographicCitation, AsciiParams, 2, 2,
             GeoTiffDirectory.TagRasterType, 0, 1, 2
         ];
         var image = new ImageIfd(Shorts(Keys, keys), Ascii((byte)'A', 0, (byte)'B', (byte)'|'));
@@ -192,16 +193,13 @@ public sealed class GeoTiffReaderTest
         var source = Assert.Single(directories.OfType<ExifIfd0Directory>());
         var geo = Assert.Single(directories.OfType<GeoTiffDirectory>());
         Assert.Same(source, geo.Parent);
-        Assert.Single(geo.Errors);
+        Assert.Equal(2, geo.Errors.Count());
         Assert.Equal(1, geo.TagCount);
         Assert.False(geo.ContainsTag(GeoTiffDirectory.TagCitation));
+        Assert.False(geo.ContainsTag(GeoTiffDirectory.TagGeographicCitation));
         Assert.Equal((ushort)2, Assert.IsType<ushort>(geo.GetObject(GeoTiffDirectory.TagRasterType)));
-        // TIFF string normalization stops at NUL before GeoTIFF sees the pool.
-        // Preserve that original StringValue rather than asserting on discarded bytes.
-        Assert.Equal(new byte[] { (byte)'A' }, Assert.IsType<StringValue>(source.GetObject(AsciiParams)).Bytes);
-        Assert.Equal(keys, Assert.IsType<ushort[]>(source.GetObject(Keys)));
-        Assert.Empty(source.Errors);
-        AssertSentinel(source);
+        Assert.Equal("A", source.GetString(AsciiParams));
+        AssertRawFields(source, image);
     }
 
     [Theory]

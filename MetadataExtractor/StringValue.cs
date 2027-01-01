@@ -12,7 +12,12 @@ namespace MetadataExtractor;
 /// <para />
 /// The introduction of this type allows full transparency and control over the use of string data extracted
 /// by the library during the read phase.
+/// <para />
+/// <see cref="Bytes"/> holds the complete value, which may contain several NUL-terminated strings. Text and
+/// numeric conversions decode the bytes and then use only the characters before the first NUL character.
 /// </remarks>
+/// <param name="bytes">The raw bytes of the value, including any NUL characters.</param>
+/// <param name="encoding">The encoding of <paramref name="bytes"/>, or <see langword="null"/> if unknown, in which case <see cref="DefaultEncoding"/> is used when decoding.</param>
 public readonly struct StringValue(byte[] bytes, Encoding? encoding = null) : IConvertible
 {
     /// <summary>
@@ -20,8 +25,15 @@ public readonly struct StringValue(byte[] bytes, Encoding? encoding = null) : IC
     /// </summary>
     public static readonly Encoding DefaultEncoding = Encoding.UTF8;
 
+    /// <summary>
+    /// Gets the complete raw bytes of the value, as read from the file. These may include NUL terminators and
+    /// further NUL-separated strings, which text conversions ignore.
+    /// </summary>
     public byte[] Bytes { get; } = bytes;
 
+    /// <summary>
+    /// Gets the encoding of <see cref="Bytes"/>, if known. When <see langword="null"/>, <see cref="DefaultEncoding"/> is used for decoding.
+    /// </summary>
     public Encoding? Encoding { get; } = encoding;
 
     #region IConvertible
@@ -30,15 +42,15 @@ public readonly struct StringValue(byte[] bytes, Encoding? encoding = null) : IC
 
     string IConvertible.ToString(IFormatProvider? provider) => ToString();
 
-    double IConvertible.ToDouble(IFormatProvider? provider) => double.Parse(ToString());
+    double IConvertible.ToDouble(IFormatProvider? provider) => Parse(static s => double.Parse(s));
 
-    decimal IConvertible.ToDecimal(IFormatProvider? provider) => decimal.Parse(ToString());
+    decimal IConvertible.ToDecimal(IFormatProvider? provider) => Parse(static s => decimal.Parse(s));
 
-    float IConvertible.ToSingle(IFormatProvider? provider) => float.Parse(ToString());
+    float IConvertible.ToSingle(IFormatProvider? provider) => Parse(static s => float.Parse(s));
 
-    bool IConvertible.ToBoolean(IFormatProvider? provider) => bool.Parse(ToString());
+    bool IConvertible.ToBoolean(IFormatProvider? provider) => Parse(static s => bool.Parse(s));
 
-    byte IConvertible.ToByte(IFormatProvider? provider) => byte.Parse(ToString());
+    byte IConvertible.ToByte(IFormatProvider? provider) => Parse(static s => byte.Parse(s));
 
     char IConvertible.ToChar(IFormatProvider? provider)
     {
@@ -48,36 +60,23 @@ public readonly struct StringValue(byte[] bytes, Encoding? encoding = null) : IC
         return s[0];
     }
 
-    DateTime IConvertible.ToDateTime(IFormatProvider? provider) => DateTime.Parse(ToString());
+    DateTime IConvertible.ToDateTime(IFormatProvider? provider) => Parse(static s => DateTime.Parse(s));
 
-    short IConvertible.ToInt16(IFormatProvider? provider) => short.Parse(ToString());
+    short IConvertible.ToInt16(IFormatProvider? provider) => Parse(static s => short.Parse(s));
 
     int IConvertible.ToInt32(IFormatProvider? provider)
     {
         try
         {
-#if NETSTANDARD2_0
-            return int.Parse(ToString());
-#else
-            if (Bytes.Length < 100)
-            {
-                var encoding = Encoding ?? DefaultEncoding;
-                int charCount = encoding.GetCharCount(Bytes);
-                Span<char> chars = stackalloc char[charCount];
-                encoding.GetChars(Bytes, chars);
-                return int.Parse(chars);
-            }
-            else
-            {
-                return int.Parse(ToString());
-            }
-#endif
+            return Parse(static s => int.Parse(s));
         }
         catch (Exception)
         {
             long val = 0;
             foreach (var b in Bytes)
             {
+                if (b == 0)
+                    break;
                 val <<= 8;
                 val += b;
             }
@@ -85,38 +84,25 @@ public readonly struct StringValue(byte[] bytes, Encoding? encoding = null) : IC
         }
     }
 
-    long IConvertible.ToInt64(IFormatProvider? provider) => long.Parse(ToString());
+    long IConvertible.ToInt64(IFormatProvider? provider) => Parse(static s => long.Parse(s));
 
-    sbyte IConvertible.ToSByte(IFormatProvider? provider) => sbyte.Parse(ToString());
+    sbyte IConvertible.ToSByte(IFormatProvider? provider) => Parse(static s => sbyte.Parse(s));
 
-    ushort IConvertible.ToUInt16(IFormatProvider? provider) => ushort.Parse(ToString());
+    ushort IConvertible.ToUInt16(IFormatProvider? provider) => Parse(static s => ushort.Parse(s));
 
     uint IConvertible.ToUInt32(IFormatProvider? provider)
     {
         try
         {
-#if NETSTANDARD2_0
-            return uint.Parse(ToString());
-#else
-            if (Bytes.Length < 100)
-            {
-                var encoding = Encoding ?? DefaultEncoding;
-                int charCount = encoding.GetCharCount(Bytes);
-                Span<char> chars = stackalloc char[charCount];
-                encoding.GetChars(Bytes, chars);
-                return uint.Parse(chars);
-            }
-            else
-            {
-                return uint.Parse(ToString());
-            }
-#endif
+            return Parse(static s => uint.Parse(s));
         }
         catch (Exception)
         {
             ulong val = 0;
             foreach (var b in Bytes)
             {
+                if (b == 0)
+                    break;
                 val <<= 8;
                 val += b;
             }
@@ -124,7 +110,7 @@ public readonly struct StringValue(byte[] bytes, Encoding? encoding = null) : IC
         }
     }
 
-    ulong IConvertible.ToUInt64(IFormatProvider? provider) => ulong.Parse(ToString());
+    ulong IConvertible.ToUInt64(IFormatProvider? provider) => Parse(static s => ulong.Parse(s));
 
     object IConvertible.ToType(Type conversionType, IFormatProvider? provider) => Convert.ChangeType(ToString(), conversionType, provider);
 
@@ -132,11 +118,49 @@ public readonly struct StringValue(byte[] bytes, Encoding? encoding = null) : IC
 
     #region Formatting
 
+    /// <summary>
+    /// Decodes <see cref="Bytes"/> using <see cref="Encoding"/> (or <see cref="DefaultEncoding"/> when <see langword="null"/>),
+    /// returning the characters before the first NUL character, if any.
+    /// </summary>
     public override string ToString() => ToString(Encoding ?? DefaultEncoding);
 
-    public string ToString(Encoding encoding) => encoding.GetString(Bytes, 0, Bytes.Length);
+    /// <summary>
+    /// Decodes <see cref="Bytes"/> using <paramref name="encoding"/>, returning the characters before the first NUL character, if any.
+    /// </summary>
+    public string ToString(Encoding encoding)
+    {
+        string text = encoding.GetString(Bytes, 0, Bytes.Length);
+        int nul = text.IndexOf('\0');
+        return nul < 0 ? text : text.Substring(0, nul);
+    }
 
+    /// <summary>
+    /// Decodes <paramref name="count"/> bytes of <see cref="Bytes"/> starting at <paramref name="index"/>, using
+    /// <see cref="Encoding"/> (or <see cref="DefaultEncoding"/> when <see langword="null"/>). Unlike <see cref="ToString()"/>,
+    /// NUL characters in the range are not removed.
+    /// </summary>
+    /// <param name="index">The index of the first byte to decode.</param>
+    /// <param name="count">The number of bytes to decode.</param>
     public string ToString(int index, int count) => (Encoding ?? DefaultEncoding).GetString(Bytes, index, count);
 
     #endregion
+
+#if NETSTANDARD2_0
+    private T Parse<T>(Func<string, T> parse) => parse(ToString());
+#else
+    private delegate T Parser<T>(ReadOnlySpan<char> s);
+
+    // Decodes short values on the stack, avoiding a string allocation.
+    private T Parse<T>(Parser<T> parse)
+    {
+        if (Bytes.Length >= 100)
+            return parse(ToString());
+
+        var encoding = Encoding ?? DefaultEncoding;
+        Span<char> chars = stackalloc char[encoding.GetCharCount(Bytes)];
+        encoding.GetChars(Bytes, chars);
+        int nul = chars.IndexOf('\0');
+        return parse(nul < 0 ? chars : chars.Slice(0, nul));
+    }
+#endif
 }
