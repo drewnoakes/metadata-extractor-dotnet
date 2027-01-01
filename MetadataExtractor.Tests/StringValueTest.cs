@@ -15,8 +15,24 @@ public sealed class StringValueTest
 
     public static IEnumerable<object[]> GetToStringVariations()
     {
-        yield return [Encoding.ASCII, "NEUTRAL\0\0\0", new byte[] { 78, 69, 85, 84, 82, 65, 76, 0, 0, 0 }];
-        yield return [Encoding.ASCII, "N\0N\0", new byte[] { 78, 0, 78, 0 }];
-        yield return [Encoding.ASCII, "N\0N", new byte[] { 78, 0, 78 }];
+        yield return [Encoding.ASCII, "NEUTRAL", new byte[] { 78, 69, 85, 84, 82, 65, 76, 0, 0, 0 }];
+        yield return [Encoding.ASCII, "N", new byte[] { 78, 0, 78, 0 }];
+        yield return [Encoding.ASCII, "N", new byte[] { 78, 0, 78 }];
+        yield return [Encoding.ASCII, "", new byte[] { 0, 78 }];
+        yield return [Encoding.Unicode, "NN", new byte[] { 78, 0, 78, 0 }];
+        yield return [Encoding.Unicode, "N", new byte[] { 78, 0, 0, 0, 78, 0 }];
+        yield return [Encoding.BigEndianUnicode, "N", new byte[] { 0, 78, 0, 0, 0, 78 }];
+    }
+
+    [Theory]
+    [InlineData(new byte[] { (byte)'4', (byte)'2', 0, (byte)'7' }, 42)]
+    [InlineData(new byte[] { (byte)'A', 0, (byte)'B' }, 65)] // Falls back to the bytes before the NUL
+    [InlineData(new byte[] { 0, (byte)'B' }, 0)]
+    public void NumericConversionsUseTextBeforeNul(byte[] bytes, int expected)
+    {
+        IConvertible value = new StringValue(bytes, Encoding.ASCII);
+
+        Assert.Equal(expected, value.ToInt32(null));
+        Assert.Equal((uint)expected, value.ToUInt32(null));
     }
 }

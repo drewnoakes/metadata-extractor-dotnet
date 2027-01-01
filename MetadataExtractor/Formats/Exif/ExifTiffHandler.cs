@@ -492,7 +492,9 @@ public class ExifTiffHandler : DirectoryTiffHandler
                 case ExifDirectoryBase.TagGeoTiffGeoAsciiParams:
                     if (sourceDirectory.GetObject(tiffTagLocation) is StringValue ascii)
                     {
-                        if (CheckBounds(ascii.TextByteCount))
+                        // The parameter pool ends at the first NUL of the TIFF ASCII field.
+                        var poolLength = Array.IndexOf(ascii.Bytes, (byte)0);
+                        if (CheckBounds(poolLength < 0 ? ascii.Bytes.Length : poolLength))
                         {
                             var valid = true;
                             for (int j = valueOffset; j < valueOffset + valueCount; j++)

@@ -12,6 +12,10 @@ namespace MetadataExtractor;
 /// <para />
 /// The introduction of this type allows full transparency and control over the use of string data extracted
 /// by the library during the read phase.
+/// <para />
+/// <see cref="Bytes"/> holds the complete value, which may contain several NUL-terminated strings (as TIFF ASCII
+/// fields can). Text and numeric conversions decode the bytes and then use only the characters before the first
+/// NUL character.
 /// </remarks>
 public readonly struct StringValue(byte[] bytes, Encoding? encoding = null) : IConvertible
 {
@@ -23,14 +27,6 @@ public readonly struct StringValue(byte[] bytes, Encoding? encoding = null) : IC
     public byte[] Bytes { get; } = bytes;
 
     public Encoding? Encoding { get; } = encoding;
-
-    // A TIFF ASCII value can contain several NUL-terminated strings. Keep the
-    // entire field in Bytes, but use only its first string for conversions.
-    internal int TextByteCount { get; } = bytes.Length;
-
-    internal StringValue(byte[] bytes, int textByteCount) : this(bytes) => TextByteCount = textByteCount;
-
-    private ReadOnlySpan<byte> TextBytes => Bytes.AsSpan(0, TextByteCount);
 
     #region IConvertible
 
@@ -67,13 +63,13 @@ public readonly struct StringValue(byte[] bytes, Encoding? encoding = null) : IC
 #if NETSTANDARD2_0
             return int.Parse(ToString());
 #else
-            if (TextByteCount < 100)
+            if (Bytes.Length < 100)
             {
                 var encoding = Encoding ?? DefaultEncoding;
-                int charCount = encoding.GetCharCount(TextBytes);
+                int charCount = encoding.GetCharCount(Bytes);
                 Span<char> chars = stackalloc char[charCount];
-                encoding.GetChars(TextBytes, chars);
-                return int.Parse(chars);
+                encoding.GetChars(Bytes, chars);
+                return int.Parse(TrimAtNul(chars));
             }
             else
             {
@@ -84,7 +80,7 @@ public readonly struct StringValue(byte[] bytes, Encoding? encoding = null) : IC
         catch (Exception)
         {
             long val = 0;
-            foreach (var b in TextBytes)
+            foreach (var b in Bytes.AsSpan(0, GetTextByteCount()))
             {
                 val <<= 8;
                 val += b;
@@ -106,13 +102,13 @@ public readonly struct StringValue(byte[] bytes, Encoding? encoding = null) : IC
 #if NETSTANDARD2_0
             return uint.Parse(ToString());
 #else
-            if (TextByteCount < 100)
+            if (Bytes.Length < 100)
             {
                 var encoding = Encoding ?? DefaultEncoding;
-                int charCount = encoding.GetCharCount(TextBytes);
+                int charCount = encoding.GetCharCount(Bytes);
                 Span<char> chars = stackalloc char[charCount];
-                encoding.GetChars(TextBytes, chars);
-                return uint.Parse(chars);
+                encoding.GetChars(Bytes, chars);
+                return uint.Parse(TrimAtNul(chars));
             }
             else
             {
@@ -123,7 +119,7 @@ public readonly struct StringValue(byte[] bytes, Encoding? encoding = null) : IC
         catch (Exception)
         {
             ulong val = 0;
-            foreach (var b in TextBytes)
+            foreach (var b in Bytes.AsSpan(0, GetTextByteCount()))
             {
                 val <<= 8;
                 val += b;
@@ -142,9 +138,34 @@ public readonly struct StringValue(byte[] bytes, Encoding? encoding = null) : IC
 
     public override string ToString() => ToString(Encoding ?? DefaultEncoding);
 
-    public string ToString(Encoding encoding) => encoding.GetString(Bytes, 0, TextByteCount);
+    /// <summary>
+    /// Decodes <see cref="Bytes"/> using <paramref name="encoding"/>, returning the characters before the first NUL character.
+    /// </summary>
+    public string ToString(Encoding encoding)
+    {
+        string text = encoding.GetString(Bytes, 0, Bytes.Length);
+        int nul = text.IndexOf('\0');
+        return nul < 0 ? text : text.Substring(0, nul);
+    }
 
     public string ToString(int index, int count) => (Encoding ?? DefaultEncoding).GetString(Bytes, index, count);
 
     #endregion
+
+#if !NETSTANDARD2_0
+    private static ReadOnlySpan<char> TrimAtNul(ReadOnlySpan<char> chars)
+    {
+        int nul = chars.IndexOf('\0');
+        return nul < 0 ? chars : chars.Slice(0, nul);
+    }
+#endif
+
+    // The number of leading bytes that encode the text returned by ToString.
+    private int GetTextByteCount()
+    {
+        var encoding = Encoding ?? DefaultEncoding;
+        string text = encoding.GetString(Bytes, 0, Bytes.Length);
+        int nul = text.IndexOf('\0');
+        return nul < 0 ? Bytes.Length : Math.Min(Bytes.Length, encoding.GetByteCount(text.Substring(0, nul)));
+    }
 }
