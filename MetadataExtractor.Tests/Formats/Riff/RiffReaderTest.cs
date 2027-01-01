@@ -166,29 +166,56 @@ public sealed class RiffReaderTest
     }
 
     [Theory]
-    [InlineData(89_975, "00:59:59")]
-    [InlineData(90_000, "01:00:00")]
-    [InlineData(135_000, "01:30:00")]
-    [InlineData(179_999, "02:00:00")]
-    [InlineData(225_025, "02:30:01")]
-    [InlineData(2_160_000, "24:00:00")]
-    public void ProcessRiff_AviVideoDuration_CountsEachHourOnce(int frameCount, string expected)
+    [InlineData(1u, 25u, 89_975u, 35_990_000_000L, "00:59:59")]
+    [InlineData(1u, 25u, 90_000u, 36_000_000_000L, "01:00:00")]
+    [InlineData(1u, 25u, 135_000u, 54_000_000_000L, "01:30:00")]
+    [InlineData(1u, 25u, 179_999u, 71_999_600_000L, "02:00:00")]
+    [InlineData(1u, 25u, 225_025u, 90_010_000_000L, "02:30:01")]
+    [InlineData(1u, 25u, 2_160_000u, 864_000_000_000L, "24:00:00")]
+    [InlineData(1u, 25u, 2_251_525u, 900_610_000_000L, "25:01:01")]
+    [InlineData(1u, 2u, 5u, 25_000_000L, "00:00:02")]
+    [InlineData(1001u, 30_000u, 1u, 333_667L, "00:00:00")]
+    public void ProcessRiff_AviVideoDuration_StoresTimeSpanAndDescribesElapsedHours(
+        uint scale, uint rate, uint frameCount, long expectedTicks, string expectedDescription)
+    {
+        using var stream = CreateAviVideoStream(scale, rate, frameCount);
+        var avi = Assert.Single(ProcessAvi(stream).OfType<AviDirectory>());
+
+        Assert.Empty(avi.Errors);
+        Assert.Equal(TimeSpan.FromTicks(expectedTicks), Assert.IsType<TimeSpan>(avi.GetObject(AviDirectory.TagDuration)));
+        Assert.Equal(expectedDescription, avi.GetDescription(AviDirectory.TagDuration));
+    }
+
+    [Theory]
+    [InlineData(0u, 25u, 1u, "Invalid AVI video timebase: dwRate and dwScale must be nonzero.")]
+    [InlineData(1u, 0u, 1u, "Invalid AVI video timebase: dwRate and dwScale must be nonzero.")]
+    [InlineData(uint.MaxValue, 1u, uint.MaxValue, "AVI video duration exceeds the range of TimeSpan.")]
+    public void ProcessRiff_InvalidAviVideoDuration_ReportsErrorAndRetainsCodec(uint scale, uint rate, uint frameCount, string expectedError)
+    {
+        using var stream = CreateAviVideoStream(scale, rate, frameCount);
+        var avi = Assert.Single(ProcessAvi(stream).OfType<AviDirectory>());
+
+        Assert.Equal(expectedError, Assert.Single(avi.Errors));
+        Assert.Null(avi.GetObject(AviDirectory.TagDuration));
+        Assert.Null(avi.GetDescription(AviDirectory.TagDuration));
+        Assert.Equal("TEST", avi.GetString(AviDirectory.TagVideoCodec));
+    }
+
+    private static MemoryStream CreateAviVideoStream(uint scale, uint rate, uint frameCount)
     {
         const int HeaderSize = 56;
-        using var stream = CreateFile("AVI ", ChunkLength(HeaderSize), writer =>
+        return CreateFile("AVI ", ChunkLength(HeaderSize), writer =>
         {
             WriteChunkHeader(writer, "strh", HeaderSize);
             WriteFourCc(writer, "vids");
-            writer.Write(new byte[16]);
-            writer.Write(1); // dwScale
-            writer.Write(25); // dwRate
+            WriteFourCc(writer, "TEST");
+            writer.Write(new byte[12]);
+            writer.Write(scale); // dwScale
+            writer.Write(rate); // dwRate
             writer.Write(0); // dwStart
             writer.Write(frameCount); // dwLength
             writer.Write(new byte[20]);
         });
-
-        var avi = Assert.Single(ProcessAvi(stream).OfType<AviDirectory>());
-        Assert.Equal(expected, avi.GetString(AviDirectory.TagDuration));
     }
 
     private static IReadOnlyList<Directory> ProcessAvi(Stream stream)
