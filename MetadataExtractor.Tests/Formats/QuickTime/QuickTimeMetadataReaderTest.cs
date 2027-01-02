@@ -19,8 +19,8 @@ public sealed class QuickTimeMetadataReaderTest
 
         Assert.All(directories, directory => Assert.Empty(directory.Errors));
         var fileType = Assert.Single(directories.OfType<FileTypeDirectory>());
-        Assert.Equal("MP4", fileType.GetString(FileTypeDirectory.TagDetectedFileTypeName));
-        Assert.Equal(expected, fileType.GetString(FileTypeDirectory.TagExpectedFileNameExtension));
+        Assert.Equal("MP4", fileType.DetectedFileTypeName);
+        Assert.Equal(expected, fileType.ExpectedFileNameExtension);
     }
 
     [Fact]
@@ -32,7 +32,7 @@ public sealed class QuickTimeMetadataReaderTest
 
         var directories = QuickTimeMetadataReader.ReadMetadata(stream, fileType);
 
-        Assert.Equal("m4a", fileType.GetString(FileTypeDirectory.TagExpectedFileNameExtension));
+        Assert.Equal("m4a", fileType.ExpectedFileNameExtension);
         Assert.Empty(directories.OfType<FileTypeDirectory>());
         Assert.Single(directories.OfType<QuickTimeFileTypeDirectory>());
     }
