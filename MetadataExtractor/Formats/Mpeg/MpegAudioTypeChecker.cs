@@ -62,11 +62,14 @@ internal sealed class MpegAudioTypeChecker : ITypeChecker
     private static bool LooksLikeUtf16LeText(ReadOnlySpan<byte> prefix)
     {
         // FF FE can start both UTF-16LE text and a protected MPEG-1 Layer I frame.
-        // Only rule out audio if the next eight code units look like Latin-1 text.
+        // The detector already buffers 18 bytes for TGA. Requiring all eight code units
+        // after the BOM to look like text reduces false matches without reading more data.
         const int length = 2 + 8 * 2;
         if (prefix.Length < length || prefix[0] != 0xFF || prefix[1] != 0xFE)
             return false;
 
+        // A zero high byte limits the check to Latin-1. Allow tabs and line breaks
+        // alongside printable characters so a leading newline counts, but NUL padding does not.
         for (int i = 2; i < length; i += 2)
         {
             if (prefix[i + 1] != 0 || prefix[i] is not (9 or 10 or 13 or >= 0x20 and <= 0x7E or >= 0xA0))
