@@ -21,6 +21,55 @@ public sealed class QuickTimeMetadataReaderTest
         var fileType = Assert.Single(directories.OfType<FileTypeDirectory>());
         Assert.Equal("MP4", fileType.DetectedFileTypeName);
         Assert.Equal(expected, fileType.ExpectedFileNameExtension);
+        Assert.Equal("video/mp4", fileType.DetectedFileMimeType);
+    }
+
+    [Theory]
+    [InlineData("M4A ", "soun", null, "audio/mp4")]
+    [InlineData("M4A ", "soun", "soun", "audio/mp4")]
+    [InlineData("M4A ", "soun", "vide", "video/mp4")]
+    [InlineData("M4A ", "vide", "soun", "video/mp4")]
+    [InlineData("M4A ", "soun", "meta", "video/mp4")]
+    [InlineData("M4A ", "soun", "", "video/mp4")]
+    [InlineData("M4A ", "", "soun", "video/mp4")]
+    [InlineData("isom", "soun", null, "video/mp4")]
+    public void M4aMimeTypeUsesMediaHandlers(string brand, string first, string? second, string expected)
+    {
+        static byte[] Track(string type)
+        {
+            if (type.Length == 0)
+                return Box("trak", Box("mdia", []));
+
+            var handler = Box("hdlr", Concat(new byte[8], Encoding.ASCII.GetBytes(type), new byte[13]));
+            return Box("trak", Box("mdia", handler));
+        }
+
+        var ftyp = Box("ftyp", Concat(Encoding.ASCII.GetBytes(brand), new byte[4], Encoding.ASCII.GetBytes("M4A ")));
+        var moov = Box("moov", second is null ? Track(first) : Concat(Track(first), Track(second)));
+        using var stream = new MemoryStream(Concat(ftyp, moov));
+
+        var directories = ImageMetadataReader.ReadMetadata(stream);
+
+        Assert.All(directories, directory => Assert.Empty(directory.Errors));
+        Assert.Equal(expected, Assert.Single(directories.OfType<FileTypeDirectory>()).DetectedFileMimeType);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void UncertainMediaHandlerKeepsDefaultMimeType(bool duplicate)
+    {
+        var ftyp = Box("ftyp", Concat(Encoding.ASCII.GetBytes("M4A "), new byte[4]));
+        var sound = Box("hdlr", Concat(new byte[8], Encoding.ASCII.GetBytes("soun"), new byte[13]));
+        var audio = Box("trak", Box("mdia", sound));
+        var handlers = duplicate ? Concat(sound, sound) : Box("hdlr", new byte[11]);
+        var other = Box("trak", Box("mdia", handlers));
+        using var stream = new MemoryStream(Concat(ftyp, Box("moov", Concat(audio, other))));
+
+        var directories = ImageMetadataReader.ReadMetadata(stream);
+
+        Assert.All(directories, directory => Assert.Empty(directory.Errors));
+        Assert.Equal("video/mp4", Assert.Single(directories.OfType<FileTypeDirectory>()).DetectedFileMimeType);
     }
 
     [Fact]

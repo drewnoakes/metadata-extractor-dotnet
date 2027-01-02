@@ -20,7 +20,7 @@ particular metadata feature is missing. Supported tags, media properties, box
 boundary handling, and resource limits must be compared individually.
 No exhaustive MP4 feature-parity check is implied by this documentation migration.
 
-## Expected extension in .NET
+## Expected extension and MIME type in .NET
 
 `ImageMetadataReader` reports `m4a` as the expected extension for an MP4
 with the major brand `M4A ` (including the trailing space). A compatible
@@ -28,8 +28,15 @@ brand alone does not change the extension. The container remains MP4.
 The [registered brand](https://mp4ra.org/registered-types/brands) allows
 video tracks, so the brand alone cannot establish an audio-only MIME type.
 
+For an M4A major brand, the .NET reader reports `audio/mp4` when it finds
+at least one track and every `moov/trak/mdia/hdlr` identifies a sound track
+(`soun`). This follows [RFC 4337, section 2](https://www.rfc-editor.org/rfc/rfc4337#section-2).
+A video track, an unrecognized or missing handler, or a file type box on its
+own leaves the default `video/mp4` unchanged. Metadata handlers outside the
+track's media box do not identify its media type.
+
 Direct callers of `QuickTimeMetadataReader.ReadMetadata` can pass their
-`FileTypeDirectory` to get the same extension update. The reader updates
+`FileTypeDirectory` for the same updates. The reader updates
 that directory in place and returns only the directories from the stream.
 
 ## Java UUID payloads
