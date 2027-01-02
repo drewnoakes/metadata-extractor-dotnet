@@ -5,6 +5,47 @@ namespace MetadataExtractor.Util;
 public sealed class FileTypeDetectorTest
 {
     [Theory]
+    [InlineData("\nOrdinary text")]
+    [InlineData("Plain text")]
+    [InlineData("ABCD中文日本")]
+    [InlineData("ABCDEFGň")]
+    [InlineData("\nSample®")]
+    [InlineData("\tA\r\nb! ~")]
+    public void DoesNotDetectBomPrefixedUtf16LeTextAsMpegAudio(string text)
+    {
+        var encoding = System.Text.Encoding.Unicode;
+        var bytes = encoding.GetPreamble().Concat(encoding.GetBytes(text)).ToArray();
+        using var stream = new ShortReadStream(bytes, chunkSize: 1);
+
+        Assert.Equal(FileType.Unknown, FileTypeDetector.DetectFileType(stream));
+        Assert.Equal(0, stream.Position);
+    }
+
+    [Theory]
+    [InlineData("abc")]
+    [InlineData("猫🐈水")]
+    [InlineData("\nПример")]
+    public void DoesNotDetectBomPrefixedUtf32LeTextAsMpegAudio(string text)
+    {
+        var encoding = System.Text.Encoding.UTF32;
+        var bytes = encoding.GetPreamble().Concat(encoding.GetBytes(text)).ToArray();
+        using var stream = new ShortReadStream(bytes, chunkSize: 1);
+
+        Assert.Equal(FileType.Unknown, FileTypeDetector.DetectFileType(stream));
+        Assert.Equal(0, stream.Position);
+    }
+
+    [Theory]
+    [InlineData(new byte[] { 0xFF, 0xFB, 0x9C }, FileType.Unknown)]
+    [InlineData(new byte[] { 0xFF, 0xFE, 0x00 }, FileType.Mp3)]
+    [InlineData(new byte[] { 0xFF, 0xFE, 0, 0, 65, 0, 0, 0, 66, 0, 0, 0, 67, 0, 0 }, FileType.Mp3)]
+    [InlineData(new byte[] { 0xFF, 0xFE, 0, 0, 65, 0, 0, 0, 66, 0, 0, 0, 0, 0, 0, 0 }, FileType.Mp3)]
+    [InlineData(new byte[] { 0xFF, 0xFE, 0, 0, 65, 0, 0, 0, 66, 0, 0, 0, 67, 0, 17, 0 }, FileType.Mp3)]
+    [InlineData(new byte[] { 0xFF, 0xFE, 0x41, 0, 0x42, 0, 0x43, 0, 0x44, 0, 0x45, 0, 0x46, 0, 0x47, 0, 0x48 }, FileType.Mp3)]
+    [InlineData(new byte[] { 0xFF, 0xFB, 0x90 }, FileType.Mp3)]
+    [InlineData(new byte[] { 0xFF, 0xFE, 0x40, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 }, FileType.Mp3)]
+    [InlineData(new byte[] { 0xFF, 0xFE, 0x41, 0, 0x42, 0 }, FileType.Mp3)]
+    [InlineData(new byte[] { 0xFF, 0xFE, 0x41, 0, 0x42, 0, 0x43, 0, 0x44, 0, 0x45, 0, 0x46, 0, 0x47, 0, 0x48, 0xD8 }, FileType.Mp3)]
     [InlineData(new byte[] { 0x49, 0x44, 0x33 }, FileType.Mp3)]
     [InlineData(new byte[] { 0x52, 0x49, 0x46, 0x46, 0, 0, 0, 0, 0x57, 0x41, 0x56, 0x45 }, FileType.Wav)]
     [InlineData(new byte[] { 0, 0, 0, 16, 0x66, 0x74, 0x79, 0x70, 0x69, 0x73, 0x6F, 0x6D, 0, 0, 0, 0 }, FileType.Mp4)]

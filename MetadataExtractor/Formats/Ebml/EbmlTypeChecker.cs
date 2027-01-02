@@ -13,7 +13,7 @@ internal sealed class EbmlTypeChecker : ITypeChecker
 
     public int ByteCount => 4;
 
-    public FileType CheckType(byte[] bytes, Stream stream)
+    public FileType CheckType(ReadOnlySpan<byte> bytes, Stream stream)
     {
         if (bytes is not [0x1A, 0x45, 0xDF, 0xA3, ..])
             return FileType.Unknown;
