@@ -1,4 +1,4 @@
-# MetadataExtractor CLI (`mex`)
+# `mex` &mdash; MetadataExtractor CLI
 
 Read metadata from image, video, and audio files on the command line. The tool
 requires the .NET 10 runtime.
