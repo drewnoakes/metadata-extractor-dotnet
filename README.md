@@ -194,6 +194,8 @@ All target frameworks are provided via the [one NuGet package](https://www.nuget
 <details>
   <summary>Support for older targets in previous versions</summary>
 
+- A `net8.0` build was supported until [version 2.10.0](https://www.nuget.org/packages/MetadataExtractor/2.10.0). Later versions can still be used on .NET 8 via `netstandard2.1`.
+
 - A PCL build was supported until [version 1.5.3](https://www.nuget.org/packages/MetadataExtractor/1.5.3) which supported Silverlight 5.0, Windows 8.0, Windows Phone 8.1 and Windows Phone Silverlight 8.0. PCL versions did not support file-system metadata due to restricted IO APIs.
 
 - A `netstandard1.3` build was supported until [version 2.8.1](https://www.nuget.org/packages/MetadataExtractor/2.8.1). Support for this framework was dropped in mid 2025 in response to Microsoft advisory [NETSDK1215](https://aka.ms/dotnet/dotnet-standard-guidance) (since .NET SDK 9).
