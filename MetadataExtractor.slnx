@@ -89,6 +89,5 @@
   <Project Path="MetadataExtractor.Samples/MetadataExtractor.Samples.csproj" />
   <Project Path="MetadataExtractor.Tests/MetadataExtractor.Tests.csproj" />
   <Project Path="mex/mex.csproj" />
-  <Project Path="MetadataExtractor.Tools.JpegSegmentExtractor/MetadataExtractor.Tools.JpegSegmentExtractor.csproj" />
   <Project Path="MetadataExtractor/MetadataExtractor.csproj" />
 </Solution>

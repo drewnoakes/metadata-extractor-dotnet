@@ -31,6 +31,19 @@ jobs:
       run: dotnet test --verbosity normal --configuration Debug --no-build -f net10.0 MetadataExtractor.Tests/MetadataExtractor.Tests.csproj
     - name: Publish NativeAOT
       run: dotnet publish --verbosity normal --configuration Release -f net10.0 mex/mex.csproj
+    - name: Test mex outline
+      shell: bash
+      run: |
+        mex=./mex/bin/Release/net10.0/linux-x64/publish/mex
+        jpeg=MetadataExtractor.Tests/Data/withIptc.jpg
+        "$mex" outline "$jpeg" | grep -Fx '[App0] marker 65504, payload offset 6, payload length 14 bytes'
+        "$mex" outline "$jpeg" --hex | grep -Fx '[App0] marker 0xFFE0, payload offset 0x6, payload length 0xE bytes'
+        "$mex" outline "$jpeg" --markdown | grep -Fx '| App0 | 65504 | 6 | 14 |'
+        "$mex" outline "$jpeg" --hex --markdown | grep -Fx '| App0 | 0xFFE0 | 0x6 | 0xE |'
+        if "$mex" outline MetadataExtractor.Tests/Data/mspaint-8x10.png; then
+          echo "::error::mex outline accepted an unsupported file type"
+          exit 1
+        fi
 
   windows:
     runs-on: windows-latest

@@ -96,8 +96,7 @@ When implementing descriptor classes for metadata directories, follow this estab
 ### Main Projects
 - **MetadataExtractor**: Core library with metadata readers for 30+ file formats
 - **MetadataExtractor.Tests**: Comprehensive test suite with test data in `Data/` folder
-- **mex**: CLI tool for metadata extraction
-- **MetadataExtractor.Tools.JpegSegmentExtractor**: CLI tool for JPEG segment extraction
+- **mex**: CLI tool for metadata extraction and JPEG segment outlines
 - **MetadataExtractor.Benchmarks**: Performance benchmarking (requires test data setup)
 - **MetadataExtractor.PowerShell**: PowerShell module
 - **MetadataExtractor.Samples**: Sample usage code (targets .NET Framework only)

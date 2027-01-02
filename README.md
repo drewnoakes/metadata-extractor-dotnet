@@ -29,7 +29,7 @@ Or search for `MetadataExtractor` in the Visual Studio NuGet Package Manager.
 ### Command line
 
 Install [`mex`](https://www.nuget.org/packages/MetadataExtractor.Cli) to read
-metadata from the command line. The tool requires the .NET 8 runtime.
+metadata from the command line. The tool requires the .NET 10 runtime.
 
 ```sh
 dotnet tool install --global MetadataExtractor.Cli
