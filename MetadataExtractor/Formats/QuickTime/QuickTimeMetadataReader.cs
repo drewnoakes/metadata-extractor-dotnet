@@ -37,8 +37,9 @@ public static class QuickTimeMetadataReader
     /// <param name="stream">The stream to read from its current position.</param>
     /// <param name="fileTypeDirectory">
     /// The caller's file type directory, if available. For an MP4 with the M4A major brand,
-    /// the reader sets its expected extension to <c>m4a</c>. The directory is updated in place
-    /// and is not added to the returned list.
+    /// the reader sets its expected extension to <c>m4a</c> and, for audio-only tracks,
+    /// its MIME type to <c>audio/mp4</c>. The directory is updated in place and is not
+    /// added to the returned list.
     /// </param>
     /// <returns>The directories found in the stream.</returns>
     public static IReadOnlyList<Directory> ReadMetadata(Stream stream, FileTypeDirectory? fileTypeDirectory = null)
@@ -46,15 +47,20 @@ public static class QuickTimeMetadataReader
         var directories = new List<Directory>();
         QuickTimeMetadataHeaderDirectory? metaHeaderDirectory = null;
         Cr3Directory? cr3Directory = null;
+        string? majorBrand = null;
+        string? trackHandler = null;
+        var hasAudioTrack = false;
+        var hasOtherTrack = false;
 
         QuickTimeReader.ProcessAtoms(stream, Handler);
 
-        if (fileTypeDirectory is not null)
+        if (fileTypeDirectory is not null && majorBrand == "M4A ")
         {
-            // The M4A major brand suggests the extension, but does not rule out video tracks.
-            var fileType = directories.OfType<QuickTimeFileTypeDirectory>().FirstOrDefault();
-            if (fileType?.GetString(QuickTimeFileTypeDirectory.TagMajorBrand) == "M4A ")
-                fileTypeDirectory.Set(FileTypeDirectory.TagExpectedFileNameExtension, "m4a");
+            fileTypeDirectory.Set(FileTypeDirectory.TagExpectedFileNameExtension, "m4a");
+
+            // An M4A file can include video. Only report audio/mp4 when every track is known to be audio.
+            if (hasAudioTrack && !hasOtherTrack)
+                fileTypeDirectory.Set(FileTypeDirectory.TagDetectedFileMimeType, "audio/mp4");
         }
 
         return directories;
@@ -95,6 +101,9 @@ public static class QuickTimeMetadataReader
         {
             switch (a.TypeString)
             {
+                case "mdia" when fileTypeDirectory is not null && majorBrand == "M4A ":
+                    a.ProcessChildren(MediaHandler, AddError);
+                    break;
                 case "tkhd":
                 {
                     var directory = new QuickTimeTrackHeaderDirectory();
@@ -122,6 +131,22 @@ public static class QuickTimeMetadataReader
                     break;
                 }
             }
+        }
+
+        void MediaHandler(AtomCallbackArgs a)
+        {
+            if (a.TypeString != "hdlr")
+                return;
+
+            // A missing, duplicate or incomplete handler leaves the track type uncertain.
+            if (trackHandler is not null || a.BytesLeft < 12)
+            {
+                trackHandler = string.Empty;
+                return;
+            }
+
+            a.Reader.Skip(8); // version/flags and pre-defined
+            trackHandler = a.Reader.Get4ccString();
         }
 
         // Version 1 of the movie and track headers stores dates and durations in 64 bits instead of 32.
@@ -637,7 +662,12 @@ public static class QuickTimeMetadataReader
                 }
                 case "trak":
                 {
+                    trackHandler = null;
                     a.ProcessChildren(TrakHandler, AddError);
+                    if (trackHandler == "soun")
+                        hasAudioTrack = true;
+                    else
+                        hasOtherTrack = true;
                     break;
                 }
                 case "meta":
@@ -703,7 +733,9 @@ public static class QuickTimeMetadataReader
                 case "ftyp":
                 {
                     var directory = new QuickTimeFileTypeDirectory();
-                    directory.Set(QuickTimeFileTypeDirectory.TagMajorBrand, a.Reader.Get4ccString());
+                    var brand = a.Reader.Get4ccString();
+                    majorBrand ??= brand;
+                    directory.Set(QuickTimeFileTypeDirectory.TagMajorBrand, brand);
                     directory.Set(QuickTimeFileTypeDirectory.TagMinorVersion, a.Reader.GetUInt32());
                     var compatibleBrands = new List<string>();
                     while (a.BytesLeft >= 4)
