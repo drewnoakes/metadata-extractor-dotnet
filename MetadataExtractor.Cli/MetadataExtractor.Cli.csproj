@@ -9,6 +9,7 @@
     <TargetFrameworks>$(ModernDotNetTargetFrameworkAlias)</TargetFrameworks>
     <ToolCommandName>mex</ToolCommandName>
     <Description>Read metadata from files on the command line.</Description>
+    <PackageTags>$(PackageTags);CLI;CommandLine;dotnet-tool</PackageTags>
     <PackageReadmeFile>README.md</PackageReadmeFile>
   </PropertyGroup>
 

@@ -9,6 +9,7 @@
     <PackageIcon>metadata-extractor-logo-128.png</PackageIcon>
     <PackageProjectUrl>https://github.com/drewnoakes/metadata-extractor-dotnet</PackageProjectUrl>
     <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
+    <PackageTags>Metadata;Exif;IPTC;XMP;ICC;Photoshop;WebP;PNG;BMP;GIF;ICO;PCX;JPEG;TIFF;BigTIFF;PSD;EPS;TGA;Netpbm;HEIF;HEIC;AVIF;Photography;QuickTime;MOV;MP4;M4A;M4V;3G2;3GP;AVI;MP3;WAV;Matroska;MKV;MKA;WebM;Imaging;Video;Audio</PackageTags>
     <RepositoryType>git</RepositoryType>
     <RepositoryUrl>https://github.com/drewnoakes/metadata-extractor-dotnet.git</RepositoryUrl>
     <PublishRepositoryUrl>true</PublishRepositoryUrl>
