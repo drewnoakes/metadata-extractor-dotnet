@@ -25,8 +25,35 @@ public sealed class ExifReaderTest
 
     #endregion
 
+    [Fact]
+    public void UnicodeUserCommentInBigEndianTiffPreservesNonLatinText()
+    {
+        byte[] comment = [.. "UNICODE\0"u8, 0xAC, 0, 0xAC, 0];
+        byte[] tiff =
+        [
+            (byte)'M', (byte)'M', 0, 42, 0, 0, 0, 8,
+            0, 1,
+            0x87, 0x69, 0, 4, 0, 0, 0, 1, 0, 0, 0, 26, // Exif SubIFD
+            0, 0, 0, 0,
+            0, 1,
+            0x92, 0x86, 0, 7, 0, 0, 0, (byte)comment.Length, 0, 0, 0, 44, // UserComment
+            0, 0, 0, 0,
+            .. comment
+        ];
+
+        var directories = new ExifReader().Extract(new ByteArrayReader(tiff), exifStartOffset: 0);
+        var directory = Assert.Single(directories.OfType<ExifSubIfdDirectory>());
+
+        Assert.Empty(directory.Errors);
+        Assert.Equal("가가", directory.GetDescription(ExifDirectoryBase.TagUserComment));
+        Assert.Equal(comment, directory.GetByteArray(ExifDirectoryBase.TagUserComment));
+    }
+
     [Theory]
     [InlineData("Hårig sak", false)] // #313
+    [InlineData("Rådjur", false)] // #313
+    [InlineData("가가", false)] // 00 AC 00 AC is not a big-endian ASCII prefix.
+    [InlineData("Diffusers ☛ YamerMIX NihilMania", true)] // metadata-extractor#699
     [InlineData("{\"a\":1}", false)] // #423
     [InlineData("中文", false)]
     [InlineData(" AB ", true)] // Some writers ignore the TIFF byte order.

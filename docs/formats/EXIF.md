@@ -38,10 +38,11 @@ directory identity and nesting, not just directory names.
 
 For Exif UserComment, GPSProcessingMethod and GPSAreaInformation, the
 eight-byte UNICODE header is followed by UTF-16 text. A byte order mark
-takes precedence and is consumed. Without a mark, .NET checks for two
-leading printable Latin-1 characters in either byte order. This accounts
-for writers that ignore the TIFF byte order. Otherwise .NET uses the TIFF
-byte order, defaulting to big-endian if the directory was created directly.
+takes precedence and is consumed. Otherwise .NET uses the TIFF byte order,
+defaulting to big-endian for a directory created directly. Some writers put
+unmarked big-endian text in a little-endian TIFF. In that case .NET switches
+to big-endian when the first two code units are printable big-endian ASCII.
+A big-endian TIFF always keeps its byte order when there is no mark.
 Unmarked text can be ambiguous. The description preserves whitespace and
 the original bytes remain available via `GetByteArray`.
 

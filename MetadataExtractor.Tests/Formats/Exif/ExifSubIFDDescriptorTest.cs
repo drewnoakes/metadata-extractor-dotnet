@@ -117,14 +117,13 @@ public sealed class ExifSubIfdDescriptorTest
     }
 
     [Theory]
-    [InlineData(false, "Rådjur")]
-    [InlineData(true, "1")] // #173
-    [InlineData(true, "")]
-    [InlineData(true, "中文")]
-    public void UnicodeCommentWithoutTiffByteOrder(bool bigEndian, string text)
+    [InlineData("1")] // #173
+    [InlineData("")]
+    [InlineData("中文")]
+    [InlineData("가가")]
+    public void UnicodeCommentWithoutTiffByteOrder(string text)
     {
-        var encoding = bigEndian ? Encoding.BigEndianUnicode : Encoding.Unicode;
-        byte[] comment = [.. "UNICODE\0"u8, .. encoding.GetBytes(text)];
+        byte[] comment = [.. "UNICODE\0"u8, .. Encoding.BigEndianUnicode.GetBytes(text)];
         var directory = new ExifSubIfdDirectory();
         directory.Set(ExifDirectoryBase.TagUserComment, comment);
 

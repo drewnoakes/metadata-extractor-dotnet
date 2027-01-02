@@ -375,20 +375,15 @@ public class TagDescriptor<T> : ITagDescriptor
                 return Encoding.Unicode.GetString(bytes, 10, bytes.Length - 10);
         }
 
-        // Some writers ignore the TIFF byte order. Look for two leading
-        // printable Latin-1 characters before falling back to the container.
+        // Some writers put unmarked big-endian text in a little-endian TIFF.
+        // Only override the TIFF order for two leading big-endian printable ASCII characters.
         bool littleEndian = Directory is Formats.Exif.ExifDirectoryBase { IsUnicodeLittleEndian: true };
-        if (bytes.Length >= 12)
-        {
-            if (IsLatin1(bytes[8], bytes[9]) && IsLatin1(bytes[10], bytes[11]))
-                littleEndian = false;
-            else if (IsLatin1(bytes[9], bytes[8]) && IsLatin1(bytes[11], bytes[10]))
-                littleEndian = true;
-        }
+        if (littleEndian && bytes.Length >= 12 && IsAscii(bytes[8], bytes[9]) && IsAscii(bytes[10], bytes[11]))
+            littleEndian = false;
 
         var encoding = littleEndian ? Encoding.Unicode : Encoding.BigEndianUnicode;
         return encoding.GetString(bytes, 8, bytes.Length - 8);
 
-        static bool IsLatin1(byte high, byte low) => high == 0 && low is >= 32 and <= 126 or >= 160;
+        static bool IsAscii(byte high, byte low) => high == 0 && low is >= 32 and <= 126;
     }
 }
