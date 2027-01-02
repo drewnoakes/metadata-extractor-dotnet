@@ -116,6 +116,20 @@ public sealed class ExifSubIfdDescriptorTest
         Assert.Equal("This marmot is getting close...         ", descriptor.GetDescription(ExifDirectoryBase.TagUserComment));
     }
 
+    [Theory]
+    [InlineData("1")] // #173
+    [InlineData("")]
+    [InlineData("中文")]
+    [InlineData("가가")]
+    public void UnicodeCommentWithoutTiffByteOrder(string text)
+    {
+        byte[] comment = [.. "UNICODE\0"u8, .. Encoding.BigEndianUnicode.GetBytes(text)];
+        var directory = new ExifSubIfdDirectory();
+        directory.Set(ExifDirectoryBase.TagUserComment, comment);
+
+        Assert.Equal(text, directory.GetDescription(ExifDirectoryBase.TagUserComment));
+    }
+
     [Fact]
     public void UnicodeComment_Ascii()
     {

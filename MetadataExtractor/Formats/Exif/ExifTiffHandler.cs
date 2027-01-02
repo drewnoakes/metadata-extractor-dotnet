@@ -158,6 +158,12 @@ public class ExifTiffHandler : DirectoryTiffHandler
                 return true;
         }
 
+        // Preserve the TIFF byte order for descriptions without changing the raw tag value.
+        if (CurrentDirectory is ExifDirectoryBase exif &&
+            (tagId == ExifDirectoryBase.TagUserComment ||
+             exif is GpsDirectory && tagId is GpsDirectory.TagProcessingMethod or GpsDirectory.TagAreaInformation))
+            exif.IsUnicodeLittleEndian = !context.IsMotorolaByteOrder;
+
         // Custom processing for the Makernote tag
         if (tagId == ExifDirectoryBase.TagMakernote && CurrentDirectory is ExifSubIfdDirectory)
             return ProcessMakernote(context, valueOffset);
