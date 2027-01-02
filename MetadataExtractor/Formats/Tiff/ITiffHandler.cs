@@ -39,7 +39,7 @@ public interface ITiffHandler
 
     bool HasFollowerIfd();
 
-    void EndingIfd(in TiffReaderContext context);
+    void EndingIfd(TiffReaderContext context);
 
     /// <summary>
     /// Allows handlers to provide custom logic for a given tag.
@@ -50,7 +50,7 @@ public interface ITiffHandler
     /// <param name="byteCount">The number of bytes that the tag's value spans.</param>
     /// <returns><see langword="true"/> if processing was successful and default processing should be suppressed, otherwise <see langword="false"/>.</returns>
     /// <exception cref="IOException"/>
-    bool CustomProcessTag(in TiffReaderContext context, int tagId, int valueOffset, int byteCount);
+    bool CustomProcessTag(TiffReaderContext context, int tagId, int valueOffset, int byteCount);
 
     bool TryCustomProcessFormat(int tagId, TiffDataFormatCode formatCode, ulong componentCount, out ulong byteCount);
 

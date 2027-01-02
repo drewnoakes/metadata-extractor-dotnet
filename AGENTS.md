@@ -23,6 +23,7 @@ capability gaps rather than conceal them in documentation.
 | Format | Documentation |
 | --- | --- |
 | Adobe Digital Negative | [DNG.md](docs/formats/DNG.md) |
+| AVI | [AVI.md](docs/formats/AVI.md) |
 | Canon CR3 | [CR3.md](docs/formats/CR3.md) |
 | EBML detection | [EBML.md](docs/formats/EBML.md) |
 | HEIF / HEIC / AVIF references | [HEIF.md](docs/formats/HEIF.md) |

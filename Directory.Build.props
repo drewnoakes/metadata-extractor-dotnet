@@ -22,7 +22,7 @@
     <!-- https://aka.ms/vs-build-acceleration -->
     <AccelerateBuildsInVisualStudio>true</AccelerateBuildsInVisualStudio>
 
-    <ModernDotNetTargetFrameworkAlias>net8.0</ModernDotNetTargetFrameworkAlias>
+    <ModernDotNetTargetFrameworkAlias>net10.0</ModernDotNetTargetFrameworkAlias>
     <PolySharpIncludeGeneratedTypes>
       System.Index;
       System.Runtime.CompilerServices.IsExternalInit;
