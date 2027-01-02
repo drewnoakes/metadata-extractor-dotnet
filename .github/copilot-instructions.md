@@ -187,7 +187,7 @@ not as submodules of one another:
   plus the linked [working-with-test-images guide](https://github.com/drewnoakes/metadata-extractor/wiki/Working-with-test-images),
   before using its generators.
 - Start with the affected format folder, such as `dng/`, and representative
-  unrelated controls. Run this worktree's `mex`
+  unrelated controls. Run this worktree's `mex` (from `MetadataExtractor.Cli`)
   against those files for read-only checks. A worktree may not be adjacent to the
   corpus: choose both checkout paths explicitly and ensure the binary being tested
   comes from the active worktree, not a different sibling checkout.
