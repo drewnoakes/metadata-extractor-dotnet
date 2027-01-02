@@ -23,6 +23,20 @@ public sealed class QuickTimeMetadataReaderTest
         Assert.Equal(expected, fileType.GetString(FileTypeDirectory.TagExpectedFileNameExtension));
     }
 
+    [Fact]
+    public void UpdatesSuppliedFileTypeDirectoryWithoutReturningIt()
+    {
+        var bytes = Box("ftyp", Concat(Encoding.ASCII.GetBytes("M4A "), new byte[4]));
+        using var stream = new MemoryStream(bytes);
+        var fileType = new FileTypeDirectory(Util.FileType.Mp4);
+
+        var directories = QuickTimeMetadataReader.ReadMetadata(stream, fileType);
+
+        Assert.Equal("m4a", fileType.GetString(FileTypeDirectory.TagExpectedFileNameExtension));
+        Assert.Empty(directories.OfType<FileTypeDirectory>());
+        Assert.Single(directories.OfType<QuickTimeFileTypeDirectory>());
+    }
+
     [Theory]
     [InlineData(0)]
     [InlineData(1)]

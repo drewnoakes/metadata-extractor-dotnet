@@ -28,6 +28,10 @@ brand alone does not change the extension. The container remains MP4.
 The [registered brand](https://mp4ra.org/registered-types/brands) allows
 video tracks, so the brand alone cannot establish an audio-only MIME type.
 
+Direct callers of `QuickTimeMetadataReader.ReadMetadata` can pass their
+`FileTypeDirectory` to get the same extension update. The reader updates
+that directory in place and returns only the directories from the stream.
+
 ## Java UUID payloads
 
 Java dispatches recognized UUID-box payloads to its Exif, IPTC, Photoshop

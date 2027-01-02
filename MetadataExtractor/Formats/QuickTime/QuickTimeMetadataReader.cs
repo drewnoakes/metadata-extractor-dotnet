@@ -28,25 +28,34 @@ public static class QuickTimeMetadataReader
         "yyyy:MM:dd HH:mm:ss.FFFFFFF"
     ];
 
-    internal static IReadOnlyList<Directory> ReadMp4Metadata(Stream stream, FileTypeDirectory fileTypeDirectory)
-    {
-        var directories = ReadMetadata(stream);
-        var fileType = directories.OfType<QuickTimeFileTypeDirectory>().FirstOrDefault();
+    /// <summary>Reads metadata from a QuickTime, MP4 or CR3 stream.</summary>
+    /// <param name="stream">The stream to read from its current position.</param>
+    /// <returns>The directories found in the stream.</returns>
+    public static IReadOnlyList<Directory> ReadMetadata(Stream stream) => ReadMetadata(stream, null);
 
-        // The M4A major brand suggests the extension, but does not rule out video tracks.
-        if (fileType?.GetString(QuickTimeFileTypeDirectory.TagMajorBrand) == "M4A ")
-            fileTypeDirectory.Set(FileTypeDirectory.TagExpectedFileNameExtension, "m4a");
-
-        return directories;
-    }
-
-    public static IReadOnlyList<Directory> ReadMetadata(Stream stream)
+    /// <summary>Reads metadata from a QuickTime, MP4 or CR3 stream.</summary>
+    /// <param name="stream">The stream to read from its current position.</param>
+    /// <param name="fileTypeDirectory">
+    /// The caller's file type directory, if available. For an MP4 with the M4A major brand,
+    /// the reader sets its expected extension to <c>m4a</c>. The directory is updated in place
+    /// and is not added to the returned list.
+    /// </param>
+    /// <returns>The directories found in the stream.</returns>
+    public static IReadOnlyList<Directory> ReadMetadata(Stream stream, FileTypeDirectory? fileTypeDirectory = null)
     {
         var directories = new List<Directory>();
         QuickTimeMetadataHeaderDirectory? metaHeaderDirectory = null;
         Cr3Directory? cr3Directory = null;
 
         QuickTimeReader.ProcessAtoms(stream, Handler);
+
+        if (fileTypeDirectory is not null)
+        {
+            // The M4A major brand suggests the extension, but does not rule out video tracks.
+            var fileType = directories.OfType<QuickTimeFileTypeDirectory>().FirstOrDefault();
+            if (fileType?.GetString(QuickTimeFileTypeDirectory.TagMajorBrand) == "M4A ")
+                fileTypeDirectory.Set(FileTypeDirectory.TagExpectedFileNameExtension, "m4a");
+        }
 
         return directories;
 

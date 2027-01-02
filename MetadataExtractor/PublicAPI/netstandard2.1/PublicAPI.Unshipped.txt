@@ -706,3 +706,4 @@ const MetadataExtractor.Formats.X3f.X3fDirectory.TagPreviewImageOffset = 60 -> i
 const MetadataExtractor.Formats.X3f.X3fDirectory.TagPreviewImageLength = 64 -> int
 const MetadataExtractor.Formats.X3f.X3fDirectory.TagHeaderSceneCaptureType = 63 -> int
 const MetadataExtractor.Formats.X3f.X3fDirectory.TagHeaderWhiteBalance = 62 -> int
+static MetadataExtractor.Formats.QuickTime.QuickTimeMetadataReader.ReadMetadata(System.IO.Stream! stream, MetadataExtractor.Formats.FileType.FileTypeDirectory? fileTypeDirectory = null) -> System.Collections.Generic.IReadOnlyList<MetadataExtractor.Directory!>!

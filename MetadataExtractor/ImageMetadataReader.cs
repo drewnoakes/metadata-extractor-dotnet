@@ -96,7 +96,7 @@ public static class ImageMetadataReader
             FileType.Kdc       => TiffMetadataReader.ReadMetadata(stream),
             FileType.Mkv       => EbmlMetadataReader.ReadMetadata(stream),
             FileType.Mp3       => Mp3MetadataReader.ReadMetadata(stream),
-            FileType.Mp4       => QuickTimeMetadataReader.ReadMp4Metadata(stream, fileTypeDirectory),
+            FileType.Mp4       => QuickTimeMetadataReader.ReadMetadata(stream, fileTypeDirectory),
             FileType.Nef       => TiffMetadataReader.ReadMetadata(stream),
             FileType.Netpbm    => [NetpbmMetadataReader.ReadMetadata(stream)],
             FileType.Orf       => TiffMetadataReader.ReadMetadata(stream),
