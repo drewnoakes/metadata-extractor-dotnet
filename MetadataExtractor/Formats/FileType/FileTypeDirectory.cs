@@ -37,4 +37,16 @@ public class FileTypeDirectory : Directory
     }
 
     public override string Name => "File Type";
+
+    /// <summary>Gets the short name of the detected file type, or <see langword="null"/> if unavailable.</summary>
+    public string? DetectedFileTypeName => this.GetString(TagDetectedFileTypeName);
+
+    /// <summary>Gets the long name of the detected file type, or <see langword="null"/> if unavailable.</summary>
+    public string? DetectedFileTypeLongName => this.GetString(TagDetectedFileTypeLongName);
+
+    /// <summary>Gets the MIME type of the detected file, or <see langword="null"/> if unavailable.</summary>
+    public string? DetectedFileMimeType => this.GetString(TagDetectedFileMimeType);
+
+    /// <summary>Gets the expected file name extension, without a leading dot, or <see langword="null"/> if unavailable.</summary>
+    public string? ExpectedFileNameExtension => this.GetString(TagExpectedFileNameExtension);
 }

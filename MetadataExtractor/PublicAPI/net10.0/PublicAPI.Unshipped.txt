@@ -284,6 +284,10 @@ MetadataExtractor.Formats.Exif.Makernotes.NikonPictureControl2Descriptor.GetToni
 MetadataExtractor.Formats.Exif.Makernotes.NikonPictureControl2Descriptor.NikonPictureControl2Descriptor(MetadataExtractor.Formats.Exif.Makernotes.NikonPictureControl2Directory! directory) -> void
 MetadataExtractor.Formats.Exif.Makernotes.NikonPictureControl2Directory
 MetadataExtractor.Formats.Exif.Makernotes.NikonPictureControl2Directory.NikonPictureControl2Directory() -> void
+MetadataExtractor.Formats.FileType.FileTypeDirectory.DetectedFileMimeType.get -> string?
+MetadataExtractor.Formats.FileType.FileTypeDirectory.DetectedFileTypeLongName.get -> string?
+MetadataExtractor.Formats.FileType.FileTypeDirectory.DetectedFileTypeName.get -> string?
+MetadataExtractor.Formats.FileType.FileTypeDirectory.ExpectedFileNameExtension.get -> string?
 MetadataExtractor.Formats.Mkv.EbmlDirectory
 MetadataExtractor.Formats.Mkv.EbmlDirectory.EbmlDirectory() -> void
 MetadataExtractor.Formats.Mkv.MkvAudioDescriptor
