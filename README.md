@@ -179,13 +179,13 @@ Camera-specific "makernote" data is decoded for cameras manufactured by:
 
 This library targets:
 
-- .NET 8.0 (`net8.0`)
+- .NET 10.0 (`net10.0`)
 - .NET Standard 2.0 (`netstandard2.0`)
 - .NET Standard 2.1 (`netstandard2.1`)
 
 All target frameworks are provided via the [one NuGet package](https://www.nuget.org/packages/MetadataExtractor).
 
-`net8.0` implements .NET 8, including support for NativeAOT.
+`net10.0` implements .NET 10, including support for NativeAOT.
 
 `netstandard2.0` implements version 2.0 of the [.NET Standard](https://docs.microsoft.com/en-us/dotnet/articles/standard/library) which covers .NET Framework and .NET Core.
 
