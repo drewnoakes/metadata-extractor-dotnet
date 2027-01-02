@@ -28,20 +28,18 @@ Or search for `MetadataExtractor` in the Visual Studio NuGet Package Manager.
 
 ### Command line
 
-Use `mex` to read metadata without writing an application. From the repository root,
-pack and install the tool from a local folder using the .NET 10 SDK.
-The tool runs on .NET 8.
+Install [`mex`](https://www.nuget.org/packages/MetadataExtractor.Cli) to read
+metadata from the command line. The tool requires the .NET 8 runtime.
 
 ```sh
-dotnet pack MetadataExtractor.Tools.FileProcessor -c Release -p:PackAsTool=true -o ./artifacts/tools
-dotnet tool install --global MetadataExtractor.Tools.FileProcessor --source ./artifacts/tools
-mex photo.jpg
-mex --hex photo.jpg video.mp4
-mex --markdown photo.jpg
+dotnet tool install --global MetadataExtractor.Cli
 ```
 
-After packing a newer version, run
-`dotnet tool update --global MetadataExtractor.Tools.FileProcessor --source ./artifacts/tools`.
+To update an existing installation:
+
+```sh
+dotnet tool update --global MetadataExtractor.Cli
+```
 
 ## Usage
 

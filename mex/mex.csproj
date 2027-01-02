@@ -3,17 +3,19 @@
   <PropertyGroup>
     <TargetFrameworks>$(ModernDotNetTargetFrameworkAlias);net48</TargetFrameworks>
     <OutputType>Exe</OutputType>
+    <RootNamespace>MetadataExtractor.Tools.FileProcessor</RootNamespace>
   </PropertyGroup>
   
   <PropertyGroup Condition="'$(PackAsTool)' == 'true'">
     <TargetFrameworks>$(ModernDotNetTargetFrameworkAlias)</TargetFrameworks>
+    <PackageId>MetadataExtractor.Cli</PackageId>
     <ToolCommandName>mex</ToolCommandName>
     <Description>Read metadata from files on the command line.</Description>
     <PackageReadmeFile>README.md</PackageReadmeFile>
   </PropertyGroup>
 
   <ItemGroup Condition="'$(PackAsTool)' == 'true'">
-    <None Include="..\README.md" Pack="true" PackagePath="\" />
+    <None Include="README.md" Pack="true" PackagePath="\" />
   </ItemGroup>
 
   <PropertyGroup Condition="'$(TargetFramework)' == '$(ModernDotNetTargetFrameworkAlias)' and '$(PackAsTool)' != 'true'">

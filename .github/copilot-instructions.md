@@ -32,13 +32,13 @@ Always run these validation steps after making changes:
 2. **Unit test validation**: `dotnet test --verbosity normal --configuration Release --no-build -f net10.0 MetadataExtractor.Tests/MetadataExtractor.Tests.csproj`
 3. **Tool functionality test**: 
    ```bash
-   dotnet run --project MetadataExtractor.Tools.FileProcessor/MetadataExtractor.Tools.FileProcessor.csproj --configuration Release --framework net10.0 -- MetadataExtractor.Tests/Data/withIptc.jpg
+   dotnet run --project mex/mex.csproj --configuration Release --framework net10.0 -- MetadataExtractor.Tests/Data/withIptc.jpg
    ```
    Expect output showing extracted metadata including JPEG, JFIF, Photoshop, IPTC, Adobe JPEG sections
 4. **NativeAOT publishing test**: 
    ```bash
-   dotnet publish --verbosity normal --configuration Release -f net10.0 MetadataExtractor.Tools.FileProcessor/MetadataExtractor.Tools.FileProcessor.csproj
-   ./MetadataExtractor.Tools.FileProcessor/bin/Release/net10.0/linux-x64/publish/MetadataExtractor.Tools.FileProcessor MetadataExtractor.Tests/Data/withIptc.jpg
+   dotnet publish --verbosity normal --configuration Release -f net10.0 mex/mex.csproj
+   ./mex/bin/Release/net10.0/linux-x64/publish/mex MetadataExtractor.Tests/Data/withIptc.jpg
    ```
    Takes ~22 seconds. NEVER CANCEL. Set timeout to 45+ minutes.
 
@@ -96,7 +96,7 @@ When implementing descriptor classes for metadata directories, follow this estab
 ### Main Projects
 - **MetadataExtractor**: Core library with metadata readers for 30+ file formats
 - **MetadataExtractor.Tests**: Comprehensive test suite with test data in `Data/` folder
-- **MetadataExtractor.Tools.FileProcessor**: CLI tool for metadata extraction
+- **mex**: CLI tool for metadata extraction
 - **MetadataExtractor.Tools.JpegSegmentExtractor**: CLI tool for JPEG segment extraction
 - **MetadataExtractor.Benchmarks**: Performance benchmarking (requires test data setup)
 - **MetadataExtractor.PowerShell**: PowerShell module
@@ -116,13 +116,13 @@ dotnet build MetadataExtractor.slnx --configuration Release
 dotnet test --verbosity normal --configuration Release --no-build -f net10.0 MetadataExtractor.Tests/MetadataExtractor.Tests.csproj
 
 # Extract metadata from an image
-dotnet run --project MetadataExtractor.Tools.FileProcessor --configuration Release --framework net10.0 -- [image_file] [--markdown] [--hex]
+dotnet run --project mex --configuration Release --framework net10.0 -- [image_file] [--markdown] [--hex]
 
 # Run benchmarks (if test data is available)
 cd MetadataExtractor.Benchmarks && dotnet run -c Release
 
 # Publish NativeAOT executable
-dotnet publish --configuration Release -f net10.0 MetadataExtractor.Tools.FileProcessor/MetadataExtractor.Tools.FileProcessor.csproj
+dotnet publish --configuration Release -f net10.0 mex/mex.csproj
 ```
 
 ### Expected Timing and Performance
@@ -188,7 +188,7 @@ not as submodules of one another:
   plus the linked [working-with-test-images guide](https://github.com/drewnoakes/metadata-extractor/wiki/Working-with-test-images),
   before using its generators.
 - Start with the affected format folder, such as `dng/`, and representative
-  unrelated controls. Run this worktree's `MetadataExtractor.Tools.FileProcessor`
+  unrelated controls. Run this worktree's `mex`
   against those files for read-only checks. A worktree may not be adjacent to the
   corpus: choose both checkout paths explicitly and ensure the binary being tested
   comes from the active worktree, not a different sibling checkout.

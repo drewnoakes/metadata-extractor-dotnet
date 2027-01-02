@@ -16,10 +16,15 @@ jobs:
     - name: Get version from tag
       id: get_version
       run: echo "VERSION=${GITHUB_REF#refs/tags/}" >> "$GITHUB_OUTPUT"
-    - run: dotnet pack MetadataExtractor/MetadataExtractor.csproj -o . -c Release /p:Version=${{ steps.get_version.outputs.VERSION }} /p:ContinuousIntegrationBuild=true
+    - name: Pack library and CLI
+      env:
+        VERSION: ${{ steps.get_version.outputs.VERSION }}
+      run: |
+        dotnet pack MetadataExtractor/MetadataExtractor.csproj -o . -c Release "/p:Version=$VERSION" /p:ContinuousIntegrationBuild=true
+        dotnet pack mex/mex.csproj -o . -c Release "/p:Version=$VERSION" /p:ContinuousIntegrationBuild=true /p:PackAsTool=true
     - name: NuGet login
       uses: NuGet/login@v1
       id: login
       with:
         user: ${{ secrets.NUGET_USER }}
-    - run: dotnet nuget push "*.nupkg" --api-key ${{ steps.login.outputs.NUGET_API_KEY }} --source https://api.nuget.org/v3/index.json
+    - run: dotnet nuget push "*.nupkg" --api-key ${{ steps.login.outputs.NUGET_API_KEY }} --source https://api.nuget.org/v3/index.json --skip-duplicate
