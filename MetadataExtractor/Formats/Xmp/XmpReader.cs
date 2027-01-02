@@ -97,23 +97,6 @@ public sealed class XmpReader : IJpegSegmentMetadataReader
         if (bytes.Length == 0)
             length = 0;
 
-        // Validate the end of the XMP package
-        // https://github.com/drewnoakes/metadata-extractor-dotnet/issues/356
-        ScanForEnding(bytes, """<?xpacket end="r"?>"""u8);
-        ScanForEnding(bytes, """<?xpacket end="w"?>"""u8);
-
-        void ScanForEnding(ReadOnlySpan<byte> bytes, ReadOnlySpan<byte> pattern)
-        {
-            var index = bytes.IndexOf(pattern);
-
-            if (index != -1)
-            {
-                index += pattern.Length;
-                if (index < length)
-                    length = index;
-            }
-        }
-
         var directory = new XmpDirectory();
         try
         {
@@ -122,7 +105,16 @@ public sealed class XmpReader : IJpegSegmentMetadataReader
             var parseOptions = new ParseOptions();
             parseOptions.SetXMPNodesToLimit(new Dictionary<string, int>() { { "photoshop:DocumentAncestors", 1000 } });
 
-            var xmpMeta = XmpMetaFactory.ParseFromBuffer(xmpBytes, offset, length, parseOptions);
+            IXmpMeta xmpMeta;
+            try
+            {
+                xmpMeta = XmpMetaFactory.ParseFromBuffer(xmpBytes, offset, length, parseOptions);
+            }
+            catch (XmpException) when (FindShorterPacketLength(xmpBytes.AsSpan(offset, length)) is int packetLength)
+            {
+                xmpMeta = XmpMetaFactory.ParseFromBuffer(xmpBytes, offset, packetLength, parseOptions);
+            }
+
             directory.SetXmpMeta(xmpMeta);
         }
         catch (XmpException e)
@@ -130,5 +122,30 @@ public sealed class XmpReader : IJpegSegmentMetadataReader
             directory.AddError("Error processing XMP data: " + e.Message);
         }
         return directory;
+    }
+
+    // Editors can leave stale bytes after overwriting an XMP packet in place (#195, #356).
+    // Only attempt recovery after parsing fails, as a marker can also occur in valid XML content.
+    private static int? FindShorterPacketLength(ReadOnlySpan<byte> bytes)
+    {
+        if (bytes.IsEmpty)
+            return null;
+
+        // Look for the last complete marker that would actually shorten the packet.
+        // This skips examples in XML comments and a stale trailer at the very end.
+        bytes = bytes.Slice(0, bytes.Length - 1);
+        int length = 0;
+        ScanForEnding(bytes, """<?xpacket end="r"?>"""u8);
+        ScanForEnding(bytes, """<?xpacket end="w"?>"""u8);
+        ScanForEnding(bytes, "<?xpacket end='r'?>"u8);
+        ScanForEnding(bytes, "<?xpacket end='w'?>"u8);
+        return length > 0 ? length : null;
+
+        void ScanForEnding(ReadOnlySpan<byte> data, ReadOnlySpan<byte> marker)
+        {
+            int index = data.LastIndexOf(marker);
+            if (index >= 0)
+                length = Math.Max(length, index + marker.Length);
+        }
     }
 }
