@@ -407,6 +407,7 @@ static MetadataExtractor.DirectoryExtensions.TryGetDateTimeOffset(this MetadataE
 static MetadataExtractor.Formats.Apple.BplistReader.IsValid(System.ReadOnlySpan<byte> bplist) -> bool
 static MetadataExtractor.Formats.Apple.BplistReader.Parse(System.ReadOnlySpan<byte> bplist) -> MetadataExtractor.Formats.Apple.BplistReader.PropertyListResults!
 static MetadataExtractor.Formats.Ebml.EbmlMetadataReader.ReadMetadata(System.IO.Stream! stream) -> System.Collections.Generic.IReadOnlyList<MetadataExtractor.Directory!>!
+static MetadataExtractor.Formats.QuickTime.QuickTimeMetadataReader.ReadMetadata(System.IO.Stream! stream, MetadataExtractor.Formats.FileType.FileTypeDirectory? fileTypeDirectory = null) -> System.Collections.Generic.IReadOnlyList<MetadataExtractor.Directory!>!
 static MetadataExtractor.Formats.Exif.ExifReader.JpegSegmentPreamble.get -> System.ReadOnlySpan<byte>
 static MetadataExtractor.Formats.Exif.Makernotes.AppleRunTimeMakernoteDirectory.Parse(byte[]! bytes) -> MetadataExtractor.Formats.Exif.Makernotes.AppleRunTimeMakernoteDirectory!
 static MetadataExtractor.Formats.Icc.IccReader.JpegSegmentPreamble.get -> System.ReadOnlySpan<byte>
@@ -706,4 +707,3 @@ const MetadataExtractor.Formats.X3f.X3fDirectory.TagPreviewImageOffset = 60 -> i
 const MetadataExtractor.Formats.X3f.X3fDirectory.TagPreviewImageLength = 64 -> int
 const MetadataExtractor.Formats.X3f.X3fDirectory.TagHeaderSceneCaptureType = 63 -> int
 const MetadataExtractor.Formats.X3f.X3fDirectory.TagHeaderWhiteBalance = 62 -> int
-static MetadataExtractor.Formats.QuickTime.QuickTimeMetadataReader.ReadMetadata(System.IO.Stream! stream, MetadataExtractor.Formats.FileType.FileTypeDirectory? fileTypeDirectory = null) -> System.Collections.Generic.IReadOnlyList<MetadataExtractor.Directory!>!
