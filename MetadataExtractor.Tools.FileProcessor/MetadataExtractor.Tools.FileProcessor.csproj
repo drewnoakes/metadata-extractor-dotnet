@@ -5,7 +5,18 @@
     <OutputType>Exe</OutputType>
   </PropertyGroup>
   
-  <PropertyGroup Condition="'$(TargetFramework)' == '$(ModernDotNetTargetFrameworkAlias)'">
+  <PropertyGroup Condition="'$(PackAsTool)' == 'true'">
+    <TargetFrameworks>$(ModernDotNetTargetFrameworkAlias)</TargetFrameworks>
+    <ToolCommandName>mex</ToolCommandName>
+    <Description>Read metadata from files on the command line.</Description>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+  </PropertyGroup>
+
+  <ItemGroup Condition="'$(PackAsTool)' == 'true'">
+    <None Include="..\README.md" Pack="true" PackagePath="\" />
+  </ItemGroup>
+
+  <PropertyGroup Condition="'$(TargetFramework)' == '$(ModernDotNetTargetFrameworkAlias)' and '$(PackAsTool)' != 'true'">
     <PublishTrimmed>true</PublishTrimmed>
     <PublishAot>true</PublishAot>
     <InvariantGlobalization>true</InvariantGlobalization>
