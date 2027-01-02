@@ -58,7 +58,7 @@ internal static class OutlineCommand
                     return 1;
             }
         }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException or JpegProcessingException)
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException or ImageProcessingException)
         {
             Console.Error.WriteLine($"Cannot outline '{filePath}': {e.Message}");
             return 1;
