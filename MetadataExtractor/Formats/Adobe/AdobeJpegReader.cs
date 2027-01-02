@@ -22,7 +22,7 @@ public sealed class AdobeJpegReader : IJpegSegmentMetadataReader
 
     public AdobeJpegDirectory Extract(SequentialReader reader)
     {
-        reader = reader.WithByteOrder(isMotorolaByteOrder: false);
+        reader = reader.WithByteOrder(isMotorolaByteOrder: true);
 
         var directory = new AdobeJpegDirectory();
 
