@@ -18,19 +18,19 @@ jobs:
     - name: Setup .NET
       uses: actions/setup-dotnet@v3
       with:
-        dotnet-version: 8.0.x
+        dotnet-version: 10.0.x
     - name: Restore
       run: dotnet restore MetadataExtractor.slnx
     - name: Build (Release)
       run: dotnet build MetadataExtractor.slnx --configuration Release
     - name: Build (Debug)
       run: dotnet build MetadataExtractor.slnx --configuration Debug
-    - name: Test net8.0 (Release)
-      run: dotnet test --verbosity normal --configuration Release --no-build -f net8.0 MetadataExtractor.Tests/MetadataExtractor.Tests.csproj
-    - name: Test net8.0 (Debug)
-      run: dotnet test --verbosity normal --configuration Debug --no-build -f net8.0 MetadataExtractor.Tests/MetadataExtractor.Tests.csproj
+    - name: Test net10.0 (Release)
+      run: dotnet test --verbosity normal --configuration Release --no-build -f net10.0 MetadataExtractor.Tests/MetadataExtractor.Tests.csproj
+    - name: Test net10.0 (Debug)
+      run: dotnet test --verbosity normal --configuration Debug --no-build -f net10.0 MetadataExtractor.Tests/MetadataExtractor.Tests.csproj
     - name: Publish NativeAOT
-      run: dotnet publish --verbosity normal --configuration Release -f net8.0 MetadataExtractor.Tools.FileProcessor/MetadataExtractor.Tools.FileProcessor.csproj
+      run: dotnet publish --verbosity normal --configuration Release -f net10.0 MetadataExtractor.Tools.FileProcessor/MetadataExtractor.Tools.FileProcessor.csproj
 
   windows:
     runs-on: windows-latest
@@ -52,14 +52,14 @@ jobs:
     - name: Setup .NET
       uses: actions/setup-dotnet@v3
       with:
-        dotnet-version: 8.0.x
+        dotnet-version: 10.0.x
     - name: Restore
       run: dotnet restore MetadataExtractor.slnx
     - name: Build
       run: dotnet build MetadataExtractor.slnx --configuration Release
-    - name: Test net8.0
-      run: dotnet test --verbosity normal --configuration Release --no-build -f net8.0 MetadataExtractor.Tests\MetadataExtractor.Tests.csproj
+    - name: Test net10.0
+      run: dotnet test --verbosity normal --configuration Release --no-build -f net10.0 MetadataExtractor.Tests\MetadataExtractor.Tests.csproj
     - name: Test net472
       run: dotnet test --verbosity normal --configuration Release --no-build -f net472 MetadataExtractor.Tests\MetadataExtractor.Tests.csproj
     - name: Publish NativeAOT
-      run: dotnet publish --verbosity normal --configuration Release -f net8.0 -r win-x64 MetadataExtractor.Tools.FileProcessor/MetadataExtractor.Tools.FileProcessor.csproj
+      run: dotnet publish --verbosity normal --configuration Release -f net10.0 -r win-x64 MetadataExtractor.Tools.FileProcessor/MetadataExtractor.Tools.FileProcessor.csproj
