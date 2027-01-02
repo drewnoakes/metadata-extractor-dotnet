@@ -1,5 +1,7 @@
 ﻿// Copyright (c) Drew Noakes and contributors. All Rights Reserved. Licensed under the Apache License, Version 2.0. See LICENSE in the project root for license information.
 
+using System.Buffers.Binary;
+
 namespace MetadataExtractor.Formats.Mpeg;
 
 internal sealed class MpegAudioTypeChecker : ITypeChecker
@@ -28,10 +30,10 @@ internal sealed class MpegAudioTypeChecker : ITypeChecker
 
     public int ByteCount => 3;
 
-    public Util.FileType CheckType(byte[] bytes, Stream stream)
+    public Util.FileType CheckType(ReadOnlySpan<byte> bytes, Stream stream)
     {
         // MP3-File with "ID3" at start
-        if (bytes.AsSpan(0, 3).SequenceEqual("ID3"u8))
+        if (bytes.StartsWith("ID3"u8))
             return Util.FileType.Mp3;
 
         // MPEG audio requires the first 11 bits to be set
@@ -53,6 +55,58 @@ internal sealed class MpegAudioTypeChecker : ITypeChecker
         if (bitrateIndex == 0x0F)
             return Util.FileType.Unknown;
 
+        // Sampling frequency index 11 is reserved in every MPEG audio version.
+        if ((bytes[2] & 0x0C) == 0x0C)
+            return Util.FileType.Unknown;
+
+        if (LooksLikeLittleEndianText(bytes))
+            return Util.FileType.Unknown;
+
         return Util.FileType.Mp3;
+    }
+
+    private static bool LooksLikeLittleEndianText(ReadOnlySpan<byte> prefix)
+    {
+        // FF FE can also start a protected MPEG-1 Layer I frame. Its bitrate index
+        // can be zero (free format), so neither BOM alone rules out audio.
+        const int utf32Length = 4 + 3 * 4;
+        const int utf16Length = 2 + 8 * 2;
+        if (prefix.Length < utf32Length || prefix[0] != 0xFF || prefix[1] != 0xFE)
+            return false;
+
+        // Check the longer BOM first. Three complete UTF-32 scalars fit in the
+        // prefix already buffered for TGA, including supplementary characters.
+        if (prefix[2] == 0 && prefix[3] == 0)
+        {
+            for (int i = 4; i < utf32Length; i += 4)
+            {
+                if (!IsTextCharacter(BinaryPrimitives.ReadUInt32LittleEndian(prefix.Slice(i))))
+                    return false;
+            }
+
+            return true;
+        }
+
+        if (prefix.Length < utf16Length)
+            return false;
+
+        // Count only aligned high-byte zeroes. Requiring half of the eight units
+        // to have one allows mixed scripts without treating every valid code point as text.
+        int zeroHighBytes = 0;
+        for (int i = 2; i < utf16Length; i += 2)
+        {
+            var value = BinaryPrimitives.ReadUInt16LittleEndian(prefix.Slice(i));
+            if (!IsTextCharacter(value))
+                return false;
+            if (value <= 0xFF)
+                zeroHighBytes++;
+        }
+
+        return zeroHighBytes >= 4;
+
+        // Accept tabs and line breaks, but exclude NUL padding, other controls,
+        // surrogate code points and values beyond the Unicode range.
+        static bool IsTextCharacter(uint value) => value is
+            9 or 10 or 13 or >= 0x20 and <= 0x7E or >= 0xA0 and < 0xD800 or >= 0xE000 and <= 0x10FFFF;
     }
 }

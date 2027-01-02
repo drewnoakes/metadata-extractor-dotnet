@@ -19,13 +19,13 @@ internal sealed class TgaHeaderReader : TgaDirectoryReader<TgaHeaderDirectory>
 
     public const int HeaderSize = 18;
 
-    public static bool TryExtract(byte[] buffer, out TgaHeaderDirectory? directory)
+    public static bool TryExtract(ReadOnlySpan<byte> buffer, out TgaHeaderDirectory? directory)
     {
         directory = null;
         if (buffer.Length < HeaderSize)
             return false;
 
-        var reader = new ByteArrayReader(buffer, isMotorolaByteOrder: false);
+        var reader = new BufferReader(buffer, isBigEndian: false);
         var header = new TgaHeaderDirectory();
         if (PopulateHeader(reader, header, out _, out _) is not null)
             return false;
@@ -38,7 +38,9 @@ internal sealed class TgaHeaderReader : TgaDirectoryReader<TgaHeaderDirectory>
     {
         var reader = new IndexedSeekingReader(stream, isMotorolaByteOrder: false);
 
-        var error = PopulateHeader(reader, directory, out var idLength, out var colormapInfo);
+        Span<byte> header = stackalloc byte[(int)Math.Min(reader.Length, HeaderSize)];
+        reader.GetBytes(0, header);
+        var error = PopulateHeader(new BufferReader(header, isBigEndian: false), directory, out var idLength, out var colormapInfo);
         if (error is not null)
             throw new ImageProcessingException(error);
 
@@ -58,7 +60,7 @@ internal sealed class TgaHeaderReader : TgaDirectoryReader<TgaHeaderDirectory>
 
     // Return the reason for rejection so file type detection can skip non-TGA
     // files without throwing, while explicit reads still report the error.
-    private static string? PopulateHeader(IndexedReader reader, TgaHeaderDirectory directory, out int idLength, out ColormapInfo colormap)
+    private static string? PopulateHeader(BufferReader reader, TgaHeaderDirectory directory, out int idLength, out ColormapInfo colormap)
     {
         colormap = default;
         idLength = reader.GetByte(0);

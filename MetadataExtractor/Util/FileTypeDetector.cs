@@ -112,7 +112,8 @@ public static class FileTypeDetector
             stream.Seek(-bytesRead, SeekOrigin.Current);
 
             // Use the prefix trie to match bytes.
-            var fileType = _root.Find(bytes.AsSpan(0, bytesRead));
+            ReadOnlySpan<byte> prefix = bytes.AsSpan(0, bytesRead);
+            var fileType = _root.Find(prefix);
 
             if (fileType != FileType.Unknown)
             {
@@ -122,9 +123,9 @@ public static class FileTypeDetector
 
             foreach (var checker in _checkers)
             {
-                if (bytesRead >= checker.ByteCount)
+                if (prefix.Length >= checker.ByteCount)
                 {
-                    fileType = checker.CheckType(bytes, stream);
+                    fileType = checker.CheckType(prefix, stream);
 
                     if (fileType != FileType.Unknown)
                     {

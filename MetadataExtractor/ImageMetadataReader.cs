@@ -69,6 +69,7 @@ public static class ImageMetadataReader
     public static IReadOnlyList<Directory> ReadMetadata(Stream stream, string? fileName = null)
     {
         var fileType = FileTypeDetector.DetectFileType(stream, fileName);
+        var fileTypeDirectory = new FileTypeDirectory(fileType);
 
         var directories = new List<Directory>();
 
@@ -95,7 +96,7 @@ public static class ImageMetadataReader
             FileType.Kdc       => TiffMetadataReader.ReadMetadata(stream),
             FileType.Mkv       => EbmlMetadataReader.ReadMetadata(stream),
             FileType.Mp3       => Mp3MetadataReader.ReadMetadata(stream),
-            FileType.Mp4       => QuickTimeMetadataReader.ReadMetadata(stream),
+            FileType.Mp4       => QuickTimeMetadataReader.ReadMetadata(stream, fileTypeDirectory),
             FileType.Nef       => TiffMetadataReader.ReadMetadata(stream),
             FileType.Netpbm    => [NetpbmMetadataReader.ReadMetadata(stream)],
             FileType.Orf       => TiffMetadataReader.ReadMetadata(stream),
@@ -121,7 +122,7 @@ public static class ImageMetadataReader
 
 #pragma warning restore format
 
-        directories.Add(new FileTypeDirectory(fileType));
+        directories.Add(fileTypeDirectory);
 
         return directories;
     }

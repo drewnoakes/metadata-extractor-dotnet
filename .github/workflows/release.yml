@@ -17,7 +17,12 @@ jobs:
     - name: Get version from tag
       id: get_version
       run: echo "VERSION=${GITHUB_REF#refs/tags/}" >> "$GITHUB_OUTPUT"
-    - run: dotnet pack MetadataExtractor/MetadataExtractor.csproj -o . -c Release /p:Version=${{ steps.get_version.outputs.VERSION }} /p:ContinuousIntegrationBuild=true
+    - name: Pack library and CLI
+      env:
+        VERSION: ${{ steps.get_version.outputs.VERSION }}
+      run: |
+        dotnet pack MetadataExtractor/MetadataExtractor.csproj -o . -c Release "/p:Version=$VERSION" /p:ContinuousIntegrationBuild=true
+        dotnet pack MetadataExtractor.Cli/MetadataExtractor.Cli.csproj -o . -c Release "/p:Version=$VERSION" /p:ContinuousIntegrationBuild=true /p:PackAsTool=true
     - name: NuGet login
       uses: NuGet/login@v1
       id: login

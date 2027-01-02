@@ -284,6 +284,10 @@ MetadataExtractor.Formats.Exif.Makernotes.NikonPictureControl2Descriptor.GetToni
 MetadataExtractor.Formats.Exif.Makernotes.NikonPictureControl2Descriptor.NikonPictureControl2Descriptor(MetadataExtractor.Formats.Exif.Makernotes.NikonPictureControl2Directory! directory) -> void
 MetadataExtractor.Formats.Exif.Makernotes.NikonPictureControl2Directory
 MetadataExtractor.Formats.Exif.Makernotes.NikonPictureControl2Directory.NikonPictureControl2Directory() -> void
+MetadataExtractor.Formats.FileType.FileTypeDirectory.DetectedFileMimeType.get -> string?
+MetadataExtractor.Formats.FileType.FileTypeDirectory.DetectedFileTypeLongName.get -> string?
+MetadataExtractor.Formats.FileType.FileTypeDirectory.DetectedFileTypeName.get -> string?
+MetadataExtractor.Formats.FileType.FileTypeDirectory.ExpectedFileNameExtension.get -> string?
 MetadataExtractor.Formats.Mkv.EbmlDirectory
 MetadataExtractor.Formats.Mkv.EbmlDirectory.EbmlDirectory() -> void
 MetadataExtractor.Formats.Mkv.MkvAudioDescriptor
@@ -407,6 +411,7 @@ static MetadataExtractor.DirectoryExtensions.TryGetDateTimeOffset(this MetadataE
 static MetadataExtractor.Formats.Apple.BplistReader.IsValid(System.ReadOnlySpan<byte> bplist) -> bool
 static MetadataExtractor.Formats.Apple.BplistReader.Parse(System.ReadOnlySpan<byte> bplist) -> MetadataExtractor.Formats.Apple.BplistReader.PropertyListResults!
 static MetadataExtractor.Formats.Ebml.EbmlMetadataReader.ReadMetadata(System.IO.Stream! stream) -> System.Collections.Generic.IReadOnlyList<MetadataExtractor.Directory!>!
+static MetadataExtractor.Formats.QuickTime.QuickTimeMetadataReader.ReadMetadata(System.IO.Stream! stream, MetadataExtractor.Formats.FileType.FileTypeDirectory? fileTypeDirectory = null) -> System.Collections.Generic.IReadOnlyList<MetadataExtractor.Directory!>!
 static MetadataExtractor.Formats.Exif.ExifReader.JpegSegmentPreamble.get -> System.ReadOnlySpan<byte>
 static MetadataExtractor.Formats.Exif.Makernotes.AppleRunTimeMakernoteDirectory.Parse(byte[]! bytes) -> MetadataExtractor.Formats.Exif.Makernotes.AppleRunTimeMakernoteDirectory!
 static MetadataExtractor.Formats.Icc.IccReader.JpegSegmentPreamble.get -> System.ReadOnlySpan<byte>
@@ -706,3 +711,11 @@ const MetadataExtractor.Formats.X3f.X3fDirectory.TagPreviewImageOffset = 60 -> i
 const MetadataExtractor.Formats.X3f.X3fDirectory.TagPreviewImageLength = 64 -> int
 const MetadataExtractor.Formats.X3f.X3fDirectory.TagHeaderSceneCaptureType = 63 -> int
 const MetadataExtractor.Formats.X3f.X3fDirectory.TagHeaderWhiteBalance = 62 -> int
+override MetadataExtractor.Formats.Exif.Makernotes.PentaxType2MakernoteDescriptor.GetDescription(int tagType) -> string?
+abstract MetadataExtractor.Formats.Tiff.DirectoryTiffHandler.CustomProcessTag(MetadataExtractor.Formats.Tiff.TiffReaderContext! context, int tagId, int valueOffset, int byteCount) -> bool
+MetadataExtractor.Formats.Tiff.ITiffHandler.CustomProcessTag(MetadataExtractor.Formats.Tiff.TiffReaderContext! context, int tagId, int valueOffset, int byteCount) -> bool
+MetadataExtractor.Formats.Tiff.ITiffHandler.EndingIfd(MetadataExtractor.Formats.Tiff.TiffReaderContext! context) -> void
+override MetadataExtractor.Formats.Exif.ExifTiffHandler.CustomProcessTag(MetadataExtractor.Formats.Tiff.TiffReaderContext! context, int tagId, int valueOffset, int byteCount) -> bool
+override MetadataExtractor.Formats.Exif.ExifTiffHandler.EndingIfd(MetadataExtractor.Formats.Tiff.TiffReaderContext! context) -> void
+override MetadataExtractor.Formats.Photoshop.PhotoshopTiffHandler.CustomProcessTag(MetadataExtractor.Formats.Tiff.TiffReaderContext! context, int tagId, int valueOffset, int byteCount) -> bool
+virtual MetadataExtractor.Formats.Tiff.DirectoryTiffHandler.EndingIfd(MetadataExtractor.Formats.Tiff.TiffReaderContext! context) -> void

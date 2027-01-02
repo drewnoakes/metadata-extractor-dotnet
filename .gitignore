@@ -13,4 +13,4 @@ artifacts/
 packages/
 .vs
 MetadataExtractor.Benchmarks/BenchmarkDotNet.Artifacts/
-MetadataExtractor.Tools.FileProcessor/Properties/launchSettings.json
+MetadataExtractor.Cli/Properties/launchSettings.json

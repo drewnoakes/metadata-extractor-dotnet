@@ -42,7 +42,7 @@ internal sealed class DngTiffHandler(List<Directory> directories) : ExifTiffHand
         _imageDirectorySet.Add(directory);
     }
 
-    public override void EndingIfd(in TiffReaderContext context)
+    public override void EndingIfd(TiffReaderContext context)
     {
         // SubIFDs may have been visited before IFD0's DNGVersion. Defer interpretation
         // until the entire image tree is available, retaining the original TIFF directories.
@@ -73,6 +73,6 @@ internal sealed class DngTiffHandler(List<Directory> directories) : ExifTiffHand
             }
         }
 
-        base.EndingIfd(in context);
+        base.EndingIfd(context);
     }
 }

@@ -63,10 +63,8 @@ public sealed class AviRiffHandler : IRiffHandler
                     //int wPriority = reader.GetInt16(12);
                     //int wLanguage = reader.GetInt16(14);
                     //int dwInitialFrames = reader.GetInt32(16);
-                    var dwScale = reader.GetFloat32(20);
-                    var dwRate = reader.GetFloat32(24);
                     //int dwStart = reader.GetInt32(28);
-                    var dwLength = reader.GetInt32(32);
+                    uint dwLength = reader.GetUInt32(32);
                     //int dwSuggestedBufferSize = reader.GetInt32(36);
                     //int dwQuality = reader.GetInt32(40);
                     //int dwSampleSize = reader.GetInt32(44);
@@ -74,19 +72,28 @@ public sealed class AviRiffHandler : IRiffHandler
 
                     if (fccType == "vids")
                     {
-                        directory.Set(AviDirectory.TagFramesPerSecond, dwRate / dwScale);
+                        uint dwScale = reader.GetUInt32(20);
+                        uint dwRate = reader.GetUInt32(24);
+                        if (dwScale == 0 || dwRate == 0)
+                        {
+                            directory.AddError("Invalid AVI video timebase: dwRate and dwScale must be nonzero.");
+                        }
+                        else
+                        {
+                            directory.Set(AviDirectory.TagFramesPerSecond, (float)((double)dwRate / dwScale));
 
-                        double duration = dwLength / (dwRate / dwScale);
-                        int hours = (int)duration / (int)Math.Pow(60, 2);
-                        int minutes = ((int)duration / (int)Math.Pow(60, 1)) - (hours * 60);
-                        int seconds = (int)Math.Round((duration / Math.Pow(60, 0)) - (minutes * 60));
-                        string time = new DateTime(new TimeSpan(hours, minutes, seconds).Ticks).ToString("HH:mm:ss");
-
-                        directory.Set(AviDirectory.TagDuration, time);
+                            decimal durationTicks = (decimal)dwLength * dwScale * TimeSpan.TicksPerSecond / dwRate;
+                            if (durationTicks > TimeSpan.MaxValue.Ticks)
+                                directory.AddError("AVI video duration exceeds the range of TimeSpan.");
+                            else
+                                directory.Set(AviDirectory.TagDuration, TimeSpan.FromTicks((long)Math.Round(durationTicks)));
+                        }
                         directory.Set(AviDirectory.TagVideoCodec, fccHandler);
                     }
                     else if (fccType == "auds")
                     {
+                        float dwScale = reader.GetFloat32(20);
+                        float dwRate = reader.GetFloat32(24);
                         directory.Set(AviDirectory.TagSamplesPerSecond, dwRate / dwScale);
                     }
                 }

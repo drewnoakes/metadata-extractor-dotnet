@@ -29,7 +29,7 @@ public sealed class QuickTimeMovieHeaderDirectory : Directory
         { TagFlags,             "Flags" },
         { TagCreated,           "Created" },
         { TagModified,          "Modified" },
-        { TagTimeScale,         "TrackId" },
+        { TagTimeScale,         "Time Scale" },
         { TagDuration,          "Duration" },
         { TagPreferredRate,     "Preferred Rate" },
         { TagPreferredVolume,   "Preferred Volume" },

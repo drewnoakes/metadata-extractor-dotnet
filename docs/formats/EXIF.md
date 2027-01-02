@@ -8,6 +8,13 @@ and Reconyx, are decoded directly.
 Both readers can extract metadata from a JPEG stored in Panasonic RAW's
 `JpgFromRaw` tag.
 
+## Pentax Type 2 maker notes in .NET
+
+For the `PENTAX` Type 2 layout in Ricoh files, the descriptor displays
+dates as `YYYY-MM-DD` and times as `HH:MM:SS`. The year is stored high byte
+first even in little-endian maker notes. The original tag bytes remain
+available. See the [Pentax date and time fields](https://github.com/exiftool/exiftool/blob/master/lib/Image/ExifTool/Pentax.pm#L952-L981).
+
 ## Directory relationships
 
 Exif IFD, GPS, interoperability and IFD-format maker-note directories retain
