@@ -11,7 +11,6 @@ Camera manufacturer-specific support exists for Agfa, Apple, Canon, Casio, DJI, 
     <TargetFrameworks>$(ModernDotNetTargetFrameworkAlias);netstandard2.0;netstandard2.1</TargetFrameworks>
     <NoWarn>$(NoWarn);1591</NoWarn>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
-    <PackageTags>Metadata;Exif;IPTC;XMP;ICC;Photoshop;WebP;PNG;BMP;GIF;ICO;PCX;JPEG;TIFF;BigTIFF;PSD;EPS;TGA;Netpbm;HEIF;HEIC;AVIF;Photography;QuickTime;MOV;MP4;M4A;M4V;3G2;3GP;AVI;MP3;WAV;Matroska;MKV;MKA;WebM;Imaging;Video;Audio</PackageTags>
     <AssemblyOriginatorKeyFile>../MetadataExtractor.snk</AssemblyOriginatorKeyFile>
     <SignAssembly>true</SignAssembly>
     <PackageReadmeFile>README.md</PackageReadmeFile>

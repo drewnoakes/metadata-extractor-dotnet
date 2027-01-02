@@ -5,7 +5,10 @@ namespace MetadataExtractor.Formats.Tiff;
 /// <summary>
 /// A set of data relating to a TIFF read operation.
 /// </summary>
-public readonly struct TiffReaderContext
+/// <remarks>
+/// Contexts with different readers share IFD visit tracking for the same read operation.
+/// </remarks>
+public sealed class TiffReaderContext
 {
     /// <summary>
     /// Gets an object via which TIFF data may be read by index.
@@ -24,14 +27,19 @@ public readonly struct TiffReaderContext
     /// </summary>
     public bool IsBigTiff { get; }
 
-    private readonly HashSet<IfdIdentity> _visitedIfds = [];
+    private readonly HashSet<IfdIdentity> _visitedIfds;
 
     public TiffReaderContext(IndexedReader reader, bool isMotorolaByteOrder, bool isBigTiff)
-        : this()
+        : this(reader, isMotorolaByteOrder, isBigTiff, [])
+    {
+    }
+
+    private TiffReaderContext(IndexedReader reader, bool isMotorolaByteOrder, bool isBigTiff, HashSet<IfdIdentity> visitedIfds)
     {
         Reader = reader;
         IsMotorolaByteOrder = isMotorolaByteOrder;
         IsBigTiff = isBigTiff;
+        _visitedIfds = visitedIfds;
     }
 
     /// <summary>
@@ -58,7 +66,7 @@ public readonly struct TiffReaderContext
     /// </remarks>
     public TiffReaderContext WithByteOrder(bool isMotorolaByteOrder)
     {
-        return new(Reader.WithByteOrder(isMotorolaByteOrder), IsMotorolaByteOrder, IsBigTiff);
+        return new(Reader.WithByteOrder(isMotorolaByteOrder), IsMotorolaByteOrder, IsBigTiff, _visitedIfds);
     }
 
     /// <summary>
@@ -66,6 +74,6 @@ public readonly struct TiffReaderContext
     /// </summary>
     public TiffReaderContext WithShiftedBaseOffset(int baseOffset)
     {
-        return new(Reader.WithShiftedBaseOffset(baseOffset), IsMotorolaByteOrder, IsBigTiff);
+        return new(Reader.WithShiftedBaseOffset(baseOffset), IsMotorolaByteOrder, IsBigTiff, _visitedIfds);
     }
 }

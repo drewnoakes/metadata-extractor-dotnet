@@ -379,7 +379,7 @@ public static class TiffReader
         void EndIfd()
         {
             var state = stack.Pop();
-            handler.EndingIfd(in state.Context);
+            handler.EndingIfd(state.Context);
         }
     }
 

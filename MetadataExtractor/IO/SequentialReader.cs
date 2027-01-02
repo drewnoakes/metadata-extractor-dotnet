@@ -36,8 +36,9 @@ public abstract class SequentialReader(bool isMotorolaByteOrder)
 
     /// <summary>Returns the required number of bytes from the sequence.</summary>
     /// <remarks>Byte ordering is not governed by <see cref="IsMotorolaByteOrder"/>.</remarks>
-    /// <param name="count">The number of bytes to be returned</param>
+    /// <param name="count">The non-negative number of bytes to be returned.</param>
     /// <returns>The requested bytes</returns>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="count"/> is negative.</exception>
     /// <exception cref="IOException"/>
     public abstract byte[] GetBytes(int count);
 

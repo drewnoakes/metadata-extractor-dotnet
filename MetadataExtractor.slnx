@@ -88,7 +88,6 @@
   <Project Path="MetadataExtractor.PowerShell/MetadataExtractor.PowerShell.csproj" />
   <Project Path="MetadataExtractor.Samples/MetadataExtractor.Samples.csproj" />
   <Project Path="MetadataExtractor.Tests/MetadataExtractor.Tests.csproj" />
-  <Project Path="MetadataExtractor.Tools.FileProcessor/MetadataExtractor.Tools.FileProcessor.csproj" />
-  <Project Path="MetadataExtractor.Tools.JpegSegmentExtractor/MetadataExtractor.Tools.JpegSegmentExtractor.csproj" />
+  <Project Path="MetadataExtractor.Cli/MetadataExtractor.Cli.csproj" />
   <Project Path="MetadataExtractor/MetadataExtractor.csproj" />
 </Solution>

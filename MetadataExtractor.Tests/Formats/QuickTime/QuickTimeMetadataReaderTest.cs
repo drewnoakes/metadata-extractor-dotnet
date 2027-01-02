@@ -1,9 +1,42 @@
 // Copyright (c) Drew Noakes and contributors. All Rights Reserved. Licensed under the Apache License, Version 2.0. See LICENSE in the project root for license information.
 
+using MetadataExtractor.Formats.FileType;
+
 namespace MetadataExtractor.Formats.QuickTime;
 
 public sealed class QuickTimeMetadataReaderTest
 {
+    [Theory]
+    [InlineData("M4A ", "isom", "m4a")]
+    [InlineData("isom", "M4A ", "mp4")]
+    [InlineData("mp42", "isom", "mp4")]
+    public void ExpectedMp4ExtensionUsesMajorBrand(string major, string compatible, string expected)
+    {
+        var bytes = Box("ftyp", Concat(Encoding.ASCII.GetBytes(major), new byte[4], Encoding.ASCII.GetBytes(compatible)));
+        using var stream = new MemoryStream(bytes);
+
+        var directories = ImageMetadataReader.ReadMetadata(stream);
+
+        Assert.All(directories, directory => Assert.Empty(directory.Errors));
+        var fileType = Assert.Single(directories.OfType<FileTypeDirectory>());
+        Assert.Equal("MP4", fileType.DetectedFileTypeName);
+        Assert.Equal(expected, fileType.ExpectedFileNameExtension);
+    }
+
+    [Fact]
+    public void UpdatesSuppliedFileTypeDirectoryWithoutReturningIt()
+    {
+        var bytes = Box("ftyp", Concat(Encoding.ASCII.GetBytes("M4A "), new byte[4]));
+        using var stream = new MemoryStream(bytes);
+        var fileType = new FileTypeDirectory(Util.FileType.Mp4);
+
+        var directories = QuickTimeMetadataReader.ReadMetadata(stream, fileType);
+
+        Assert.Equal("m4a", fileType.ExpectedFileNameExtension);
+        Assert.Empty(directories.OfType<FileTypeDirectory>());
+        Assert.Single(directories.OfType<QuickTimeFileTypeDirectory>());
+    }
+
     [Theory]
     [InlineData(0)]
     [InlineData(1)]

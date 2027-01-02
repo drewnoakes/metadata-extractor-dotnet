@@ -26,6 +26,21 @@ PM> Install-Package MetadataExtractor
 
 Or search for `MetadataExtractor` in the Visual Studio NuGet Package Manager.
 
+### Command line
+
+Install [`mex`](https://www.nuget.org/packages/MetadataExtractor.Cli) to read
+metadata from the command line. The tool requires the .NET 10 runtime.
+
+```sh
+dotnet tool install --global MetadataExtractor.Cli
+```
+
+To update an existing installation:
+
+```sh
+dotnet tool update --global MetadataExtractor.Cli
+```
+
 ## Usage
 
 ```csharp
@@ -179,13 +194,13 @@ Camera-specific "makernote" data is decoded for cameras manufactured by:
 
 This library targets:
 
-- .NET 8.0 (`net8.0`)
+- .NET 10.0 (`net10.0`)
 - .NET Standard 2.0 (`netstandard2.0`)
 - .NET Standard 2.1 (`netstandard2.1`)
 
 All target frameworks are provided via the [one NuGet package](https://www.nuget.org/packages/MetadataExtractor).
 
-`net8.0` implements .NET 8, including support for NativeAOT.
+`net10.0` implements .NET 10, including support for NativeAOT.
 
 `netstandard2.0` implements version 2.0 of the [.NET Standard](https://docs.microsoft.com/en-us/dotnet/articles/standard/library) which covers .NET Framework and .NET Core.
 
@@ -193,6 +208,8 @@ All target frameworks are provided via the [one NuGet package](https://www.nuget
 
 <details>
   <summary>Support for older targets in previous versions</summary>
+
+- A `net8.0` build was supported until [version 2.10.0](https://www.nuget.org/packages/MetadataExtractor/2.10.0). Later versions can still be used on .NET 8 via `netstandard2.1`.
 
 - A PCL build was supported until [version 1.5.3](https://www.nuget.org/packages/MetadataExtractor/1.5.3) which supported Silverlight 5.0, Windows 8.0, Windows Phone 8.1 and Windows Phone Silverlight 8.0. PCL versions did not support file-system metadata due to restricted IO APIs.
 

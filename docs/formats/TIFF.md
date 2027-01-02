@@ -27,8 +27,9 @@ applies to classic TIFF and BigTIFF, including TIFF embedded in Exif.
 Suspended directories retain their tag tables and read contexts on the heap.
 Child IFDs finish before their parents resume, preserving handler callback order,
 directory parents, and per-IFD byte-order overrides. Pending `EndingIfd` callbacks
-also run when reading throws. Cycle detection uses the global offset and handler
-directory kind, retaining the existing .NET identity rules.
+also run when reading throws. The reader skips repeat visits to the same global
+offset and directory kind within a walk, including maker-note visits that use a
+different base offset or byte order.
 
 Custom tag handlers may call `ProcessIfd` themselves (for example, for maker
 notes). Those calls remain synchronous; the explicit stack covers the reader's

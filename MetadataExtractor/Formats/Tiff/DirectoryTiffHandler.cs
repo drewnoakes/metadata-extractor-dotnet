@@ -21,7 +21,7 @@ public abstract class DirectoryTiffHandler : ITiffHandler
         Directories = directories;
     }
 
-    public virtual void EndingIfd(in TiffReaderContext context)
+    public virtual void EndingIfd(TiffReaderContext context)
     {
         CurrentDirectory = _directoryStack.Count == 0 ? null : _directoryStack.Pop();
     }
@@ -82,7 +82,7 @@ public abstract class DirectoryTiffHandler : ITiffHandler
 
 #pragma warning restore format
 
-    public abstract bool CustomProcessTag(in TiffReaderContext context, int tagId, int valueOffset, int byteCount);
+    public abstract bool CustomProcessTag(TiffReaderContext context, int tagId, int valueOffset, int byteCount);
 
     public abstract bool TryCustomProcessFormat(int tagId, TiffDataFormatCode formatCode, ulong componentCount, out ulong byteCount);
 

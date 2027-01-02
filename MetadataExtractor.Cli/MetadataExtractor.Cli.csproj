@@ -1,0 +1,31 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFrameworks>$(ModernDotNetTargetFrameworkAlias);net48</TargetFrameworks>
+    <OutputType>Exe</OutputType>
+  </PropertyGroup>
+  
+  <PropertyGroup Condition="'$(PackAsTool)' == 'true'">
+    <TargetFrameworks>$(ModernDotNetTargetFrameworkAlias)</TargetFrameworks>
+    <ToolCommandName>mex</ToolCommandName>
+    <Description>Read metadata from files on the command line.</Description>
+    <PackageTags>$(PackageTags);CLI;CommandLine;dotnet-tool</PackageTags>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+  </PropertyGroup>
+
+  <ItemGroup Condition="'$(PackAsTool)' == 'true'">
+    <None Include="README.md" Pack="true" PackagePath="\" />
+  </ItemGroup>
+
+  <PropertyGroup Condition="'$(TargetFramework)' == '$(ModernDotNetTargetFrameworkAlias)' and '$(PackAsTool)' != 'true'">
+    <PublishTrimmed>true</PublishTrimmed>
+    <PublishAot>true</PublishAot>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <TrimmerSingleWarn>false</TrimmerSingleWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\MetadataExtractor\MetadataExtractor.csproj" />
+  </ItemGroup>
+
+</Project>

@@ -3,7 +3,6 @@
 using System.Globalization;
 using System.Reflection;
 using MetadataExtractor.Formats.Exif;
-using MetadataExtractor.Formats.FileSystem;
 using MetadataExtractor.Formats.Xmp;
 
 /*
@@ -12,7 +11,7 @@ using MetadataExtractor.Formats.Xmp;
  * metadata-extractor --recursive /foo --format
  */
 
-namespace MetadataExtractor.Tools.FileProcessor;
+namespace MetadataExtractor.Cli;
 
 internal static class Program
 {
@@ -29,8 +28,9 @@ internal static class Program
         CultureInfo.DefaultThreadCurrentCulture = CultureInfo.InvariantCulture;
         CultureInfo.DefaultThreadCurrentUICulture = CultureInfo.InvariantCulture;
 #endif
-        //return ProcessRecursively(args);
-        return ProcessFileList(args);
+        return args.Length > 0 && args[0] == "outline"
+            ? OutlineCommand.Run(args.Skip(1))
+            : ProcessFileList(args);
     }
 
     /// <summary>An application entry point.</summary>
@@ -41,28 +41,54 @@ internal static class Program
     /// If <c>--markdown</c> is passed, then output will be in markdown format.
     /// <para />
     /// If <c>--hex</c> is passed, then the ID of each tag will be displayed in hexadecimal.
+    /// <para />
+    /// Arguments after <c>--</c> are always treated as file names.
     /// </remarks>
     /// <param name="argArray">the command line arguments</param>
     /// <exception cref="MetadataException"/>
     /// <exception cref="IOException"/>
     private static int ProcessFileList(string[] argArray)
     {
-        var args = argArray.ToList();
+        List<string> args = [];
+        bool markdownFormat = false;
+        bool showHex = false;
+        bool endOfOptions = false;
 
-        var markdownFormat = args.Remove("--markdown");
-        var showHex = args.Remove("--hex");
+        foreach (string arg in argArray)
+        {
+            if (!endOfOptions)
+            {
+                switch (arg)
+                {
+                    case "--":
+                        endOfOptions = true;
+                        continue;
+                    case "--markdown":
+                        markdownFormat = true;
+                        continue;
+                    case "--hex":
+                        showHex = true;
+                        continue;
+                }
+            }
+
+            args.Add(arg);
+        }
 
         if (args.Count == 0)
         {
             Console.Out.WriteLine("MetadataExtractor {0}", Assembly.GetEntryAssembly()?.GetName().Version);
             Console.Out.WriteLine();
-            Console.Out.WriteLine($"Usage: {Path.GetFileName(Process.GetCurrentProcess().MainModule?.FileName)} <filename> [<filename> ...] [--markdown] [--hex]");
+            Console.Out.WriteLine($"Usage: {Path.GetFileName(Process.GetCurrentProcess().MainModule?.FileName)} [--markdown] [--hex] [--] <filename> [<filename> ...]");
+            Console.Out.WriteLine($"       {OutlineCommand.Usage}");
 
             if (Debugger.IsAttached)
                 Console.ReadLine();
 
             Environment.Exit(1);
         }
+
+        bool anyFailed = false;
 
         foreach (var filePath in args)
         {
@@ -79,12 +105,9 @@ internal static class Program
             }
             catch (Exception e)
             {
-                Console.Error.WriteLine(e);
-
-                if (Debugger.IsAttached)
-                    Console.ReadLine();
-
-                return 1;
+                Console.Error.WriteLine($"Cannot read '{filePath}': {e}");
+                anyFailed = true;
+                continue;
             }
 
             if (!markdownFormat)
@@ -166,132 +189,6 @@ internal static class Program
         if (Debugger.IsAttached)
             Console.ReadLine();
 
-        return 0;
-    }
-
-    private static int ProcessRecursively(string[] args)
-    {
-        var directories = new List<string>();
-
-        var fileHandler = (IFileHandler?)null;
-        var log = Console.Out;
-
-        for (var i = 0; i < args.Length; i++)
-        {
-            var arg = args[i];
-            if (arg == "--text")
-            {
-                // If "--text" is specified, write the discovered metadata into a sub-folder relative to the image
-                fileHandler = new TextFileOutputHandler();
-            }
-            else if (arg == "--markdown")
-            {
-                // If "--markdown" is specified, write a summary table in markdown format
-                fileHandler = new MarkdownTableOutputHandler();
-            }
-            else if (arg == "--unknown")
-            {
-                // If "--unknown" is specified, write CSV tallying unknown tag counts
-                fileHandler = new UnknownTagHandler();
-            }
-            else if (arg == "--log-file")
-            {
-                if (i == args.Length - 1)
-                {
-                    PrintUsage();
-                    if (Debugger.IsAttached)
-                        Console.ReadLine();
-                    return 1;
-                }
-                var fileStream = File.Open(args[++i], FileMode.Create);
-                log = new StreamWriter(fileStream, new UTF8Encoding(false));
-            }
-            else
-            {
-                // Treat this argument as a directory
-                directories.Add(arg);
-            }
-        }
-
-        if (directories.Count == 0)
-        {
-            Console.Error.WriteLine("Expects one or more directories as arguments.");
-            PrintUsage();
-            if (Debugger.IsAttached)
-                Console.ReadLine();
-            return 1;
-        }
-
-        fileHandler ??= new BasicFileHandler();
-
-        var stopwatch = Stopwatch.StartNew();
-
-        foreach (var directory in directories)
-            ProcessDirectory(directory, fileHandler, "", log);
-
-        fileHandler.OnScanCompleted(log);
-
-        Console.Out.WriteLine("Completed in {0:#,##0.##} ms", stopwatch.Elapsed.TotalMilliseconds);
-
-        if (!ReferenceEquals(Console.Out, log))
-            log.Dispose();
-
-        if (Debugger.IsAttached)
-            Console.ReadLine();
-
-        return 0;
-    }
-
-    private static void PrintUsage()
-    {
-        Console.Out.WriteLine("Usage:");
-        Console.Out.WriteLine();
-        Console.Out.WriteLine("  {0}.exe [--text|--markdown|--unknown] [--log-file <file-name>]",
-            Assembly.GetEntryAssembly()?.GetName().Name);
-    }
-
-    private static void ProcessDirectory(string path, IFileHandler handler, string relativePath, TextWriter log)
-    {
-        var entries = System.IO.Directory.GetFileSystemEntries(path);
-
-        // Order alphabetically so that output is stable across invocations
-        Array.Sort(entries, string.CompareOrdinal);
-
-        foreach (var entry in entries)
-        {
-            var file = Path.Combine(path, entry);
-
-            if (System.IO.Directory.Exists(file))
-            {
-                ProcessDirectory(file, handler, relativePath.Length == 0 ? new DirectoryInfo(entry).Name : relativePath + "/" + new DirectoryInfo(entry).Name, log);
-            }
-            else if (handler.ShouldProcess(file))
-            {
-                handler.OnBeforeExtraction(file, relativePath, log);
-
-                Stream? stream = null;
-                try
-                {
-                    // Read metadata
-                    stream = new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.Read);
-
-                    var directories = ImageMetadataReader.ReadMetadata(stream).ToList();
-
-                    // ImageMetadataReader.ReadMetadata(Stream) doesn't add a FileMetadataReader directory.
-                    // Add it manually
-                    directories.Add(new FileMetadataReader().Read(file));
-
-                    handler.OnExtractionSuccess(file, directories, relativePath, log, stream.Position);
-                }
-                catch (Exception e)
-                {
-                    handler.OnExtractionError(file, e, log, stream?.Position ?? -1);
-                }
-                finally
-                {
-                    stream?.Dispose();
-                }
-            }
-        }
+        return anyFailed ? 1 : 0;
     }
 }
