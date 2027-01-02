@@ -7,7 +7,7 @@ using XmpCore;
 using XmpCore.Impl;
 using XmpCore.Options;
 
-namespace MetadataExtractor.Tools.FileProcessor;
+namespace MetadataExtractor.Cli;
 
 /// <summary>
 /// Writes a text file containing the extracted metadata for each input file.

@@ -1,9 +1,10 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
     <TargetFrameworks>$(ModernDotNetTargetFrameworkAlias);net48</TargetFrameworks>
     <OutputType>Exe</OutputType>
-    <RootNamespace>MetadataExtractor.Tools.FileProcessor</RootNamespace>
+    <AssemblyName>mex</AssemblyName>
+    <RootNamespace>MetadataExtractor.Cli</RootNamespace>
   </PropertyGroup>
   
   <PropertyGroup Condition="'$(PackAsTool)' == 'true'">

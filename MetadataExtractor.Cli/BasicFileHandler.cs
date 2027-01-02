@@ -3,7 +3,7 @@
 
 // ReSharper disable ReturnValueOfPureMethodIsNotUsed
 
-namespace MetadataExtractor.Tools.FileProcessor;
+namespace MetadataExtractor.Cli;
 
 /// <summary>
 /// Does nothing with the output except enumerate it in memory and format descriptions. This is useful in order to

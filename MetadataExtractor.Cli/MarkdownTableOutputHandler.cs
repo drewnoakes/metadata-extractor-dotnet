@@ -2,7 +2,7 @@
 
 using MetadataExtractor.Formats.Exif;
 
-namespace MetadataExtractor.Tools.FileProcessor;
+namespace MetadataExtractor.Cli;
 
 /// <summary>
 /// Creates a table describing sample images using Wiki markdown.

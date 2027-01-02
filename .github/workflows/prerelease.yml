@@ -21,7 +21,7 @@ jobs:
         VERSION: ${{ steps.get_version.outputs.VERSION }}
       run: |
         dotnet pack MetadataExtractor/MetadataExtractor.csproj -o . -c Release "/p:Version=$VERSION" /p:ContinuousIntegrationBuild=true
-        dotnet pack mex/mex.csproj -o . -c Release "/p:Version=$VERSION" /p:ContinuousIntegrationBuild=true /p:PackAsTool=true
+        dotnet pack MetadataExtractor.Cli/MetadataExtractor.Cli.csproj -o . -c Release "/p:Version=$VERSION" /p:ContinuousIntegrationBuild=true /p:PackAsTool=true
     - name: NuGet login
       uses: NuGet/login@v1
       id: login

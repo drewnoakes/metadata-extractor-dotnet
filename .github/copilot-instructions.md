@@ -32,13 +32,13 @@ Always run these validation steps after making changes:
 2. **Unit test validation**: `dotnet test --verbosity normal --configuration Release --no-build -f net10.0 MetadataExtractor.Tests/MetadataExtractor.Tests.csproj`
 3. **Tool functionality test**: 
    ```bash
-   dotnet run --project mex/mex.csproj --configuration Release --framework net10.0 -- MetadataExtractor.Tests/Data/withIptc.jpg
+   dotnet run --project MetadataExtractor.Cli/MetadataExtractor.Cli.csproj --configuration Release --framework net10.0 -- MetadataExtractor.Tests/Data/withIptc.jpg
    ```
    Expect output showing extracted metadata including JPEG, JFIF, Photoshop, IPTC, Adobe JPEG sections
 4. **NativeAOT publishing test**: 
    ```bash
-   dotnet publish --verbosity normal --configuration Release -f net10.0 mex/mex.csproj
-   ./mex/bin/Release/net10.0/linux-x64/publish/mex MetadataExtractor.Tests/Data/withIptc.jpg
+   dotnet publish --verbosity normal --configuration Release -f net10.0 MetadataExtractor.Cli/MetadataExtractor.Cli.csproj
+   ./MetadataExtractor.Cli/bin/Release/net10.0/linux-x64/publish/mex MetadataExtractor.Tests/Data/withIptc.jpg
    ```
    Takes ~22 seconds. NEVER CANCEL. Set timeout to 45+ minutes.
 
@@ -96,7 +96,7 @@ When implementing descriptor classes for metadata directories, follow this estab
 ### Main Projects
 - **MetadataExtractor**: Core library with metadata readers for 30+ file formats
 - **MetadataExtractor.Tests**: Comprehensive test suite with test data in `Data/` folder
-- **mex**: CLI tool for metadata extraction and JPEG segment outlines
+- **MetadataExtractor.Cli**: `mex` CLI tool for metadata extraction and JPEG segment outlines
 - **MetadataExtractor.Benchmarks**: Performance benchmarking (requires test data setup)
 - **MetadataExtractor.PowerShell**: PowerShell module
 - **MetadataExtractor.Samples**: Sample usage code (targets .NET Framework only)
@@ -115,13 +115,13 @@ dotnet build MetadataExtractor.slnx --configuration Release
 dotnet test --verbosity normal --configuration Release --no-build -f net10.0 MetadataExtractor.Tests/MetadataExtractor.Tests.csproj
 
 # Extract metadata from an image
-dotnet run --project mex --configuration Release --framework net10.0 -- [image_file] [--markdown] [--hex]
+dotnet run --project MetadataExtractor.Cli --configuration Release --framework net10.0 -- [image_file] [--markdown] [--hex]
 
 # Run benchmarks (if test data is available)
 cd MetadataExtractor.Benchmarks && dotnet run -c Release
 
 # Publish NativeAOT executable
-dotnet publish --configuration Release -f net10.0 mex/mex.csproj
+dotnet publish --configuration Release -f net10.0 MetadataExtractor.Cli/MetadataExtractor.Cli.csproj
 ```
 
 ### Expected Timing and Performance

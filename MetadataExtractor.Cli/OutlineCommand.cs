@@ -3,7 +3,7 @@
 using System.Globalization;
 using MetadataExtractor.Formats.Jpeg;
 
-namespace MetadataExtractor.Tools.FileProcessor;
+namespace MetadataExtractor.Cli;
 
 internal static class OutlineCommand
 {
