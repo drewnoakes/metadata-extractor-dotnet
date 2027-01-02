@@ -1,9 +1,8 @@
-// Copyright (c) Drew Noakes and contributors. All Rights Reserved. Licensed under the Apache License, Version 2.0. See LICENSE in the project root for license information.
+﻿// Copyright (c) Drew Noakes and contributors. All Rights Reserved. Licensed under the Apache License, Version 2.0. See LICENSE in the project root for license information.
 
 using System.Globalization;
 using System.Reflection;
 using MetadataExtractor.Formats.Exif;
-using MetadataExtractor.Formats.FileSystem;
 using MetadataExtractor.Formats.Xmp;
 
 /*
@@ -29,7 +28,6 @@ internal static class Program
         CultureInfo.DefaultThreadCurrentCulture = CultureInfo.InvariantCulture;
         CultureInfo.DefaultThreadCurrentUICulture = CultureInfo.InvariantCulture;
 #endif
-        //return ProcessRecursively(args);
         return args.Length > 0 && args[0] == "outline"
             ? OutlineCommand.Run(args.Skip(1))
             : ProcessFileList(args);
@@ -193,131 +191,5 @@ internal static class Program
             Console.ReadLine();
 
         return 0;
-    }
-
-    private static int ProcessRecursively(string[] args)
-    {
-        var directories = new List<string>();
-
-        var fileHandler = (IFileHandler?)null;
-        var log = Console.Out;
-
-        for (var i = 0; i < args.Length; i++)
-        {
-            var arg = args[i];
-            if (arg == "--text")
-            {
-                // If "--text" is specified, write the discovered metadata into a sub-folder relative to the image
-                fileHandler = new TextFileOutputHandler();
-            }
-            else if (arg == "--markdown")
-            {
-                // If "--markdown" is specified, write a summary table in markdown format
-                fileHandler = new MarkdownTableOutputHandler();
-            }
-            else if (arg == "--unknown")
-            {
-                // If "--unknown" is specified, write CSV tallying unknown tag counts
-                fileHandler = new UnknownTagHandler();
-            }
-            else if (arg == "--log-file")
-            {
-                if (i == args.Length - 1)
-                {
-                    PrintUsage();
-                    if (Debugger.IsAttached)
-                        Console.ReadLine();
-                    return 1;
-                }
-                var fileStream = File.Open(args[++i], FileMode.Create);
-                log = new StreamWriter(fileStream, new UTF8Encoding(false));
-            }
-            else
-            {
-                // Treat this argument as a directory
-                directories.Add(arg);
-            }
-        }
-
-        if (directories.Count == 0)
-        {
-            Console.Error.WriteLine("Expects one or more directories as arguments.");
-            PrintUsage();
-            if (Debugger.IsAttached)
-                Console.ReadLine();
-            return 1;
-        }
-
-        fileHandler ??= new BasicFileHandler();
-
-        var stopwatch = Stopwatch.StartNew();
-
-        foreach (var directory in directories)
-            ProcessDirectory(directory, fileHandler, "", log);
-
-        fileHandler.OnScanCompleted(log);
-
-        Console.Out.WriteLine("Completed in {0:#,##0.##} ms", stopwatch.Elapsed.TotalMilliseconds);
-
-        if (!ReferenceEquals(Console.Out, log))
-            log.Dispose();
-
-        if (Debugger.IsAttached)
-            Console.ReadLine();
-
-        return 0;
-    }
-
-    private static void PrintUsage()
-    {
-        Console.Out.WriteLine("Usage:");
-        Console.Out.WriteLine();
-        Console.Out.WriteLine("  {0}.exe [--text|--markdown|--unknown] [--log-file <file-name>]",
-            Assembly.GetEntryAssembly()?.GetName().Name);
-    }
-
-    private static void ProcessDirectory(string path, IFileHandler handler, string relativePath, TextWriter log)
-    {
-        var entries = System.IO.Directory.GetFileSystemEntries(path);
-
-        // Order alphabetically so that output is stable across invocations
-        Array.Sort(entries, string.CompareOrdinal);
-
-        foreach (var entry in entries)
-        {
-            var file = Path.Combine(path, entry);
-
-            if (System.IO.Directory.Exists(file))
-            {
-                ProcessDirectory(file, handler, relativePath.Length == 0 ? new DirectoryInfo(entry).Name : relativePath + "/" + new DirectoryInfo(entry).Name, log);
-            }
-            else if (handler.ShouldProcess(file))
-            {
-                handler.OnBeforeExtraction(file, relativePath, log);
-
-                Stream? stream = null;
-                try
-                {
-                    // Read metadata
-                    stream = new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.Read);
-
-                    var directories = ImageMetadataReader.ReadMetadata(stream).ToList();
-
-                    // ImageMetadataReader.ReadMetadata(Stream) doesn't add a FileMetadataReader directory.
-                    // Add it manually
-                    directories.Add(new FileMetadataReader().Read(file));
-
-                    handler.OnExtractionSuccess(file, directories, relativePath, log, stream.Position);
-                }
-                catch (Exception e)
-                {
-                    handler.OnExtractionError(file, e, log, stream?.Position ?? -1);
-                }
-                finally
-                {
-                    stream?.Dispose();
-                }
-            }
-        }
     }
 }
