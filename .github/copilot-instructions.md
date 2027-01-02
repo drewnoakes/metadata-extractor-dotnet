@@ -38,7 +38,7 @@ Always run these validation steps after making changes:
 4. **NativeAOT publishing test**: 
    ```bash
    dotnet publish --verbosity normal --configuration Release -f net10.0 MetadataExtractor.Cli/MetadataExtractor.Cli.csproj
-   ./MetadataExtractor.Cli/bin/Release/net10.0/linux-x64/publish/mex MetadataExtractor.Tests/Data/withIptc.jpg
+   ./MetadataExtractor.Cli/bin/Release/net10.0/linux-x64/publish/MetadataExtractor.Cli MetadataExtractor.Tests/Data/withIptc.jpg
    ```
    Takes ~22 seconds. NEVER CANCEL. Set timeout to 45+ minutes.
 

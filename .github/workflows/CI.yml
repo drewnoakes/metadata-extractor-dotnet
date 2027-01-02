@@ -34,7 +34,7 @@ jobs:
     - name: Test mex outline
       shell: bash
       run: |
-        mex=./MetadataExtractor.Cli/bin/Release/net10.0/linux-x64/publish/mex
+        mex=./MetadataExtractor.Cli/bin/Release/net10.0/linux-x64/publish/MetadataExtractor.Cli
         jpeg=MetadataExtractor.Tests/Data/withIptc.jpg
         "$mex" outline "$jpeg" | grep -Fx '[App0] marker 65504, payload offset 6, payload length 14 bytes'
         "$mex" outline "$jpeg" --hex | grep -Fx '[App0] marker 0xFFE0, payload offset 0x6, payload length 0xE bytes'
