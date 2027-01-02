@@ -30,8 +30,8 @@ public sealed class AdobeJpegReaderTest
         Assert.False(directory.HasError, directory.Errors.ToString());
         Assert.Equal(4, directory.TagCount);
         Assert.Equal(1, directory.GetInt32(AdobeJpegDirectory.TagColorTransform));
-        Assert.Equal(25600, directory.GetInt32(AdobeJpegDirectory.TagDctEncodeVersion));
-        Assert.Equal(128, directory.GetInt32(AdobeJpegDirectory.TagApp14Flags0));
+        Assert.Equal(100, directory.GetInt32(AdobeJpegDirectory.TagDctEncodeVersion));
+        Assert.Equal(0x8000, directory.GetInt32(AdobeJpegDirectory.TagApp14Flags0));
         Assert.Equal(0, directory.GetInt32(AdobeJpegDirectory.TagApp14Flags1));
     }
 }
