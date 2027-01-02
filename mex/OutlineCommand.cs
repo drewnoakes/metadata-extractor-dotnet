@@ -7,18 +7,22 @@ namespace MetadataExtractor.Tools.FileProcessor;
 
 internal static class OutlineCommand
 {
-    public const string Usage = "mex outline <file> [--hex] [--markdown]";
+    public const string Usage = "mex outline [--hex] [--markdown] [--] <file>";
 
     public static int Run(IEnumerable<string> args)
     {
         bool showHex = false;
         bool markdown = false;
+        bool endOfOptions = false;
         string? filePath = null;
 
         foreach (string arg in args)
         {
-            switch (arg)
+            switch (endOfOptions ? null : arg)
             {
+                case "--":
+                    endOfOptions = true;
+                    break;
                 case "--hex":
                     showHex = true;
                     break;
@@ -26,7 +30,7 @@ internal static class OutlineCommand
                     markdown = true;
                     break;
                 default:
-                    if (arg.StartsWith("--", StringComparison.Ordinal))
+                    if (!endOfOptions && arg.StartsWith("--", StringComparison.Ordinal))
                         return UsageError($"Unknown outline option '{arg}'.");
                     if (filePath is not null)
                         return UsageError("The outline command expects exactly one file.");

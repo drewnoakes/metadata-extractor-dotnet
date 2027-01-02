@@ -43,22 +43,45 @@ internal static class Program
     /// If <c>--markdown</c> is passed, then output will be in markdown format.
     /// <para />
     /// If <c>--hex</c> is passed, then the ID of each tag will be displayed in hexadecimal.
+    /// <para />
+    /// Arguments after <c>--</c> are always treated as file names.
     /// </remarks>
     /// <param name="argArray">the command line arguments</param>
     /// <exception cref="MetadataException"/>
     /// <exception cref="IOException"/>
     private static int ProcessFileList(string[] argArray)
     {
-        var args = argArray.ToList();
+        List<string> args = [];
+        bool markdownFormat = false;
+        bool showHex = false;
+        bool endOfOptions = false;
 
-        var markdownFormat = args.Remove("--markdown");
-        var showHex = args.Remove("--hex");
+        foreach (string arg in argArray)
+        {
+            if (!endOfOptions)
+            {
+                switch (arg)
+                {
+                    case "--":
+                        endOfOptions = true;
+                        continue;
+                    case "--markdown":
+                        markdownFormat = true;
+                        continue;
+                    case "--hex":
+                        showHex = true;
+                        continue;
+                }
+            }
+
+            args.Add(arg);
+        }
 
         if (args.Count == 0)
         {
             Console.Out.WriteLine("MetadataExtractor {0}", Assembly.GetEntryAssembly()?.GetName().Version);
             Console.Out.WriteLine();
-            Console.Out.WriteLine($"Usage: {Path.GetFileName(Process.GetCurrentProcess().MainModule?.FileName)} <filename> [<filename> ...] [--markdown] [--hex]");
+            Console.Out.WriteLine($"Usage: {Path.GetFileName(Process.GetCurrentProcess().MainModule?.FileName)} [--markdown] [--hex] [--] <filename> [<filename> ...]");
             Console.Out.WriteLine($"       {OutlineCommand.Usage}");
 
             if (Debugger.IsAttached)

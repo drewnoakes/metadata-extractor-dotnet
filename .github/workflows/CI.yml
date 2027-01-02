@@ -40,6 +40,8 @@ jobs:
         "$mex" outline "$jpeg" --hex | grep -Fx '[App0] marker 0xFFE0, payload offset 0x6, payload length 0xE bytes'
         "$mex" outline "$jpeg" --markdown | grep -Fx '| App0 | 65504 | 6 | 14 |'
         "$mex" outline "$jpeg" --hex --markdown | grep -Fx '| App0 | 0xFFE0 | 0x6 | 0xE |'
+        cp "$jpeg" "$RUNNER_TEMP/outline"
+        (cd "$RUNNER_TEMP" && "$GITHUB_WORKSPACE/${mex#./}" -- outline) | grep -F '[IPTC]'
         if "$mex" outline MetadataExtractor.Tests/Data/mspaint-8x10.png; then
           echo "::error::mex outline accepted an unsupported file type"
           exit 1

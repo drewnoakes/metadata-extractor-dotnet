@@ -30,5 +30,8 @@ mex outline photo.jpg --hex --markdown
 
 Use `--hex` for hexadecimal numbers and `--markdown` for a Markdown table.
 
+Arguments after `--` are always treated as file names. For example,
+`mex -- outline` reads metadata from a file named `outline`.
+
 See the [MetadataExtractor project](https://github.com/drewnoakes/metadata-extractor-dotnet)
 for supported formats and library documentation.
