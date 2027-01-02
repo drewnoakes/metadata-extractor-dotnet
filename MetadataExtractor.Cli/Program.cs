@@ -88,6 +88,8 @@ internal static class Program
             Environment.Exit(1);
         }
 
+        bool anyFailed = false;
+
         foreach (var filePath in args)
         {
             var stopwatch = Stopwatch.StartNew();
@@ -103,12 +105,9 @@ internal static class Program
             }
             catch (Exception e)
             {
-                Console.Error.WriteLine(e);
-
-                if (Debugger.IsAttached)
-                    Console.ReadLine();
-
-                return 1;
+                Console.Error.WriteLine($"Cannot read '{filePath}': {e}");
+                anyFailed = true;
+                continue;
             }
 
             if (!markdownFormat)
@@ -190,6 +189,6 @@ internal static class Program
         if (Debugger.IsAttached)
             Console.ReadLine();
 
-        return 0;
+        return anyFailed ? 1 : 0;
     }
 }

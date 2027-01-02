@@ -17,6 +17,14 @@ mex --hex photo.jpg video.mp4
 mex --markdown photo.jpg
 ```
 
+To process many files, combine `mex` with tools such as `fd` and `xargs`. If a
+file can't be read, `mex` reports the error, continues with the remaining files,
+and exits with code 1.
+
+```sh
+fd -e jpg -e heic -0 . ~/Pictures | xargs -0 mex --
+```
+
 ### File outline
 
 `mex outline` lists JPEG segments in file order before the first image scan.
