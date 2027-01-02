@@ -11,6 +11,7 @@ namespace MetadataExtractor.Formats.Xmp;
 public sealed class XmpReaderTest
 {
     private const int ExpectedPropertyCount = 167;
+    private const string SimpleXmp = "<x:xmpmeta xmlns:x=\"adobe:ns:meta/\"><rdf:RDF xmlns:rdf=\"http://www.w3.org/1999/02/22-rdf-syntax-ns#\"><rdf:Description rdf:about=\"\" xmlns:dc=\"http://purl.org/dc/elements/1.1/\"><dc:format>image/jpeg</dc:format></rdf:Description></rdf:RDF></x:xmpmeta>";
 
     private readonly XmpDirectory _directory;
 
@@ -105,12 +106,41 @@ public sealed class XmpReaderTest
         Assert.True(directory.HasError);
     }
 
+    [Theory]
+    [CombinatorialData]
+    public void ReadJpegSegments_IgnoresStaleBytesAfterPacketEnd(
+        [CombinatorialValues("'r'", "'w'", "\"r\"", "\"w\"")] string end,
+        [CombinatorialValues(">", "\0", "leftover<?xpacket end='w'?>")] string trailing)
+    {
+        var packet = Encoding.UTF8.GetBytes($"{SimpleXmp}<?xpacket end={end}?>{trailing}");
+        byte[] bytes = [.. XmpReader.JpegSegmentPreamble, .. packet];
+        var segment = new JpegSegment(JpegSegmentType.App1, bytes, offset: 0);
+
+        var directory = Assert.IsType<XmpDirectory>(Assert.Single(new XmpReader().ReadJpegSegments([segment])));
+
+        Assert.False(directory.HasError, string.Join("; ", directory.Errors));
+        Assert.Equal("image/jpeg", directory.GetXmpProperties()["dc:format"]);
+    }
+
+    [Theory]
+    [CombinatorialData]
+    public void Extract_DoesNotTruncateXmlAtPacketEndInsideComment(
+        [CombinatorialValues("<?xpacket end='r'?>", "<?xpacket end=\"w\"?>")] string marker,
+        [CombinatorialValues("", "<?xpacket end='w'?>>")] string suffix)
+    {
+        var bytes = Encoding.UTF8.GetBytes($"<!-- {marker} -->{SimpleXmp}{suffix}");
+
+        var directory = new XmpReader().Extract(bytes);
+
+        Assert.False(directory.HasError, string.Join("; ", directory.Errors));
+        Assert.Equal("image/jpeg", directory.GetXmpProperties()["dc:format"]);
+    }
+
     [Fact]
     public void Extract_ParsesUtf16LittleEndianXmp()
     {
         // Trimming trailing null bytes must not cut the final UTF-16 code unit ("3E 00") in half.
-        const string xml = "<x:xmpmeta xmlns:x=\"adobe:ns:meta/\"><rdf:RDF xmlns:rdf=\"http://www.w3.org/1999/02/22-rdf-syntax-ns#\"><rdf:Description rdf:about=\"\" xmlns:dc=\"http://purl.org/dc/elements/1.1/\"><dc:format>image/jpeg</dc:format></rdf:Description></rdf:RDF></x:xmpmeta>";
-        var bytes = Encoding.Unicode.GetPreamble().Concat(Encoding.Unicode.GetBytes(xml)).ToArray();
+        var bytes = Encoding.Unicode.GetPreamble().Concat(Encoding.Unicode.GetBytes(SimpleXmp)).ToArray();
 
         var directory = new XmpReader().Extract(bytes);
 
